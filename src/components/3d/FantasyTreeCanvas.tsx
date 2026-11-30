@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-const TREE_MODEL_URL = '/glbbiel/stylized_tree_diorama_mobile.glb';
+const TREE_MODEL_URL = 'https://res.cloudinary.com/r3vmqjwx/raw/upload/v1795514824/nosso-mundo/models/tree-love';
 
 export const FantasyTreeCanvas: React.FC<{ level?: number }> = () => {
   const hostRef = useRef<HTMLDivElement>(null);
