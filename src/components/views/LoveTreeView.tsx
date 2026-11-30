@@ -20,9 +20,6 @@ export const LoveTreeView: React.FC = () => {
           <path d="m15 18-6-6 6-6" />
         </svg>
       </button>
-      <div className="pointer-events-none absolute bottom-5 left-1/2 z-[80] -translate-x-1/2 rounded-full border border-white/10 bg-black/35 px-4 py-2 text-[11px] tracking-wide text-white/65 backdrop-blur-lg">
-        Arraste para girar · Pinça para aproximar
-      </div>
     </main>
   );
 };
