@@ -126,7 +126,7 @@ const MainAppContent: React.FC = () => {
       <Sidebar />
 
       {/* Main Content Area */}
-      <div className="relative z-10 flex-1 min-w-0 min-h-screen w-full px-3 sm:px-6 lg:px-10 2xl:px-14 pt-3 md:pt-5 mx-0">
+      <div className="relative z-10 flex-1 min-w-0 min-h-[100svh] w-full max-w-[1840px] mx-auto px-3 sm:px-6 lg:px-10 2xl:px-14 pt-3 md:pt-5">
         {/* If inside a sub-module, render top back button bar */}
         {extendedView !== 'inicio' && (
           <div className="flex items-center justify-between py-2 mb-2">
