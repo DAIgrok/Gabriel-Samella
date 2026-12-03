@@ -996,15 +996,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     // Fire native browser Notification if granted & tab hidden/not on chat
     if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
       try {
-        const senderTitle = incomingMsg.senderName || (incomingMsg.sender === 'me' ? 'Gabriel' : 'Samella');
-        const previewBody =
-          incomingMsg.msgType === 'audio'
-            ? 'Enviou uma mensagem de voz'
-            : incomingMsg.msgType === 'image'
-            ? 'Enviou uma fotografia'
-            : incomingMsg.text;
-        const notif = new Notification(`${senderTitle} — Nosso Mundo`, {
-          body: previewBody.slice(0, 110),
+        const notif = new Notification('Nosso Mundo', {
+          body: 'Você recebeu uma nova mensagem privada.',
+          tag: 'nosso-mundo-chat',
+          renotify: true,
         });
         window.setTimeout(() => notif.close(), 4500);
       } catch {
