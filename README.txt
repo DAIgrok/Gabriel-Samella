@@ -884,3 +884,25 @@ Validação necessária:
 - Alternar repetidamente entre Início, Fotos, Música e Chat no Android.
 - Verificar se não há flash branco, sobreposição de conteúdo ou clique duplicado durante a troca.
 - Testar navegação pelo menu lateral no desktop.
+
+
+============================================================
+33. PLAYER: CONTROLE DE PROGRESSO E TEXTO MAIS NATURAL (03/12/2026)
+============================================================
+
+- src/components/MiniMusicPlayer.tsx:
+  - A barra de progresso clicável foi substituída por input type="range", com rótulo acessível, suporte a teclado e toque, e seek via realAudio.seek.
+  - O controle mantém a posição atual limitada à duração disponível.
+  - O estado vazio deixou de falar em YouTube/MP3 e agora usa a frase "As músicas que fazem parte da nossa história ficam reunidas aqui."
+  - O botão passou a dizer "Explorar músicas".
+  - Commit: b435b7b4fe878bd28ec13845ff8b6d73589ce753.
+- src/index.css:
+  - Estilo personalizado do controle com trilha gradiente, indicador branco, foco visível e compatibilidade WebKit/Firefox.
+  - Commit: 079ad5ccc20b6599da1d594cdedfb1ed6afb6cdb.
+
+VALIDAR:
+- Arrastar o controle com o dedo no Android.
+- Usar setas do teclado e Tab no desktop.
+- Confirmar seek durante reprodução, pausado, música recém-carregada e duração ainda não conhecida.
+- Verificar que o controle não dispara a abertura da página de Música nem interfere no play/pause.
+- Esse é um refinamento funcional/visual inicial, não o redesenho completo do player.
