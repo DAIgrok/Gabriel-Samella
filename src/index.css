@@ -511,3 +511,42 @@ body {
 ::-webkit-scrollbar-thumb { background: rgba(96, 165, 250, .42); }
 ::-webkit-scrollbar-thumb:hover { background: rgba(214, 181, 109, .72); }
 ::selection { background: rgba(167, 139, 250, .38); color: #fff; }
+
+
+/* Home: tactile cards with a restrained lift instead of abrupt scaling. */
+.nm-home-card {
+  position: relative;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 520ms ease,
+    box-shadow 520ms ease,
+    background-color 520ms ease;
+  will-change: transform;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .nm-home-card:hover {
+    transform: translate3d(0, -3px, 0);
+    box-shadow:
+      0 18px 42px rgba(0, 0, 0, 0.34),
+      0 0 24px rgba(139, 92, 246, 0.12);
+  }
+}
+
+.nm-home-card:active {
+  transform: translate3d(0, -1px, 0) scale(0.995);
+  transition-duration: 180ms;
+}
+
+.nm-home-card:focus-visible {
+  outline: 2px solid rgba(216, 180, 254, 0.9);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nm-home-card {
+    transition: none;
+    will-change: auto;
+  }
+}
