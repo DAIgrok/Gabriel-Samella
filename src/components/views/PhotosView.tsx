@@ -117,7 +117,7 @@ export const PhotosView: React.FC = () => {
         showToast('Nenhuma imagem válida encontrada no arquivo selecionado.', 'image');
       }
     } catch {
-      showToast('Não foi possível preparar este arquivo ou .zip.');
+      showToast('Não foi possível adicionar as fotos. Tente novamente.');
     } finally {
       setIsUploading(false);
       setUploadProgress(null);
