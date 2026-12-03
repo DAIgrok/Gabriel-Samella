@@ -906,3 +906,29 @@ VALIDAR:
 - Confirmar seek durante reprodução, pausado, música recém-carregada e duração ainda não conhecida.
 - Verificar que o controle não dispara a abertura da página de Música nem interfere no play/pause.
 - Esse é um refinamento funcional/visual inicial, não o redesenho completo do player.
+
+
+============================================================
+34. LOJA: DIFERENCIAR VISUALMENTE OS MODELOS DE SOFÁ (03/12/2026)
+============================================================
+
+Diagnóstico:
+- A lista HOUSE_FURNITURE_CATALOG já continha modelos diferentes (sofá 3 lugares, sofá em L, namoradeira, puff e chaise), cada um com modelVariant/targetId próprio.
+- O componente StoreItemArtwork.tsx, porém, desenhava todos os itens da categoria sofas com a mesma ilustração genérica. Assim, a loja parecia mostrar o mesmo sofá repetido com cores diferentes.
+
+Correção:
+- Criadas ilustrações SVG distintas conforme targetId:
+  - house-sofa-lshape: sofá em L.
+  - house-loveseat: namoradeira compacta.
+  - house-beanbag: puff arredondado.
+  - house-chaise: chaise longue.
+  - house-sofa: mantém o sofá de três lugares.
+- Não foram apagados produtos, IDs, preços, compras ou dados salvos.
+- Não foram alterados os modelos GLB nem alegado que essas ilustrações 2D sejam modelos 3D.
+- Arquivo: src/components/store/StoreItemArtwork.tsx.
+- Commits: 554dcaa6bdf48c5eb7e360ddbeca4d788356a3af e 704aae3851f5b482cc97b2c9f40835d4691c7d71.
+
+VALIDAR:
+- Loja > Casa 3D > Sofás & Puffs.
+- Conferir se os cinco produtos aparecem com silhuetas realmente diferentes em card e modal.
+- Conferir se a personalização de cor ainda altera a cor do modelo ilustrado e se compra/equipamento continuam iguais.
