@@ -1,0 +1,670 @@
+NOSSO MUNDO ♡ — CADERNO DE CONTINUIDADE DO PROJETO
+Arquivo de passagem de contexto: README.txt
+Repositório: DAIgrok/Gabriel-Samella
+Branch de trabalho: redesign/nosso-mundo-evolucao
+Última atualização deste documento: 03/12/2026
+Responsável pelo projeto: Gabriel
+Presente para: Samella
+Prazo informado: entregar às 00:00 entre 23 e 24 de dezembro de 2026.
+
+IMPORTANTE
+Este arquivo reúne as decisões, requisitos, ideias, preferências, problemas conhecidos e alterações técnicas relatadas pelo usuário nas conversas de melhoria do Nosso Mundo, incluindo as conversas anteriores de construção livre e integração 3D e a conversa atual. É um registro de continuidade operacional e não uma transcrição literal palavra por palavra de todas as mensagens. Quando houver dúvida, preservar o projeto e perguntar antes de remover algo. Atualizar este arquivo sempre que uma mudança, teste, decisão ou pendência importante ocorrer.
+
+============================================================
+1. OBJETIVO CENTRAL E REGRAS DE TRABALHO
+============================================================
+
+O Nosso Mundo é um presente romântico e interativo de Gabriel para Samella. A intenção é entregar um site de nível premium, visualmente marcante, com animações refinadas, personalidade, conteúdo afetivo e recursos funcionais. O objetivo não é copiar a referência do buquê enviada pelo usuário; ela serve como referência de qualidade visual, animação, profundidade, composição e acabamento.
+
+O usuário NÃO é programador. Não deve receber instruções que dependam de saber localizar pastas, editar código ou executar comandos manualmente, quando o assistente puder agir por ferramentas conectadas. Explicações devem ser curtas e objetivas. O usuário prefere ação contínua, sem mensagens longas de status e sem interromper o trabalho desnecessariamente.
+
+REGRAS:
+- Trabalhar na branch de teste 'redesign/nosso-mundo-evolucao'.
+- NÃO alterar a branch principal/produção sem autorização explícita.
+- Não criar novos projetos de Vercel ou cópias desnecessárias.
+- Não reconstruir o site do zero: evoluir o projeto existente.
+- Preservar funcionalidades, dados, fotos, músicas, histórico, moedas, loja, pets, árvore, chat, integrações e progresso.
+- Não remover uma funcionalidade só porque está visualmente ruim; primeiro avaliar como melhorá-la.
+- Fazer alterações pequenas, rastreáveis e verificáveis.
+- Antes de editar arquivos, ler o código atual da branch e conferir os trechos reais.
+- Não declarar uma função concluída só porque o código foi escrito ou compilou. Validar comportamento real, responsividade e integração.
+- Evitar funcionalidades falsas, placeholders disfarçados, botões sem ação, demonstrações que não persistem e recursos que parecem funcionar mas não funcionam.
+- Não deixar componentes, bibliotecas, assets ou código morto acumularem. Limpar somente após confirmar que não são usados.
+- Preservar textos da branch de teste que Gabriel já aprovou; melhorar as demais escritas do site.
+- Não sobrecarregar Gabriel com explicações. Quando outra IA for necessária, fornecer prompts prontos e completos para copiar/colar. Se forem necessárias várias IAs, entregar todos os prompts separados e indicar qual ferramenta recebe cada um. Gabriel retorna os resultados/códigos para revisão antes de integrar.
+- O assistente deve revisar todo código externo recebido antes de integrá-lo, verificando se atende ao pedido, se preserva integrações e se não introduz bugs, duplicações ou código inútil.
+- O usuário autorizou o uso das ferramentas conectadas disponíveis (GitHub, Vercel, Supabase, Lovable, v0, Figma, Blender Bridge, Spline, Meshy, Picsart e outras), desde que o trabalho seja seguro e preserve o projeto.
+- Não depender de ferramentas pagas; orçamento apertado. Priorizar planos gratuitos, ferramentas locais/open-source e recursos já conectados.
+- O usuário aceita que o assistente indique uma IA externa quando ela for claramente melhor para uma tarefa específica, mas quer receber o prompt pronto.
+- Continuar o trabalho sem esperar novas referências. Novas referências enviadas por Gabriel serão avaliadas e incorporadas ao direcionamento visual.
+
+============================================================
+2. REFERÊNCIAS E DIREÇÃO VISUAL
+============================================================
+
+Referência principal de qualidade enviada em imagem: Reel mostrando uma página de buquê de flores em tons roxos, com composição editorial, flores em destaque, partículas delicadas, tipografia elegante, profundidade, detalhes animados e acabamento cinematográfico. Não copiar o site nem seu conteúdo; usar como referência de qualidade e execução.
+
+Imagem do Nosso Mundo enviada pelo usuário mostra a Home atual: fundo com foto do casal/cachorro, mensagem de boas-vindas, player, contador de relacionamento, neve/partículas, Papai Noel, menu inferior e cards roxos. O usuário considera a Home básica e visualmente desorganizada em comparação à referência.
+
+Identidade já estabelecida:
+- Romântica, elegante, noturna/mágica.
+- Roxo profundo, preto, azul-violeta, roxo luminoso, rosa/magenta como acento e amarelo/dourado.
+- Cores da Samella incluem azul, roxo e amarelo, com preferência pelo amarelo mais dourado.
+- Vidro/transparência/glassmorphism com moderação.
+- Tipografia romântica nos títulos e tipografia muito legível no restante.
+- Estrelas, brilhos, corações, pétalas e partículas pequenas, bem dosadas.
+- Não usar excesso de emojis como decoração substituta de design.
+- Não usar cards genéricos repetidos, aparência de dashboard, botões sem propósito ou efeitos pesados.
+- A qualidade deve ser premium e consistente em todas as áreas, não apenas na Home.
+
+O site deve parecer vivo, refinado e interativo. Animações devem ter ritmo, easing, antecipação, continuidade e acabamento. Não usar transições secas do tipo um número mudar instantaneamente de 1 para 2. Evitar efeitos rápidos demais, tremidos ou artificiais.
+
+O fundo atual/loop parece antigo e foi comparado pelo usuário a um site governamental velho. Deve ser reformulado com profundidade, movimento discreto e boa performance. Não transformar obrigatoriamente o fundo inteiro em vídeo: vídeo pode ser recurso complementar, mas o fundo deve continuar responsivo e leve.
+
+PARTÍCULAS:
+- Flocos atuais estão grandes demais e artificiais.
+- Partículas devem ser pequenas, delicadas, com profundidade e velocidades variadas.
+- Efeitos sazonais devem mudar por evento/estação.
+- Não atrapalhar leitura, interação, bateria ou desempenho.
+
+ÍCONE E MICROINTERAÇÃO:
+- Ícones atuais parecem apagados/invisíveis e sem presença.
+- Melhorar desenho, contraste, hierarquia, estados hover/pressed/focus e microanimações.
+- Ícones devem ter personalidade e clareza sem virar excesso de brilho.
+- Elementos clicáveis precisam responder visualmente com suavidade.
+
+============================================================
+3. RESPONSIVIDADE: CELULAR, TABLET E DESKTOP
+============================================================
+
+Prioridade mobile-first, mas o site também deve ser excelente em computador e tablet.
+
+CELULAR:
+- Interface pensada para toque, telas estreitas e uso com uma mão.
+- Não cortar textos, botões, fotos, modelos 3D ou controles.
+- Evitar rolagem horizontal acidental.
+- Respeitar safe areas e barras do sistema.
+- Navegação deve continuar acessível em celular deitado.
+- Não sacrificar qualidade visual para caber; reorganizar os elementos.
+
+CELULAR DEITADO:
+- Deve ser utilizável em landscape.
+- Reorganizar componentes, não cortar conteúdo.
+- Não presumir que o usuário sempre estará em portrait.
+
+TABLET:
+- Layout adaptativo, sem simplesmente esticar a versão de celular.
+
+DESKTOP:
+- O site deve aproveitar a tela inteira, não ficar preso em um retângulo estreito com aparência de celular.
+- Ao mesmo tempo, NÃO esticar todos os cards, textos e botões até ficarem enormes ou desproporcionais.
+- Usar layouts responsivos com colunas, grids, áreas de conteúdo, proporções e limites de largura apropriados.
+- Aumentar fotos/elementos visuais quando fizer sentido e manter textos em linhas confortáveis.
+- Não deixar a Home pequena e perdida no centro de um monitor grande.
+- Não transformar a Home em uma tela gigantesca com opções e características minúsculas.
+- Equilibrar escala, densidade, espaçamento e hierarquia.
+- Nenhum conteúdo pode ficar cortado em resoluções comuns.
+
+Objetivo: cada pixel deve ser considerado, sem perseguir números irreais de FPS. A meta é fluidez estável, carregamento rápido e alta qualidade visual dentro das capacidades reais de cada aparelho.
+
+============================================================
+4. HOME E NAVEGAÇÃO
+============================================================
+
+A Home atual é considerada básica demais. Reformular composição, espaçamento, hierarquia, cards, ícones, cores, tipografia e animações, preservando as informações e funcionalidades úteis.
+
+Textos:
+- Os textos da branch de teste que Gabriel aprovou estão bons e devem ser preservados.
+- Melhorar o restante da escrita do site: rótulos, títulos, descrições, chamadas, nomes de botões, textos de jogos, loja, pets, aquário, casa, árvore e mensagens de interface.
+- Evitar linguagem técnica voltada à Samella.
+- Não exibir explicações óbvias como "clique aqui para..." ou tutoriais desnecessários.
+- Não exibir opções como "Adicionar ZIP" ou termos técnicos na experiência da Samella.
+- Textos devem ser naturais, bonitos, claros e sem formalidade excessiva quando o contexto pedir.
+
+NAVEGAÇÃO:
+- Há bug: ao entrar em uma página/opção e voltar, o site às vezes retorna para a Home em vez de manter a aba anterior.
+- Corrigir o gerenciamento de rota/aba/estado e histórico de navegação.
+- Ao fechar um visualizador de foto, chat, modal ou subpágina, retornar ao contexto de origem correto.
+- Não perder scroll/estado de uma galeria ao abrir e fechar foto.
+- Menu da branch de teste foi aprovado pelo usuário e deve ser preservado como base.
+- A barra inferior atualmente apresenta travamentos nas transições; investigar e corrigir.
+- Evitar transições que montem/desmontem desnecessariamente grandes árvores de componentes ou causem jank.
+- Menu inferior e menu lateral devem se adaptar aos tamanhos de tela.
+
+============================================================
+5. PERSONAGENS INTERATIVOS / PAPAI NOEL / EVENTOS
+============================================================
+
+O Papai Noel atual parece um adesivo estranho, sem integração com o layout. O usuário quer um personagem vivo, com animações, intenções, humor e interações, como um personagem de jogo/app interativo ou mascote tipo "desktop pet"/vírus do pato, mas original e integrado ao Nosso Mundo.
+
+IMPORTANTE: as ideias a seguir são exemplos de comportamento desejado; não precisam ser copiadas literalmente. O assistente pode propor soluções melhores, desde que preservem o espírito de personagem divertido, expressivo e interativo.
+
+COMPORTAMENTO DO PAPAI NOEL:
+- Caminhar por áreas seguras da Home e se posicionar em espaços do layout.
+- Tamanho e hitbox adaptados aos espaços disponíveis.
+- Não caminhar sobre texto importante, botões críticos ou áreas sem chão.
+- Se chegar à borda, reagir como personagem de filme/jogo prestes a cair: braços para equilibrar, hesitar, escorregar ou cair em algumas situações.
+- Pode cair quando Samella rolar a página e o chão mudar/desaparecer sob ele; a queda deve ter animação e consequência coerente.
+- Pode cair em uma área/bioma de aterrissagem, ficar embaixo do próximo card, se recuperar e subir por escada com animação de escalada estilo Roblox.
+- Pode mostrar reação física de dor, como esfregar o bumbum, ficar irritado ou mostrar expressão de surpresa.
+- Pode andar sobre o cronômetro ou parar em cima de certas opções, desde que não bloqueie permanentemente seu uso.
+- Pode ter casinha própria; à noite pode dormir e exibir balão de sono/pensamento, com animação.
+- Pode interagir com pequeno lago/água, pular, nadar, cuspir água como chafariz ou até ter gag cômica de quase se afogar, se apropriado.
+- Pode brincar com as partículas e construir boneco de neve (não emoji estático; boneco animado 2D/3D).
+- Pode montar e decorar árvore de Natal. Se Samella balançar a tela, algumas peças podem cair/voar como blocos; ela pode arrastar peças até o Papai Noel para ele pegar e remontar.
+- Pode ter animações de andar, correr, dançar, falar, apontar, olhar, sentar, dormir, rir, chorar, irritar-se, tropeçar, cair, recuperar-se, equilibrar-se e interagir com objetos.
+- Diálogos com personalidade, humor, espontaneidade e variedade, no estilo de um assistente/personagem espirituoso como JARVIS (Homem de Ferro), mas não imitação literal.
+- Pode usar placas, balões de fala/pensamento e emojis como parte da comunicação, sem depender só de emojis.
+- A boca deve acompanhar o diálogo quando tecnicamente possível.
+- Reações devem ser contextuais e não repetir as mesmas falas constantemente.
+- Pode ter memória de ações da Samella: se ela clicar repetidamente, arrastar, derrubar, irritar ou ajudar o personagem, ele deve reagir de forma coerente mais tarde.
+- Exemplo de brincadeira: após muitas provocações, ficar bravo e dizer que não vai deixar abrir uma aba; na tentativa seguinte, pular como goleiro para bloquear. Para liberar, Samella pode fazer carinho/afago e fazê-lo rir. É uma brincadeira, não pode realmente bloquear funcionalidades essenciais ou causar frustração.
+- Pode cruzar os braços, chorar, ficar triste, irritado, com cabeça avermelhada/olhos expressivos, etc.
+- A personalidade pode incluir humor informal e provocações leves. Gabriel citou exemplos de xingamentos informais fortes; usar bom senso, tom claramente cômico, sem agressividade abusiva ou ofensa real.
+- Ações devem ser opcionais e nunca impedir a navegação real.
+- Reações e falas devem variar e não ser repetitivas.
+
+PERSONAGENS SAZONAIS:
+- Cada evento/estação importante deve ter um personagem diferente, com funções equivalentes mas personalidade, humor, animações e falas próprias.
+- Natal: Papai Noel.
+- Dia dos Namorados: personagem coração com braços/pernas e rosto, estilo animação stickman 2D ou 3D, expressivo, com movimentos de boca, caretas e gestos. Exemplo de humor exagerado e gestos cômicos.
+- O assistente pode propor personagens melhores para outras épocas.
+- Primavera/verão/outono/inverno devem mudar ambiente, partículas, chão/bioma, personagem e decoração.
+- A decoração deve ser integrada ao layout e não apenas sobreposta como adesivo.
+- O personagem deve ter a mesma base de capacidades, mas variação de comportamento por temporada.
+- Evitar IA generativa em tempo real para cada fala/movimento se isso gerar custo, lentidão ou risco. Pode haver sistema local de falas e comportamentos; IA conversacional opcional e controlada.
+
+BIOMAS / CHÃO:
+- Personagem deve ter sombra circular como em jogos antigos, mas com um chão/ilha/gramado próprio maior e integrado ao ambiente.
+- O chão pode ser um pequeno morrinho com borda arredondada, com pedras, flores, grama e objetos interativos.
+- Natal: grama pode virar neve; outras estações mudam o bioma.
+- Pode ter lago pequeno, casa, escada, árvore, objetos e pontos de interação.
+- Personagem só caminha onde existe superfície; ao perder o chão deve reagir à gravidade/queda.
+- Física deve ser leve e limitada para não afetar performance.
+- Não usar emoji como substituto do personagem 3D/2D.
+
+============================================================
+6. PLAYER E MÚSICAS
+============================================================
+
+O player atual precisa de reformulação visual e funcional:
+- Mais animado e sofisticado, com controles personalizados.
+- Animações de progresso, play/pause, troca de faixa, capa, transições, equalizador/visualizador se leve.
+- Transições suaves entre faixas e estados.
+- Integrar visual ao tema do site.
+- Não causar travamentos.
+- O personagem sazonal pode interagir com o player de forma contextual: ficar bravo e pausar/trocar música/avançar trecho como brincadeira, mas sem quebrar o controle do usuário.
+- Personagem pode reagir à música, dançar, apontar ou fazer comentários.
+- A música não deve tocar ou ser controlada de forma inesperada que prejudique a experiência.
+
+Músicas mencionadas em conversas anteriores:
+- "Te Vivo" — faixa principal anteriormente definida.
+- "Tudo O Que Você Quiser".
+- "Leal".
+- "Amar Não É Pecado".
+- Outras músicas de Henrique & Juliano foram discutidas, lista final ainda precisa ser confirmada.
+- Gabriel disse que já enviou as músicas que Samella gosta e quer que sejam obtidas no Spotify ou YouTube.
+- Verificar a lista real já presente no projeto/histórico antes de substituir ou inventar faixas.
+- Usar fontes/integrações legais, links oficiais ou APIs/embeds permitidos; não baixar nem redistribuir áudio protegido sem autorização.
+- Não esquecer de validar player em mobile e desktop.
+
+============================================================
+7. GALERIA E FOTOS
+============================================================
+
+- Há fotos usadas como imagens em cards/opções da Home, diferentes das fotos de fundo da galeria.
+- O usuário quer que as miniaturas em determinadas opções tenham efeito de tela apagando, como um celular desligando.
+- Quando Samella clicar e percorrer as fotos do Nosso Mundo, as miniaturas podem apagar/desvanecer.
+- Ao tocar por cima, devem acender novamente.
+- O efeito deve ser bonito, controlado e não prejudicar acessibilidade ou indicar que a imagem não está carregando.
+- Reformular layout da galeria.
+- Melhorar o formato e a apresentação das fotos na tela de visualização.
+- Transições de abrir/fechar foto suaves, sem travamento.
+- Ao fechar foto, retornar à mesma posição/galeria anterior, não à Home.
+- Preservar todas as fotos originais e a estrutura de dados.
+- Fotos de fundo da galeria não devem ser confundidas com imagens de miniaturas de opções da Home.
+
+============================================================
+8. LOJA E CATÁLOGO
+============================================================
+
+A loja está desorganizada e contém muitos sofás que são essencialmente o mesmo item em cores diferentes. Gabriel desistiu da ideia de uma loja com centenas de variações artificiais e quer catálogo mais coerente e itens realmente diferentes.
+
+Diretrizes:
+- Organizar catálogo por categorias e identidade visual premium.
+- Evitar duplicatas que só mudam a cor.
+- Exibir fotos/visualizações bonitas e informações úteis, sem cards genéricos.
+- Separar itens cosméticos, móveis, acessórios de pet, decoração e outros tipos.
+- Não remover dados/purchases/currency/progresso existentes.
+- Loja deve parecer um catálogo de verdade, não um conjunto de botões.
+- Não apresentar jargão técnico para Samella.
+
+IDEIA DE CATÁLOGO DE CASA:
+- Em vez de comprar todos os móveis em uma loja geral, pode existir um pequeno botão flutuante com símbolo de casa, movível/minimizável, que abre um painel compacto tipo catálogo/mod menu.
+- Botão pode ficar em uma posição escolhida pelo usuário, mas não cobrir controles importantes.
+- Painel aparece apenas quando solicitado; fechado por padrão.
+- Categorias possíveis: Casa, Sofá, Tapete, Quadro, TV, decoração, plantas, iluminação, cama, mesa, cadeiras, etc.
+- Cada categoria pode ter título e subtítulo bonitos.
+- Fotos de produtos reais podem vir de fontes como Mercado Livre/Shopee ou outros catálogos, mas direitos de imagem, termos e disponibilidade devem ser considerados.
+- Ideia ambiciosa: pesquisar produtos reais na web, filtrar, obter/gerar modelo 3D GLB e permitir posicionamento com o dedo dentro da casa.
+- Não assumir que é automaticamente possível ou barato. Fazer prova de conceito pequena antes.
+- Se um produto real não tiver modelo 3D, não fingir que foi convertido. Pode haver catálogo de assets 3D próprios e imagens de referência separadas.
+- Evitar depender de conversão automática de cada produto, que pode ser pesada, custosa e difícil de licenciar.
+- Móveis devem poder ser posicionados, girados, movidos, removidos e, quando o modelo permitir, ter cores/materiais alterados.
+- Um sofá deve permitir personalização real por material/parte se houver malha/material separado, não apenas uma lista de sofás iguais.
+- Casa precisa permitir posicionar móveis com toque, com painel compacto e opção de minimizar.
+- A ideia é explorar e validar por etapas, sem prometer função que não foi testada.
+
+============================================================
+9. CASA / CONSTRUÇÃO 3D
+============================================================
+
+Histórico:
+- Ideia inicial era um construtor livre inspirado em PK XD, Avakin Life, Brookhaven e inZOI.
+- Gabriel queria ambiente 360°, construção de cômodos, paredes, chão, teto, materiais, móveis posicionáveis, redimensionáveis e editáveis.
+- Rejeitou uma solução que adicionava parede em eixo X/Z com controles feios e pouco intuitivos.
+- Queria botões visuais claros para parede/telhado e opções de personalização de paredes, chão e teto.
+- Queria cenário ao redor da casa, vegetação, vizinhança, casas e vida no entorno.
+- Queria interior realista, piso alterável (ex. madeira), móveis e decoração.
+- Posteriormente desistiu de ampliar o construtor livre enquanto os GLBs não funcionassem; prioridade atual é primeiro integrar GLB completo, sem menus antigos de "Casa dos Sonhos" ou widgets não pedidos.
+- Não reintroduzir menus antigos enquanto a fase de GLB estiver em validação sem perguntar.
+
+IDEIAS DE EXPERIÊNCIA:
+- Possibilidade de vários modelos de casa, não apenas um.
+- Visualização externa em 360°.
+- Ao aproximar/entrar na casa, transição de câmera para visão interna, possivelmente com tela de carregamento elegante.
+- Visualização interna de diferentes áreas/andares, semelhante a sites de hotéis com visita por andar/quarto.
+- Zoom não deve apenas aumentar a casa sem sentido; pode fazer transição de exterior para interior.
+- Interior deve permitir mudar móveis de lugar e, se possível, personalizar cores/materiais.
+- Ideia de NPC/robô aspirador ou personagem que anda pela casa, comenta móveis, reage e ocasionalmente move um objeto de forma cômica. A Samella sempre deve poder desfazer/mover os itens; NPC não pode sabotar permanentemente.
+- Personagem da casa pode ter guarda-roupa/roupas personalizáveis, mas integração de roupas reais via internet é ideia futura, não requisito inicial.
+- Casa deve ter layout coerente, sem portas que abrem para vazio ou modelos incompletos.
+
+============================================================
+10. ÁRVORE / AMBIENTE NATURAL
+============================================================
+
+- A árvore deve ser um modelo 3D bonito e completo, não três esferas verdes.
+- Modelo pode ser uma grande árvore em uma ilha/morrinho arredondado, com fundo e cenário bem construídos.
+- Um coração com "G + S" pode aparecer na árvore ou em detalhe natural.
+- Ideia de casa na árvore.
+- Pode ter macaco como NPC/personagem secundário, com animações e personalidade.
+- Macaco pode pular de galho em galho, balançar, fazer cambalhotas, dormir na casa da árvore ou sobre um galho.
+- Macaco pode provocar/xingar de forma cômica, mas somente NPCs da Home podem bloquear ações (e mesmo isso deve ser apenas uma brincadeira que nunca bloqueia recursos essenciais).
+- Pedras, flores e plantas podem guardar mensagens.
+- Ao clicar numa flor/pedra, abrir uma carta como mensagem em garrafa de pirata, com poema, texto, versículo, conselho ou mensagem bonita.
+- Conteúdo pode vir de fontes públicas e conteúdo próprio; não repetir mensagens.
+- Mensagens devem ser selecionadas aleatoriamente e mudar em intervalos variáveis, sem botão de rolar.
+- O usuário quer mensagens completas, naturais e não apenas uma frase curta.
+- Conteúdo não precisa ser exclusivamente romântico: pode incluir conselhos, reflexões, poemas e versículos.
+- Não usar mensagens repetidas. Criar organização/IDs e deduplicação para impedir repetição no conjunto disponível.
+- Árvore teve conceito de crescimento de três anos, de broto a adulta, com XP, níveis, cuidado e persistência. Não pode morrer permanentemente. Esse recurso é posterior à validação do GLB.
+- Clima/efeitos podem incluir regar, chuva, neve, verão, outono, pétalas, vaga-lumes e dados meteorológicos reais (Open-Meteo como possível fonte gratuita).
+- Prioridade imediata é o GLB completo e visualização 360°, sem overlays de fome/sede durante debug.
+
+============================================================
+11. PETS E ACESSÓRIOS
+============================================================
+
+- Há vários pets adicionados ao projeto, mas integração manual de GLB um por um é trabalhosa.
+- Pet inicial desejado: gato realista, com animações múltiplas, não placeholder/cartoon plano.
+- Referências de experiência: Talking Tom, Widgetable, Tender.
+- Pets podem ter fome, sede, emoções, necessidades, reações e interações, mas não devem parecer widgets genéricos.
+- Acessórios atuais são visualmente ruins, incluindo exemplos como coroa quadrada/chapada.
+- Acessórios devem ser 3D reais ou imagens/recursos bem recortados e integrados ao corpo do animal, nunca um quadrado de cor sobreposto.
+- Personalização de partes do corpo pode existir (ex. cor de patinhas/dedos), se o modelo permitir.
+- Modelos devem ser compatíveis com acessórios e animações.
+- Avaliar fluxo de importação/catalogação em lote, metadados e reuso de skeleton/rig/material para não exigir configuração manual repetitiva.
+- Não prometer converter qualquer modelo automaticamente; validar pipeline e compatibilidade.
+- Preservar acessórios, progresso e dados existentes.
+- GLB do pet deve ser integrado ao site, não apenas um link solto de preview.
+
+============================================================
+12. AQUÁRIO
+============================================================
+
+- Aquário precisa de GLB e peixes mais realistas.
+- Peixes atuais foram descritos como redondos demais.
+- Melhorar proporções, movimento, animação e ambiente aquático.
+- Corrigir rótulos e layout.
+- Preservar funcionalidades existentes.
+- Integração 3D deve ser nativa/limpa, sem embed externo com marca ou UI de plataforma.
+
+============================================================
+13. GLB / SKETCHFAB / VISUALIZAÇÃO 3D
+============================================================
+
+Prioridade recente anterior: GLBs são a parte urgente; depois de árvore e casa validadas, revisar e organizar o site oficial, que Gabriel considera bagunçado. A revisão do site não deve atrasar a validação dos GLBs.
+
+GLBs desejados/prioridade:
+1. Casa.
+2. Árvore.
+3. Aquário.
+4. Pet.
+
+Requisitos:
+- Visualização GLB completa, em tela cheia ou ocupando a área principal.
+- Não mostrar logo, marca, créditos, botões, menus, textos, "touch & drag", caixa de embed ou interface do Sketchfab.
+- Não usar iframe/embed externo do Sketchfab como solução final.
+- Se usar modelo do Sketchfab como origem, baixar/obter o arquivo autorizado e renderizar no próprio site com Three.js ou viewer próprio. Respeitar licença e atribuição legal quando aplicável; não remover atribuição obrigatória.
+- O usuário quer apenas o modelo 3D limpo, sem detalhes de quem criou/plataforma visíveis na interface.
+- Controles por toque semelhantes ao Sketchfab: um dedo orbita, dois dedos pan, pinch zoom, inércia.
+- Câmera, enquadramento, background e modelo devem ser preservados.
+- Sensação de foco/perda de foco near/far pode ser considerada, se leve.
+- Não exibir overlays desnecessários como fome/sede no modo de debug da árvore.
+- Não remover detalhes do GLB para otimizar; otimizar sem alteração visual perceptível.
+- Alvo orientativo de tamanho leve para celular: idealmente até ~10 MB quando possível, mas preservar qualidade. Os modelos existentes são maiores e podem exigir compressão/LOD/streaming.
+
+Arquivos GLB previamente mencionados na raiz/pasta glbbiel:
+- forest-sided_a_peaceful_place_to_live_diorama.glb — 66,518,964 bytes (~63.44 MB), cabeçalho GLB válido.
+- stylized_tree_diorama (1).glb — 44,805,396 bytes (~42.73 MB), cabeçalho GLB válido.
+Gabriel suspeita de limitações GitHub/Vercel devido ao tamanho.
+Possível armazenamento alternativo: Cloudinary ou Google Drive público; pasta Drive fornecida:
+https://drive.google.com/drive/folders/1PuloLRkovYv9JnwYiLcwBwbutcHz6teA
+O usuário disse que a pasta está pública e com permissão de editor.
+Não assumir que um arquivo está no site só porque uma IA disse que baixou. Verificar arquivo, caminho, commit, carregamento real e renderização.
+
+Modelos/estilos de referência discutidos:
+- Moominhouse-snowglobe / treehouse / magical diorama.
+- Forest-sided.
+- Snowglobe (Yogurt_0).
+- Snow Globe (dylanheyes).
+- Magic Tree Island.
+- Sakura Tree Diorama.
+- Ancient Tree.
+- Low Poly Treehouse (Ryze3D).
+- "Spiral Tree with tree-houses" foi rejeitado por ser pago/ter ~102k triângulos.
+Gabriel gostou de estilos de diorama mágico, mas prefere modelos completos e bonitos, não modelos simplificados sem detalhes.
+
+Ferramentas 3D disponíveis ou mencionadas pelo usuário:
+Blender, Blender Bridge, Spline, Meshy, Thrixel, Sketchfab, Blockade Labs/Skybox AI, Genie by Luma, Masterpiece X, InstantMesh, Trellis 3D, Kaedim/Alpha3D, Sloyd AI, 3D AI Studio, CSM AI, Tencent Hunyuan3D, glTF Report, Anything World, Mixamo, Rodin/Hyper3D, Tripo.
+Priorizar opções gratuitas, leves e com export GLB. Ferramentas conectadas podem ser utilizadas, mas não criar modelos placeholders que se passem por assets finais.
+
+============================================================
+14. CHAT EM TEMPO REAL / PRIVACIDADE / PUSH
+============================================================
+
+O chat deve ser privado entre Gabriel e Samella, com mensagens em tempo real e visual WhatsApp/Discord/TikTok de alta qualidade.
+
+REQUISITOS:
+- Tela cheia quando clicar no ícone do chat da barra inferior.
+- Mensagens em tempo real, estado online e última vez online.
+- Indicador "digitando..." semelhante ao WhatsApp/Discord.
+- Estados enviado/visto/lido com indicadores visuais.
+- Envio de texto, fotos e áudio.
+- Melhorar qualidade de gravação/reprodução de áudio, que atualmente é ruim.
+- Chat sem mensagens pré-carregadas; começar vazio, exceto dados reais existentes.
+- Fotos de fundo do chat devem ter estilo gibi/comic: fotos podem ser transformadas em visual de quadrinhos e exibidas em loop, sem confundir com as fotos da galeria.
+- Acesso ao chat deve exigir senha.
+- O usuário pediu criptografia "igual WhatsApp"; explicar tecnicamente e implementar de forma correta, preferencialmente criptografia ponta a ponta se compatível com arquitetura e dispositivos.
+- Não afirmar que existe criptografia ponta a ponta se só houver HTTPS ou criptografia no banco.
+- Revisar arquitetura Supabase/RLS, autenticação, chaves, sincronização e modelo de ameaças.
+- Notificações push não devem mostrar o texto da mensagem; apenas aviso neutro de que chegou uma mensagem.
+- A senha deve ser exigida também no visualizador flutuante/push da Home.
+- Depois de autenticar, o push/visualizador pequeno deve mostrar as mesmas conversas e recursos do chat completo.
+- O visualizador flutuante deve poder fechar com X ou arrastando para baixo.
+- A tela de senha do chat e do visualizador também deve ter X para voltar diretamente à Home.
+- Os três pontos devem oferecer:
+  * ajustar escuridão/claridade do fundo;
+  * mudar cor das caixas de mensagem com paletas;
+  * opções de efeitos visuais nas caixas de mensagem, se leve;
+  * apagar mensagem só para mim ou para todos.
+- A senha deve proteger o conteúdo e não apenas esconder visualmente uma tela.
+- Push deve ser seguro e não revelar texto, remetente sensível ou conteúdo na tela bloqueada além do necessário.
+- As conversas do chat não devem aparecer no visualizador flutuante antes de digitar senha.
+- Preservar chat real-time, mensagens, anexos, estados e dados atuais.
+- O chat do casal é diferente das mensagens/poemas automáticos da Home e da árvore; não misturar fontes.
+
+============================================================
+15. JOGOS
+============================================================
+
+- Existem vários jogos, atualmente considerados secos, com animações mínimas ou quase inexistentes.
+- Melhorar design, tipografia, controles, feedback e transições.
+- Jogos podem abrir em tela cheia quando adequado.
+- Em jogos com contagem/números, não trocar instantaneamente: animar contagem e transições.
+- Rever emojis usados como ilustração principal; substituir por ilustrações/animações melhores quando possível.
+- Garantir toque, teclado e orientação de tela conforme o jogo.
+- Preservar mecânicas, progresso, recompensas e dados existentes.
+- Não mudar as regras de jogo sem necessidade; primeiro melhorar experiência visual e interação.
+
+============================================================
+16. LOJA, MOEDAS E PROGRESSO
+============================================================
+
+- Preservar sistema de moedas/diamantes, compras, inventário e progresso.
+- A loja precisa de hierarquia e organização.
+- Evitar 1000 itens visualmente iguais.
+- Itens devem ter diferenças reais e imagens/preview consistentes.
+- Melhorar acessórios de pets e móveis.
+- Não alterar saldo, compras ou regras de economia sem necessidade.
+- Testar persistência no Supabase/local storage conforme arquitetura existente.
+
+============================================================
+17. FERRAMENTAS DE IA E FLUXO COLABORATIVO
+============================================================
+
+Ferramentas citadas:
+- ChatGPT (coordenação, análise, código, revisão).
+- Claude/Claude Code (análise de arquitetura, código e correções complexas).
+- Google AI Studio Build Mode (prototipação/implementação e edição do projeto).
+- Gemini (análise visual, código e protótipos).
+- Lovable (criação e refinamento de aplicação).
+- v0 (interfaces, componentes e design).
+- Perplexity (pesquisa, comparação de ferramentas, documentação e referências).
+- Spline (3D interativo).
+- Kling AI (vídeos e recursos visuais).
+- Higgsfield (vídeos e recursos visuais).
+- Blender/Blender Bridge (modelagem, otimização e animação).
+- Meshy e outras IAs de 3D listadas acima.
+- Playwright (testes automatizados de browser; não é IA por si só, mas pode ser operado por agentes).
+
+FLUXO COM OUTRAS IAs:
+- Assistente identifica a tarefa que outra IA executa melhor.
+- Prepara prompt pronto, específico e com contexto suficiente.
+- Se forem necessárias várias ferramentas, fornecer todos os prompts, separados por IA e com ordem de execução.
+- Gabriel copia/cola e retorna código/resultado.
+- Assistente revisa o resultado antes de integrar.
+- Não pedir a Gabriel para escolher ferramentas tecnicamente sem explicar; recomendar a ferramenta e o motivo de forma breve.
+- Evitar usar ferramentas pagas se existir alternativa gratuita adequada.
+- Não deixar outra IA reescrever o projeto inteiro sem controle.
+- Prompts devem instruir a IA a preservar funcionalidades, dados, banco, rotas, estilos, integrações e branch.
+- Código recebido deve ser analisado quanto a dependências, segurança, responsividade, performance, acessibilidade, duplicações e compatibilidade.
+- Usar Perplexity para pesquisa de documentação/recursos quando for útil.
+- Usar Spline para objetos/experiências 3D quando houver ganho real; não colocar um Spline pesado em toda a Home sem avaliar mobile.
+
+============================================================
+18. TESTES, AUDITORIA E QUALIDADE
+============================================================
+
+Gabriel nunca teve uma rodada abrangente de testes de bugs/código morto no projeto. Isso precisa ser corrigido antes da entrega.
+
+Duas auditorias diferentes:
+A) Visual/UX:
+- consistência visual;
+- responsividade;
+- espaçamento;
+- contraste;
+- legibilidade;
+- estados dos botões;
+- animações;
+- acessibilidade;
+- qualidade mobile/desktop;
+- layout em landscape;
+- qualidade de fotos, player, ícones e cards.
+
+B) Funcional/técnica:
+- erros TypeScript/build;
+- console errors;
+- rotas e navegação;
+- botões e ações;
+- formulários;
+- persistência;
+- Supabase e RLS;
+- sincronização em tempo real;
+- chat e autenticação;
+- push;
+- upload/visualização de fotos;
+- player e fontes de música;
+- carregamento GLB;
+- responsividade real;
+- memória, CPU/GPU, rede, bateria e performance;
+- dependências desnecessárias;
+- componentes não usados;
+- código morto;
+- assets duplicados ou não utilizados;
+- vulnerabilidades e segredos expostos.
+
+Ferramentas possíveis:
+- Playwright para testes E2E e navegação em Chromium/Firefox/WebKit.
+- Lighthouse e Web Vitals para performance e acessibilidade.
+- TypeScript e build de produção.
+- Testes mobile com viewport e, se possível, dispositivos reais.
+- Auditoria Supabase e políticas de segurança.
+- Testar tanto branch de teste quanto, no momento apropriado, a versão final antes de produção.
+
+Não afirmar que o site está totalmente testado apenas porque TypeScript e build passaram.
+
+============================================================
+19. CRONOGRAMA / PRAZO
+============================================================
+
+Prazo informado por Gabriel: entregar às 00:00 de 23 para 24/12/2026.
+Na conversa de 03/12/2026, restavam aproximadamente 20 dias.
+
+Cronograma inicialmente sugerido:
+- 03–06/12: diagnóstico, arquitetura e escolha visual.
+- 07–11/12: Home e navegação.
+- 12–15/12: player, animações, contador e elementos interativos.
+- 16–18/12: GLBs, loja e correções prioritárias.
+- 19–21/12: testes visuais e funcionais em Android.
+- 22/12: correções finais.
+- 23/12: congelamento do projeto e preparação da entrega.
+
+É uma meta de organização, não garantia de que todos os recursos ambiciosos estarão concluídos. Priorizar o essencial e não adicionar escopo novo sem avaliar o prazo.
+
+============================================================
+20. ESTADO TÉCNICO E ALTERAÇÕES REALIZADAS NESTA SESSÃO
+============================================================
+
+Repositório:
+https://github.com/DAIgrok/Gabriel-Samella
+
+Branch de trabalho:
+redesign/nosso-mundo-evolucao
+
+Versão principal informada:
+https://gabriel-samella-bmfs.vercel.app
+
+Histórico de URLs anteriores:
+- https://nossomundota.netlify.app
+- https://nosso-mundo-ecrwl8i80-daigrok.vercel.app
+- https://gabriel-samella-bmfs.vercel.app
+
+Usuário removeu a tela de login temporariamente e pretende recolocá-la depois.
+
+Ações confirmadas na branch de teste nesta sessão:
+1. Em src/App.tsx, o contêiner principal foi alterado de uma largura máxima fixa max-w-5xl para largura flexível com max-w-[1840px], centralizado e com espaçamento responsivo. Objetivo: usar tela cheia no desktop sem esticar conteúdo indefinidamente.
+2. Em src/App.tsx, transição de página foi suavizada: duração aumentada de 0.22 para 0.38 e easing refinado.
+3. Em src/components/Sidebar.tsx, breakpoint do menu lateral mudou de md para lg para preservar navegação de toque em tablet/celular deitado.
+4. Em src/components/Navigation.tsx, menu inferior passou de md:hidden para lg:hidden, mantendo-o disponível em telas menores que lg.
+5. Em src/components/HomeView.tsx, padding inferior foi ajustado para telas lg para reduzir espaço vazio sem esticar a Home.
+
+Commits conhecidos nesta sequência:
+- 13ee0be (melhoria inicial de layout/transição; commit completo SHA deve ser recuperado no histórico se necessário).
+- f1f995c84b013065e35dc97383bc6f226bf0b845 — "Balance full-width desktop layout without stretching content" (primeiro ajuste max-width).
+- 07afaafea554c88474686cca4739e4f7ef191d18 — "Keep touch navigation on mobile landscape and tablets".
+- 6e739332aceecd88ce3f9c473d1e7897c3a93ef7 — "Balance home spacing for desktop viewport".
+Observação: o commit 6e739... foi usado para acionar uma nova implantação de preview e GitHub Actions.
+
+Arquivos lidos durante as alterações:
+- src/App.tsx
+- src/index.css
+- src/components/Sidebar.tsx
+- src/components/Navigation.tsx
+- src/components/HomeView.tsx
+- src/components/SeasonalDecorOverlay.tsx
+- src/context/AppContext.tsx
+- package.json
+
+Validação do commit 6e739...:
+- GitHub Actions workflow "Validate Nosso Mundo", run ID 47182131390.
+- Etapas Set up job, Checkout, Setup Node, Install dependencies, TypeScript check, Production build e Complete job terminaram com success.
+- Isso confirma TypeScript/build para aquele commit, não testes visuais nem funcionamento completo.
+- Vercel deployment criado: dpl_5DyR1CKQKexFuwUQQgY6AkakdGSs.
+- URL: https://gabriel-samella-bmfs-dwbbl919h-daigrok.vercel.app
+- Alias da branch reportado: https://gabriel-samella-bmfs-git-redesign-nosso-mundo-evolucao-daigrok.vercel.app
+- No último estado consultado, deployment estava QUEUED; confirmar estado atual antes de dizer que está pronto.
+- Outro deployment para o commit anterior estava READY: dpl_BBzMm8Aq1zRLe8uc4vJWmkk57TwC, URL https://gabriel-samella-bmfs-itqyewfc4-daigrok.vercel.app.
+- Produção não foi alterada.
+
+Atenção:
+- Houve uma tentativa de consulta a Vercel e alguns retornos inconsistentes/queued. Não assumir que preview mais recente foi publicado sem reconsultar.
+- A branch deve ser reconsultada antes da próxima alteração para recuperar HEAD e evitar usar SHA antigo.
+- Não assumir que as URLs de deployment mais antigas representam o código mais recente.
+
+============================================================
+21. PRÓXIMAS ETAPAS DE TRABALHO
+============================================================
+
+Continuar sem esperar novas mensagens, usando branch de teste.
+
+Ordem sugerida:
+1. Verificar HEAD atual da branch e deployment atual.
+2. Fazer auditoria do layout Home, CSS global, componentes de navegação, transições e breakpoints.
+3. Testar o layout em desktop grande, laptop, tablet, celular portrait e celular landscape.
+4. Refinar proporção e hierarquia da Home sem alterar textos aprovados.
+5. Auditar player, galeria e opções que exibem miniaturas.
+6. Corrigir a navegação que retorna indevidamente à Home e investigar travamentos da barra inferior.
+7. Fazer inventário de personagens/decoração sazonal e desenhar arquitetura de mascote com estados, animações, memória local e hitboxes.
+8. Criar protótipo controlado do personagem sazonal; não implementar todos os comportamentos complexos de uma vez.
+9. Auditar loja e inventário; mapear itens duplicados e acessórios.
+10. Retomar GLBs e validar modelos completos e visualização 3D nativa.
+11. Auditar pets, aquário, árvore, chat e jogos.
+12. Rodar testes automatizados, auditoria de performance, segurança e limpeza de código.
+13. Validar em aparelho Android real e desktop.
+14. Só depois preparar produção.
+
+A prioridade visual deve ser consistência e acabamento. A prioridade técnica deve ser preservar dados e garantir que cada recurso realmente funcione.
+
+============================================================
+22. DECISÕES AINDA ABERTAS / NÃO CONFIRMADAS
+============================================================
+
+- Design final não foi escolhido. Gabriel ainda enviará outras referências.
+- Não decidir agora que o site do buquê é o design final; é apenas referência de qualidade.
+- Personagens sazonais além do Papai Noel e coração do Dia dos Namorados ainda podem ser escolhidos.
+- Não foi decidido se o catálogo de móveis usará somente GLBs próprios, produtos externos com imagens ou algum pipeline de conversão.
+- Não foi provado que qualquer produto de Mercado Livre/Shopee possa ser convertido em GLB automaticamente.
+- Não foi decidido qual ferramenta de vídeo será usada; Kling e Higgsfield são possibilidades, não dependências obrigatórias.
+- Perplexity foi lembrado pelo usuário como ferramenta disponível/recomendada; usar para pesquisa quando fizer sentido. Não há conector Perplexity direto confirmado nesta sessão.
+- Spline está conectado; avaliar uso quando houver benefício concreto. Não inserir cena pesada sem medir.
+- Claude, v0, Lovable, Google AI Studio, Gemini e outras ferramentas podem ser usadas conforme tarefa e disponibilidade, mas não presumir acesso direto a sessões externas.
+- Criptografia ponta a ponta real no chat ainda não foi projetada ou implementada. Não anunciar que existe.
+- O prazo é apertado: priorizar entregáveis que possam ser testados e concluídos.
+
+============================================================
+23. CONTEXTO PESSOAL/DE PRODUTO QUE NÃO PODE SER PERDIDO
+============================================================
+
+- Gabriel está criando o site como presente de aniversário/Natal para Samella, com QR Code planejado.
+- A entrega tem forte valor afetivo; não tratar como dashboard genérico.
+- Gabriel não programa e tem orçamento limitado.
+- Quer que o assistente aja diretamente nas ferramentas conectadas quando possível.
+- Não quer explicações longas nem que o trabalho pare para cada decisão estética pequena.
+- Quer liberdade criativa do assistente para propor melhorias, mas sempre preservando o que já existe e sem fazer alterações destrutivas.
+- Gabriel enviará mais referências visuais e quer ajuda para decidir o design.
+- Ele autoriza usar outras IAs para tarefas específicas e quer prompts prontos, não instruções vagas.
+- O usuário quer nível máximo de qualidade em cada detalhe, mas entende que é necessário organizar e priorizar.
+- O site precisa continuar sendo utilizável e bonito em múltiplas plataformas, com foco no mobile.
+
+FIM DO REGISTRO.
+Atualizar este arquivo após cada etapa relevante, incluindo:
+- data;
+- branch e commit;
+- arquivos modificados;
+- descrição das alterações;
+- ferramentas/IA utilizadas;
+- testes executados e resultados;
+- bugs conhecidos;
+- próximos passos.
