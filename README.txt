@@ -729,3 +729,30 @@ Atenção:
 - Não declarar essas funções de segurança concluídas.
 - Validar o comportamento em Android e desktop após a publicação.
 - Verificar se notificações antigas ainda podem ser exibidas por outro caminho (service worker/servidor/integração externa). Até agora não foi localizado service worker/pushManager no código inspecionado.
+
+
+============================================================
+26. REFINOS DE EXPERIÊNCIA E RESPONSIVIDADE (03/12/2026)
+============================================================
+
+Alterações adicionais na branch de teste:
+- src/components/Header.tsx: o botão de abrir menu passou de md:hidden para lg:hidden. Motivo: em tablets e larguras intermediárias (768–1023px), a Sidebar já está oculta, então o botão não podia desaparecer antes de o menu lateral aparecer.
+  Commit: 8a100c37b5ace67c293d25c4e050fe4903b69882.
+- src/components/HomePhotoLoopCard.tsx: o estado vazio não menciona mais ZIP/formato técnico. O texto agora convida a preencher o espaço com lembranças favoritas.
+  Commit: 5d7bbda28c8f54a3c4030270679b243369d1af9e.
+- src/components/views/PhotosView.tsx: textos visíveis foram simplificados para "Adicionar fotos"/"Escolher fotos", sem apresentar ZIP como recurso técnico. Mensagens de progresso também ficaram mais naturais. O suporte técnico interno a arquivos compactados foi preservado; somente a linguagem da interface foi alterada.
+  Commits sequenciais: af6f179c60e87c14a39d77deca0776f30eb8327f, 15c5a067d892b34fdf5eece7bca0e7a060196483, 12fc849af8f0a7e2316d5f3412a401e326252413, 3bf85e2c3912d1a881c369111fd86d0df0b501cc, 5bbc90a7e7744048592b6c05a63a6526d4a5d6e3, fecd8877dad10238916bc8ccfe4050c57598c981, e07b7d696ed16beb5d0bccec071cf8b3ed139a11.
+- src/components/MiniMusicPlayer.tsx: capa do álbum ganhou movimento vertical/rotacional muito sutil enquanto a música toca, respeitando prefers-reduced-motion. Um pequeno equalizador animado aparece ao lado do título durante a reprodução.
+  Commit: b3349f43392856f578db6f005fbc4c9db04b679e.
+- src/index.css: barras do equalizador ficaram mais lentas e suaves, sem movimentos secos.
+  Commit: 1b180dd2b2e5816feec916014e2f8b8ba0112c1b.
+
+PRIVACIDADE:
+- Notificações internas e nativas não mostram mais texto, remetente ou tipo de mídia da mensagem; somente um aviso genérico de nova mensagem privada.
+- Ver seção 25 para os commits específicos.
+
+VALIDAÇÃO:
+- As alterações de UI acima foram gravadas sequencialmente na branch.
+- A execução do workflow após a correção de notificações estava em andamento no último registro (run 47216844228). Verificar novamente os workflows após o último commit antes de considerar a compilação confirmada.
+- Ainda não foi feita validação visual em aparelho real, browser desktop, tablet ou landscape.
+- A implementação de movimento do player é apenas um primeiro refinamento; não é a reformulação final do player.
