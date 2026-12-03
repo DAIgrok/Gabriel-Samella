@@ -221,16 +221,12 @@ const MainAppContent: React.FC = () => {
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-pink-200 truncate">
-                  {inAppChatToast.senderName || (inAppChatToast.sender === 'me' ? 'Gabriel' : 'Samella')}
+                  Nova mensagem
                 </span>
                 <span className="text-[10px] text-purple-300/70">agora</span>
               </div>
               <p className="text-xs text-white/90 truncate">
-                {inAppChatToast.msgType === 'audio'
-                  ? 'Mensagem de voz'
-                  : inAppChatToast.msgType === 'image'
-                  ? 'Enviou uma fotografia'
-                  : inAppChatToast.text}
+                Você recebeu uma mensagem privada.
               </p>
             </div>
             <button
