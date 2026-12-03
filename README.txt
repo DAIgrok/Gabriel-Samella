@@ -799,3 +799,14 @@ Atenção:
 - Essa mudança precisa ser testada em Android real e desktop.
 - Testar: Home > miniatura > abrir foto > botão voltar do navegador; Galeria > abrir foto > botão voltar; fechar com X/Escape; próximo/anterior foto; voltar depois para a página anterior.
 - Não considerar a navegação totalmente resolvida até testar esses fluxos.
+
+
+============================================================
+29. CHAT EM TELA AMPLA (03/12/2026)
+============================================================
+
+- src/components/views/ChatView.tsx: removido o limite estreito max-w-xl. O chat agora usa toda a largura disponível do contêiner principal (que por sua vez é limitado e centralizado em App.tsx), com max-w-none.
+- Altura passou a usar 100svh e recebeu uma compensação menor de padding inferior em desktop, já que a barra inferior mobile fica oculta em telas lg.
+- Objetivo: aproximar o chat de uma experiência de tela cheia em desktop, sem transformá-lo num cartão estreito.
+- Commit: 303fb937d70a29865cce63ebd54b0cc025ff40a8.
+- Validar teclado, rolagem das mensagens, composer, painel de chamada, mobile portrait/landscape e desktop antes de considerar concluído.
