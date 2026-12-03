@@ -707,3 +707,25 @@ PRÓXIMA AUDITORIA:
 5. Criar um sistema de motion consistente e respeitar prefers-reduced-motion.
 6. Revisar contraste/visibilidade dos ícones sem comprometer o estilo aprovado.
 7. Não fechar identidade visual definitiva antes de Gabriel enviar as próximas referências.
+
+
+============================================================
+25. CORREÇÃO DE PRIVACIDADE NAS NOTIFICAÇÕES (03/12/2026)
+============================================================
+
+Foi encontrada uma exposição de conteúdo privado que contradizia um requisito explícito de Gabriel:
+- O popup interno da Home mostrava nome do remetente e prévia do texto/foto/áudio.
+- A notificação nativa do navegador também mostrava remetente e conteúdo da mensagem.
+
+Correções realizadas na branch de teste:
+1. src/App.tsx: popup interno agora mostra somente "Nova mensagem" e "Você recebeu uma mensagem privada.", sem nome, texto, tipo de mídia ou conteúdo.
+   Commit: 8a9dcb2f42f59a9cebcbd69652d8f942108fc9d5.
+2. src/context/AppContext.tsx: notificação nativa do navegador agora usa título genérico "Nosso Mundo" e corpo "Você recebeu uma nova mensagem privada.", sem remetente ou prévia.
+   Commit: 0aeeec3d820355a1359838a8a53600313933144d.
+
+Atenção:
+- Isso corrige a exposição de prévias no popup interno e nas notificações nativas do navegador.
+- Isso NÃO implementa senha no chat, senha no visualizador flutuante, criptografia ponta a ponta ou push via service worker.
+- Não declarar essas funções de segurança concluídas.
+- Validar o comportamento em Android e desktop após a publicação.
+- Verificar se notificações antigas ainda podem ser exibidas por outro caminho (service worker/servidor/integração externa). Até agora não foi localizado service worker/pushManager no código inspecionado.
