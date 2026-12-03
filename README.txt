@@ -994,3 +994,26 @@ VALIDAR:
 - Conferir prévias de chapéus, óculos, roupas, coleiras e acessórios.
 - Trocar cor, equipar/remover, alternar pet e confirmar que os dados persistem.
 - Confirmar que a grade não fica alta demais no celular e que o botão de equipar continua visível sem rolagem excessiva.
+
+
+============================================================
+38. ILUSTRAÇÕES INDIVIDUAIS PARA ACESSÓRIOS DO PET
+============================================================
+
+Data: 03/12/2026
+Arquivo alterado: src/components/store/StoreItemArtwork.tsx
+Commit: 9d279d6f09eb6c3158e90064b7137ecf27540dfd
+
+Ajuste:
+- Substituídas ilustrações genéricas repetidas por desenhos SVG específicos para os itens do guarda-roupa, identificados pelos IDs já existentes.
+- Chapéus agora diferenciam chapéu de mago, cowboy, gorro, boina, festa, tiara floral e boné.
+- Óculos diferenciam armação de coração, redonda e aviador.
+- Coleiras diferenciam gravata borboleta, gravata social, cachecol, pérolas e coleira com pingente.
+- Roupas diferenciam vestido, smoking, pijama, jaqueta, suéter e peças casuais/moletom.
+- Acessórios diferenciam asas, mochila, fones e capa.
+- Mantidos os IDs, slots, cores personalizadas e o fluxo existente de compra/equipamento; nenhuma alteração foi feita nos dados persistidos.
+
+Validação pendente:
+- Conferir visualmente a grade do guarda-roupa no preview mobile e desktop.
+- Confirmar que cada ilustração aparece corretamente com cores personalizadas e que equipar/remover continua funcionando.
+- A alteração é arte SVG de catálogo; não representa ainda acessórios 3D aplicados ao modelo GLB.
