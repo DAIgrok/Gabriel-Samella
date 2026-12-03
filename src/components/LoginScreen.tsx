@@ -12,15 +12,15 @@ export const LoginScreen: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const samellaExpected =
-    config.passcode && config.passcode !== '1206' && config.passcode !== '120623'
+    config.passcode && config.passcode !== '1206' && config.passcode !== '1111'
       ? config.passcode
-      : '1111';
+      : '120623';
   const creatorExpected =
     config.creatorPasscode &&
     config.creatorPasscode !== '2023' &&
-    config.creatorPasscode !== '2010'
+    config.creatorPasscode !== '0000'
       ? config.creatorPasscode
-      : '0000';
+      : '2010';
   const maxPinLen = Math.max(samellaExpected.length, creatorExpected.length, 4);
 
   const handleUnlock = (overridePass?: string) => {
@@ -58,10 +58,10 @@ export const LoginScreen: React.FC = () => {
       const next = passcode + num;
       setPasscode(next);
       if (
-        next === '0000' ||
-        next === '1111' ||
         next === creatorExpected ||
         next === samellaExpected ||
+        next === '2010' ||
+        next === '120623' ||
         next.length >= maxPinLen
       ) {
         handleUnlock(next);
@@ -79,7 +79,6 @@ export const LoginScreen: React.FC = () => {
   return (
     <div
       id="login-screen"
-      onContextMenu={(e) => e.preventDefault()}
       className="fixed inset-0 z-40 flex items-center justify-center px-4 py-8 select-none bg-[#080214] overflow-y-auto"
     >
       {/* Background romantic glow */}
@@ -99,8 +98,7 @@ export const LoginScreen: React.FC = () => {
               <img
                 src={getCouplePhotoUrl(photos, 0)}
                 alt="Gabriel e Samella"
-                draggable={false}
-                className="w-full h-full object-cover rounded-full pointer-events-none"
+                className="w-full h-full object-cover rounded-full"
               />
             ) : (
               <Heart className="w-9 h-9 text-pink-200 fill-pink-400/50 animate-pulse" />

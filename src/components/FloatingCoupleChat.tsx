@@ -194,11 +194,7 @@ export const FloatingCoupleChat: React.FC = () => {
                         {msg.msgType === 'audio'
                           ? `Mensagem de voz (${msg.audioDuration || 'áudio'})`
                           : msg.msgType === 'image'
-                          ? msg.isViewOnce
-                            ? msg.viewOnceOpened
-                              ? 'Foto de visualização única aberta'
-                              : 'Foto de visualização única (abra no chat)'
-                            : 'Fotografia enviada'
+                          ? 'Fotografia enviada'
                           : msg.text}
                       </p>
                       {isFromMeOnScreen && (

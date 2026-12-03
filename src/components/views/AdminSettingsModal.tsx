@@ -41,7 +41,6 @@ import {
 } from '../../data/initialData';
 import { PetType } from '../../types';
 import { SmartPhoto } from '../SmartPhoto';
-import { markFilePickerOpen } from '../../utils/privacySecurity';
 
 interface Props {
   onClose: () => void;
@@ -79,9 +78,9 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
   const expectedCreatorPin =
     config.creatorPasscode &&
     config.creatorPasscode !== '2023' &&
-    config.creatorPasscode !== '2010'
+    config.creatorPasscode !== '0000'
       ? config.creatorPasscode
-      : '0000';
+      : '2010';
   const [isCreatorUnlocked, setIsCreatorUnlocked] = useState(() => isSpectator);
   const [pinAttempt, setPinAttempt] = useState('');
   const [pinError, setPinError] = useState(false);
@@ -93,16 +92,16 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
   const [myName, setMyName] = useState(config.myName);
   const [anniversaryDate, setAnniversaryDate] = useState(config.anniversaryDate);
   const [passcode, setPasscode] = useState(
-    config.passcode && config.passcode !== '1206' && config.passcode !== '120623'
+    config.passcode && config.passcode !== '1206' && config.passcode !== '1111'
       ? config.passcode
-      : '1111'
+      : '120623'
   );
   const [creatorPasscode, setCreatorPasscode] = useState(
     config.creatorPasscode &&
       config.creatorPasscode !== '2023' &&
-      config.creatorPasscode !== '2010'
+      config.creatorPasscode !== '0000'
       ? config.creatorPasscode
-      : '0000'
+      : '2010'
   );
   const [isSaved, setIsSaved] = useState(false);
 
@@ -204,7 +203,7 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
   const handleUnlockSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = pinAttempt.trim();
-    if (clean === expectedCreatorPin || clean === '0000') {
+    if (clean === expectedCreatorPin || clean === '2010') {
       setIsCreatorUnlocked(true);
       setPinError(false);
     } else {
@@ -219,8 +218,8 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
       partnerName: partnerName.trim() || 'Samella',
       myName: myName.trim() || 'Gabriel',
       anniversaryDate,
-      passcode: passcode.trim() || '1111',
-      creatorPasscode: creatorPasscode.trim() || '0000',
+      passcode: passcode.trim() || '120623',
+      creatorPasscode: creatorPasscode.trim() || '2010',
     });
     setIsSaved(true);
     showToast('Configurações e senhas salvas!');
@@ -674,7 +673,6 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
                       type="button"
                       disabled={isUploadingSong}
                       onClick={() => {
-                        markFilePickerOpen();
                         audioInputRef.current?.click();
                       }}
                       className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold shadow cursor-pointer disabled:opacity-60"
@@ -821,7 +819,6 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
                       type="button"
                       disabled={isUploadingPhoto}
                       onClick={() => {
-                        markFilePickerOpen();
                         photoInputRef.current?.click();
                       }}
                       className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-pink-600 to-purple-600 text-white text-xs font-bold shadow cursor-pointer disabled:opacity-60"
@@ -1089,7 +1086,6 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
                     <button
                       type="button"
                       onClick={() => {
-                        markFilePickerOpen();
                         glbPetFileInputRef.current?.click();
                       }}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pink-600/80 hover:bg-pink-500 text-white text-[11px] font-bold cursor-pointer"
@@ -1249,7 +1245,6 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
                     <button
                       type="button"
                       onClick={() => {
-                        markFilePickerOpen();
                         glbFurnitureFileInputRef.current?.click();
                       }}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-600/80 hover:bg-purple-500 text-white text-[11px] font-bold cursor-pointer"
