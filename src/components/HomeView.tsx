@@ -141,7 +141,12 @@ export const HomeView: React.FC = () => {
       <Header />
 
       {/* 2. Romantic Hero Section */}
-      <section className="nm-hero relative rounded-3xl overflow-hidden p-6 md:p-8 min-h-[210px] md:min-h-[240px] bg-gradient-to-r from-[#0d041c] via-[#15072e]/90 to-[#240a44]/80 border border-purple-500/20 shadow-[0_12px_40px_rgba(0,0,0,0.5)] flex flex-col justify-between">
+      <motion.section
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+        className="nm-hero relative rounded-3xl overflow-hidden p-6 md:p-8 min-h-[210px] md:min-h-[240px] bg-gradient-to-r from-[#0d041c] via-[#15072e]/90 to-[#240a44]/80 border border-purple-500/20 shadow-[0_12px_40px_rgba(0,0,0,0.5)] flex flex-col justify-between"
+      >
         {photos.length > 0 && (
           <div className="absolute top-0 right-0 bottom-0 w-full md:w-2/3 pointer-events-none overflow-hidden opacity-90">
             <SmartPhoto
@@ -183,7 +188,7 @@ export const HomeView: React.FC = () => {
             Que bom ter você aqui. Este cantinho é nosso.
           </p>
         </div>
-      </section>
+      </motion.section>
 
       {/* 3. Music Player & Relationship Timer */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -202,7 +207,7 @@ export const HomeView: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsWheelOpen(true)}
-            className="flex-1 text-left rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-[#230b3f]/90 via-[#140628] to-[#0a0217] border border-pink-400/35 hover:border-pink-400/65 shadow-lg flex flex-col justify-between gap-3 cursor-pointer transition-all"
+            className= group"nm-home-cardflex-1 text-left rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-[#230b3f]/90 via-[#140628] to-[#0a0217] border border-pink-400/35 hover:border-pink-400/65 shadow-lg flex flex-col justify-between gap-3 cursor-pointer transition-all"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center text-white shadow-[0_0_16px_rgba(236,72,153,0.45)]">
@@ -226,7 +231,7 @@ export const HomeView: React.FC = () => {
           <button
             type="button"
             onClick={() => setExtendedView('metas')}
-            className="flex-1 text-left rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-[#190933]/90 to-[#0a0318] border border-purple-500/30 hover:border-pink-400/50 shadow-lg flex flex-col justify-between gap-3 cursor-pointer transition-all"
+            className= group"nm-home-cardflex-1 text-left rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-[#190933]/90 to-[#0a0318] border border-purple-500/30 hover:border-pink-400/50 shadow-lg flex flex-col justify-between gap-3 cursor-pointer transition-all"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="w-11 h-11 rounded-2xl bg-purple-900/70 border border-purple-400/30 flex items-center justify-center text-pink-300">
@@ -257,7 +262,7 @@ export const HomeView: React.FC = () => {
         <button
           type="button"
           onClick={() => setExtendedView('calendario')}
-          className="w-full text-left rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-[#1c0938]/95 via-[#130527]/95 to-[#0c0219]/95 border border-purple-500/30 hover:border-pink-400/55 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer transition-all group"
+          className="nm-home-cardw-full text-left rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-[#1c0938]/95 via-[#130527]/95 to-[#0c0219]/95 border border-purple-500/30 hover:border-pink-400/55 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer transition-all group"
         >
           <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center text-white shadow-[0_0_18px_rgba(236,72,153,0.4)] shrink-0">
