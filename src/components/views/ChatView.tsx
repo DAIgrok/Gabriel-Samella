@@ -265,7 +265,7 @@ export const ChatView: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -12 }}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-      className="pb-24 sm:pb-20 max-w-xl mx-auto flex flex-col h-[calc(100vh-118px)] min-h-[480px]"
+      className="w-full max-w-none mx-auto flex flex-col h-[calc(100svh-118px)] lg:h-[calc(100svh-84px)] min-h-[480px] pb-24 sm:pb-20 lg:pb-4"
     >
       {/* WhatsApp-style Top Header Bar */}
       <div className="rounded-t-2xl px-4 py-3 bg-[#0b1730] border border-sky-300/15 border-b-0 flex items-center justify-between gap-2 shadow-lg flex-shrink-0">
