@@ -550,3 +550,24 @@ body {
     will-change: auto;
   }
 }
+
+
+.nm-home-card-icon {
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 720ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 720ms ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .nm-home-card:hover .nm-home-card-icon {
+    transform: translate3d(0, -2px, 0) rotate(-4deg) scale(1.045);
+    filter: drop-shadow(0 5px 10px rgba(216, 180, 254, 0.24));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nm-home-card-icon {
+    transition: none;
+  }
+}
