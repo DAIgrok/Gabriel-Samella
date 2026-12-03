@@ -818,3 +818,35 @@ VALIDAÇÃO DO CHAT EM LARGURA TOTAL:
 - URL: https://gabriel-samella-bmfs-kjgkpgol4-daigrok.vercel.app
 - Alias da branch: https://gabriel-samella-bmfs-git-redesign-nosso-mundo-evolucao-daigrok.vercel.app
 - A confirmação é de compilação e publicação, não de teste visual em dispositivo real.
+
+
+============================================================
+30. FUNDO CINEMATOGRÁFICO E MICROINTERAÇÕES DA HOME (03/12/2026)
+============================================================
+
+Objetivo:
+Aproximar a home de uma experiência premium, sem trocar as fotos reais do casal, sem alterar conteúdo/textos já aprovados e sem introduzir efeitos pesados para celular.
+
+Alterações:
+- src/components/BackgroundSlideshow.tsx:
+  - Troca de foto do fundo passou de 8,5 s para 12 s, com transição de opacidade de 2,8 s.
+  - Movimento Ken Burns lento e discreto (escala e deslocamento horizontal) em loop de 30 s.
+  - Respeita prefers-reduced-motion: sem troca automática e sem movimento de escala/deslocamento quando a preferência de movimento reduzido está ativa.
+  - Sobreposições foram refinadas com vinheta horizontal/vertical, luz ambiente violeta e dourada muito suave e sombra interna; objetivo é dar profundidade sem esconder as fotos.
+  - Não adiciona vídeo, biblioteca, partículas extras ou requisições externas.
+  - Commit: 0f9c4068d7c4606252d60dac175b005b08a343af.
+- src/components/HomeView.tsx:
+  - Hero de boas-vindas recebe entrada suave de opacidade e deslocamento vertical, respeitando prefers-reduced-motion.
+  - Cards da Roleta Diária, Lista de Desejos e Calendário receberam classe de interação compartilhada.
+  - Commit de aplicação inicial: 249905492572033df355310c12e4fc406b1a6714.
+  - Commit de correção dos atributos JSX antes da validação: 3ebc3a33b21f58e5499db5ef22a868a2072f7926.
+- src/index.css:
+  - Nova classe .nm-home-card com elevação de 3px, transição longa e suave, sombra violeta discreta, estado ativo e foco visível.
+  - Hover só é ativado em dispositivos com hover e sem preferência de movimento reduzido.
+  - Commit: 94b3f1a12b922c44455aea870021e9b32a02149e.
+
+Cuidados:
+- Não chamar isso de redesign final da home; é uma primeira camada de refinamento visual e movimento.
+- Conferir no preview a legibilidade das fotos de fundo, contraste do hero, animação no Android e em desktop.
+- Validar se o intervalo de 12 s e a duração de 30 s não causam mudanças visuais desconfortáveis.
+- Produção permanece sem alterações; trabalho somente na branch redesign/nosso-mundo-evolucao.
