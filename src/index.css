@@ -130,9 +130,9 @@
   50% { height: 18px; }
 }
 
-.eq-bar-1 { animation: eqBar1 0.8s ease-in-out infinite; }
-.eq-bar-2 { animation: eqBar2 0.95s ease-in-out infinite 0.2s; }
-.eq-bar-3 { animation: eqBar3 0.85s ease-in-out infinite 0.4s; }
+.eq-bar-1 { animation: eqBar1 1.25s ease-in-out infinite; }
+.eq-bar-2 { animation: eqBar2 1.45s ease-in-out infinite 0.18s; }
+.eq-bar-3 { animation: eqBar3 1.35s ease-in-out infinite 0.36s; }
 
 /* Custom Sleek Scrollbar */
 ::-webkit-scrollbar {
