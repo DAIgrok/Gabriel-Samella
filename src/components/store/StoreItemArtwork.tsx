@@ -163,6 +163,57 @@ export const StoreItemArtwork: React.FC<StoreItemArtworkProps> = ({
     }
 
     // --- HOUSE FURNITURE CATEGORIES ---
+    if (hCat === 'sofas' && t.includes('lshape')) {
+      return (
+        <g>
+          <path d="M30 38Q30 29 40 29H112Q124 29 124 41V58H104V47H48V78H30Z" fill={c} stroke="#ffffff" strokeOpacity="0.3" strokeWidth="2" />
+          <path d="M48 47H104V67H48Z" fill="#ffffff" fillOpacity="0.17" />
+          <rect x="22" y="48" width="14" height="32" rx="7" fill={c} />
+          <rect x="104" y="56" width="30" height="22" rx="8" fill={c} />
+          <path d="M54 34H86V45H54Z" rx="5" fill="#fff5fa" />
+          <rect x="36" y="79" width="7" height="10" rx="2" fill="#d6b56d" />
+          <rect x="118" y="79" width="7" height="10" rx="2" fill="#d6b56d" />
+        </g>
+      );
+    }
+    if (hCat === 'sofas' && t.includes('loveseat')) {
+      return (
+        <g>
+          <rect x="38" y="38" width="84" height="36" rx="15" fill={c} stroke="#ffffff" strokeOpacity="0.3" strokeWidth="2" />
+          <rect x="30" y="48" width="16" height="29" rx="8" fill={c} />
+          <rect x="114" y="48" width="16" height="29" rx="8" fill={c} />
+          <path d="M48 51Q64 43 80 51Q96 43 112 51V70H48Z" fill="#ffffff" fillOpacity="0.18" />
+          <path d="M55 39Q62 31 70 40L68 53H55Z" fill="#fff5fa" />
+          <path d="M90 40Q98 31 105 39L105 53H92Z" fill="#fbcfe8" />
+          <rect x="43" y="77" width="6" height="10" rx="2" fill="#d6b56d" />
+          <rect x="111" y="77" width="6" height="10" rx="2" fill="#d6b56d" />
+        </g>
+      );
+    }
+    if (hCat === 'sofas' && t.includes('beanbag')) {
+      return (
+        <g>
+          <path d="M47 78Q27 65 39 45Q45 28 68 30Q91 21 109 38Q131 57 111 77Q91 94 66 88Z" fill={c} stroke="#ffffff" strokeOpacity="0.34" strokeWidth="2" />
+          <path d="M51 58Q66 43 91 48Q103 51 112 62" stroke="#ffffff" strokeOpacity="0.24" strokeWidth="3" fill="none" strokeLinecap="round" />
+          <ellipse cx="76" cy="38" rx="13" ry="5" fill="#fff5fa" opacity="0.62" />
+          <circle cx="59" cy="66" r="3" fill="#ffffff" opacity="0.3" />
+          <circle cx="96" cy="72" r="3" fill="#ffffff" opacity="0.3" />
+          <ellipse cx="78" cy="88" rx="31" ry="5" fill="#000000" opacity="0.18" />
+        </g>
+      );
+    }
+    if (hCat === 'sofas' && t.includes('chaise')) {
+      return (
+        <g>
+          <path d="M28 64Q32 42 52 40H117Q132 40 134 56L130 72H35Q25 72 28 64Z" fill={c} stroke="#ffffff" strokeOpacity="0.3" strokeWidth="2" />
+          <path d="M34 55Q39 34 57 32H73V48H51Q42 48 41 62Z" fill={c} />
+          <path d="M73 49H121V65H73Z" fill="#ffffff" fillOpacity="0.18" />
+          <path d="M52 35Q62 26 72 35L72 49H52Z" fill="#fff5fa" />
+          <rect x="39" y="73" width="7" height="13" rx="2" fill="#d6b56d" />
+          <rect x="117" y="73" width="7" height="13" rx="2" fill="#d6b56d" />
+        </g>
+      );
+    }
     if (hCat === 'sofas') {
       return (
         <g>
