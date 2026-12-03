@@ -353,6 +353,80 @@ export const StoreItemArtwork: React.FC<StoreItemArtworkProps> = ({
 
     // --- ROUPAS & ACESSÓRIOS ---
     if (item.slotType === 'hat') {
+      if (t.includes('wizard')) {
+        return (
+          <g>
+            <path d="M48 72 74 18Q80 8 86 18L112 72Z" fill={c} stroke="#fef08a" strokeWidth="2.5" />
+            <path d="M63 48 98 48" stroke="#fef08a" strokeWidth="3" strokeLinecap="round" />
+            <path d="m80 28 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z" fill="#fde68a" />
+            <ellipse cx="80" cy="74" rx="43" ry="8" fill={c} stroke="#ffffff" strokeOpacity=".55" strokeWidth="2" />
+            <circle cx="108" cy="25" r="4" fill="#fff7c2" />
+          </g>
+        );
+      }
+      if (t.includes('cowboy')) {
+        return (
+          <g>
+            <path d="M34 67Q42 54 52 56L58 34Q80 22 102 34L108 56Q118 54 126 67Q80 87 34 67Z" fill={c} stroke="#f5d0a5" strokeWidth="2.5" />
+            <path d="M58 39Q80 31 102 39" stroke="#fef3c7" strokeOpacity=".8" strokeWidth="3" fill="none" />
+            <path d="M76 31 80 43 84 31" stroke="#fef3c7" strokeWidth="2" fill="none" />
+          </g>
+        );
+      }
+      if (t.includes('beanie')) {
+        return (
+          <g>
+            <path d="M42 66Q42 24 80 22Q118 24 118 66Z" fill={c} stroke="#ffffff" strokeOpacity=".5" strokeWidth="2" />
+            <path d="M42 60Q80 68 118 60V75Q80 83 42 75Z" fill={c} stroke="#fbcfe8" strokeWidth="2" />
+            <path d="M58 39 64 32M78 34l5-8M96 39l6-7" stroke="#ffffff" strokeOpacity=".65" strokeWidth="3" strokeLinecap="round" />
+            <circle cx="80" cy="19" r="9" fill="#fff5fa" />
+          </g>
+        );
+      }
+      if (t.includes('beret')) {
+        return (
+          <g>
+            <path d="M37 63Q40 30 77 27Q111 24 124 57Q100 71 59 68Z" fill={c} stroke="#ffffff" strokeOpacity=".45" strokeWidth="2" />
+            <path d="M78 27Q80 19 88 19" stroke="#fef3c7" strokeWidth="4" strokeLinecap="round" />
+            <path d="M42 62Q81 72 120 59" stroke="#fef3c7" strokeOpacity=".55" strokeWidth="2" fill="none" />
+          </g>
+        );
+      }
+      if (t.includes('party')) {
+        return (
+          <g>
+            <path d="M48 75 80 19 112 75Z" fill={c} stroke="#ffffff" strokeWidth="2" />
+            <path d="m65 47 5 4m21-15 5 4m-23 22 5 4" stroke="#fde68a" strokeWidth="4" strokeLinecap="round" />
+            <path d="M42 76Q80 85 118 76" stroke="#fbcfe8" strokeWidth="5" strokeLinecap="round" />
+            <circle cx="80" cy="17" r="7" fill="#fde68a" />
+          </g>
+        );
+      }
+      if (t.includes('flower')) {
+        return (
+          <g>
+            <path d="M34 68Q80 38 126 68" stroke={c} strokeWidth="8" fill="none" strokeLinecap="round" />
+            {[48,64,80,96,112].map((x, i) => (
+              <g key={x} transform={`translate(${x} ${i % 2 ? 48 : 55})`}>
+                <circle cy="-7" r="5" fill="#fff5fa" />
+                <circle cx="7" r="5" fill="#fff5fa" />
+                <circle cy="7" r="5" fill="#fff5fa" />
+                <circle cx="-7" r="5" fill="#fff5fa" />
+                <circle r="4" fill="#fbbf24" />
+              </g>
+            ))}
+          </g>
+        );
+      }
+      if (t.includes('cap')) {
+        return (
+          <g>
+            <path d="M43 64Q46 31 80 29Q111 29 116 61L84 68Z" fill={c} stroke="#ffffff" strokeOpacity=".5" strokeWidth="2" />
+            <path d="M80 64Q111 55 133 69Q111 82 78 73Z" fill={c} stroke="#fef3c7" strokeWidth="2" />
+            <path d="M78 34V54" stroke="#ffffff" strokeOpacity=".4" strokeWidth="2" />
+          </g>
+        );
+      }
       return (
         <g>
           <path d="M40 66 50 30 68 48 80 24 92 48 110 30 120 66Z" fill={c} stroke="#fef08a" strokeWidth="2" />
@@ -361,24 +435,179 @@ export const StoreItemArtwork: React.FC<StoreItemArtworkProps> = ({
       );
     }
     if (item.slotType === 'glasses') {
+      if (t.includes('heart')) {
+        return (
+          <g>
+            <path d="M38 48Q38 32 54 38Q68 31 72 48Q72 62 55 73Q38 62 38 48Z" fill={c} fillOpacity=".65" stroke="#ffffff" strokeWidth="2.5" />
+            <path d="M88 48Q88 32 104 38Q118 31 122 48Q122 62 105 73Q88 62 88 48Z" fill={c} fillOpacity=".65" stroke="#ffffff" strokeWidth="2.5" />
+            <path d="M72 51Q80 45 88 51M38 48 28 43M122 48l10-5" stroke="#ffffff" strokeWidth="3" fill="none" strokeLinecap="round" />
+          </g>
+        );
+      }
+      if (t.includes('round')) {
+        return (
+          <g>
+            <circle cx="57" cy="54" r="19" fill={c} fillOpacity=".35" stroke={c} strokeWidth="5" />
+            <circle cx="103" cy="54" r="19" fill={c} fillOpacity=".35" stroke={c} strokeWidth="5" />
+            <path d="M76 54Q80 48 84 54M38 50 27 45M122 50l11-5" stroke="#fef3c7" strokeWidth="3" fill="none" />
+            <path d="M49 45 59 42M95 45l10-3" stroke="#ffffff" strokeOpacity=".7" strokeWidth="2" />
+          </g>
+        );
+      }
       return (
         <g>
-          <circle cx="58" cy="54" r="18" fill={c} fillOpacity="0.65" stroke="#ffffff" strokeWidth="2.5" />
-          <circle cx="102" cy="54" r="18" fill={c} fillOpacity="0.65" stroke="#ffffff" strokeWidth="2.5" />
-          <path d="M76 54c2-4 6-4 8 0" stroke="#ffffff" strokeWidth="3" fill="none" />
+          <path d="M34 44Q56 34 76 48L72 67Q52 77 39 64Z" fill={c} fillOpacity=".45" stroke={c} strokeWidth="4" />
+          <path d="M126 44Q104 34 84 48L88 67Q108 77 121 64Z" fill={c} fillOpacity=".45" stroke={c} strokeWidth="4" />
+          <path d="M76 51Q80 46 84 51M34 46 25 41M126 46l9-5" stroke="#ffffff" strokeWidth="3" fill="none" />
+          <path d="M44 48 64 45M96 45l20 3" stroke="#ffffff" strokeOpacity=".65" strokeWidth="2" />
         </g>
       );
     }
-    if (item.slotType === 'outfit' || item.slotType === 'collar' || item.slotType === 'accessory') {
+    if (item.slotType === 'collar') {
+      if (t.includes('bowtie')) {
+        return (
+          <g>
+            <path d="M80 51 47 32Q39 28 39 42L43 68Q46 77 80 57Z" fill={c} stroke="#ffffff" strokeOpacity=".6" strokeWidth="2" />
+            <path d="M80 51 113 32Q121 28 121 42L117 68Q114 77 80 57Z" fill={c} stroke="#ffffff" strokeOpacity=".6" strokeWidth="2" />
+            <circle cx="80" cy="54" r="9" fill="#fef3c7" stroke="#ffffff" strokeWidth="2" />
+          </g>
+        );
+      }
+      if (t.includes('necktie')) {
+        return (
+          <g>
+            <path d="M65 26 80 39 95 26 89 45 101 78 80 91 59 78 71 45Z" fill={c} stroke="#ffffff" strokeOpacity=".6" strokeWidth="2" />
+            <path d="m72 47 8 7 8-7-8 35Z" fill="#ffffff" fillOpacity=".18" />
+          </g>
+        );
+      }
+      if (t.includes('scarf')) {
+        return (
+          <g>
+            <path d="M45 40Q80 58 115 40L111 57Q80 74 49 57Z" fill={c} stroke="#ffffff" strokeWidth="2" />
+            <path d="M95 55 111 52 119 86 101 89Z" fill={c} stroke="#ffffff" strokeOpacity=".5" strokeWidth="2" />
+            <path d="M103 65l10-2m-8 10 10-2m-8 10 10-2" stroke="#fff5fa" strokeWidth="2" />
+          </g>
+        );
+      }
+      if (t.includes('pearls')) {
+        return (
+          <g>
+            <path d="M39 42Q80 91 121 42" stroke="#e5e7eb" strokeWidth="5" fill="none" />
+            {Array.from({length: 11}, (_, i) => {
+              const x = 42 + i * 7.6;
+              const y = 45 + Math.sin((i / 10) * Math.PI) * 38;
+              return <circle key={i} cx={x} cy={y} r="5.2" fill={c} stroke="#ffffff" strokeWidth="1.5" />;
+            })}
+          </g>
+        );
+      }
       return (
         <g>
-          <path
-            d="M44 34 62 24h36l18 10 12 20-16 10-8-10v34H56V54l-8 10-16-10 12-20Z"
-            fill={c}
-            stroke="#ffffff"
-            strokeOpacity="0.35"
-            strokeWidth="2"
-          />
+          <path d="M43 40Q80 78 117 40" stroke={c} strokeWidth="11" fill="none" strokeLinecap="round" />
+          <path d="M80 66s-12-8-12-16a7 7 0 0 1 12-4 7 7 0 0 1 12 4c0 8-12 16-12 16Z" fill="#fbbf24" stroke="#fff5fa" strokeWidth="2" />
+        </g>
+      );
+    }
+    if (item.slotType === 'outfit') {
+      if (t.includes('dress')) {
+        return (
+          <g>
+            <path d="M61 25 72 34H88L99 25 108 43 96 52 119 88H41L64 52 52 43Z" fill={c} stroke="#ffffff" strokeOpacity=".6" strokeWidth="2" />
+            <path d="M64 52Q80 61 96 52L119 88Q80 98 41 88Z" fill="#fff5fa" fillOpacity=".18" />
+            <path d="M72 34 80 47 88 34" stroke="#fef3c7" strokeWidth="3" fill="none" />
+            <path d="M80 59 84 64 80 69 76 64Z" fill="#fef3c7" />
+          </g>
+        );
+      }
+      if (t.includes('tuxedo')) {
+        return (
+          <g>
+            <path d="M44 33 63 23H97L116 33 128 55 111 65 103 52V91H57V52L49 65 32 55Z" fill={c} stroke="#ffffff" strokeOpacity=".55" strokeWidth="2" />
+            <path d="m63 24 17 23 17-23-8 42H72Z" fill="#fff5fa" />
+            <path d="m80 47 8 9-8 22-8-22Z" fill="#991b1b" />
+            <circle cx="80" cy="82" r="2" fill="#fef08a" />
+          </g>
+        );
+      }
+      if (t.includes('pajama')) {
+        return (
+          <g>
+            <path d="M44 33 62 24H98L116 33 128 55 111 65 103 52V91H57V52L49 65 32 55Z" fill={c} stroke="#ffffff" strokeOpacity=".55" strokeWidth="2" />
+            {[58,80,102].map((x) => <path key={x} d={`m${x} 39 2 5 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1Z`} fill="#fde68a" />)}
+            <path d="M80 60v27" stroke="#ffffff" strokeOpacity=".25" strokeWidth="2" />
+          </g>
+        );
+      }
+      if (t.includes('jacket')) {
+        return (
+          <g>
+            <path d="M44 33 62 24H98L116 33 128 55 111 65 103 52V91H57V52L49 65 32 55Z" fill={c} stroke="#ffffff" strokeOpacity=".55" strokeWidth="2" />
+            <path d="m80 26 0 64" stroke="#fbbf24" strokeWidth="3" />
+            <path d="m64 27 16 20 16-20" stroke="#ffffff" strokeWidth="3" fill="none" />
+            <circle cx="86" cy="62" r="2.5" fill="#fef08a" />
+          </g>
+        );
+      }
+      if (t.includes('sweater')) {
+        return (
+          <g>
+            <path d="M44 33 62 24H98L116 33 128 55 111 65 103 52V91H57V52L49 65 32 55Z" fill={c} stroke="#ffffff" strokeOpacity=".55" strokeWidth="2" />
+            <path d="M61 28Q80 40 99 28M57 77H103M60 84H100" stroke="#fff5fa" strokeOpacity=".55" strokeWidth="2" fill="none" />
+            {[68,80,92].map((x) => <path key={x} d={`M${x} 49c-5-5-10 2 0 8 10-6 5-13 0-8Z`} fill="#fff5fa" />)}
+          </g>
+        );
+      }
+      // Hoodie / casual T-shirt
+      return (
+        <g>
+          <path d="M44 34 62 24H98L116 34 130 56 112 66 103 52V91H57V52L48 66 30 56Z" fill={c} stroke="#ffffff" strokeOpacity=".55" strokeWidth="2" />
+          {t.includes('hoodie') && <path d="M65 27Q80 45 95 27" stroke="#fff5fa" strokeWidth="4" fill="none" />}
+          <path d="M80 62s-9-5-9-11a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 11-9 11Z" fill="#fff5fa" />
+        </g>
+      );
+    }
+    if (item.slotType === 'accessory') {
+      if (t.includes('wings')) {
+        return (
+          <g>
+            <path d="M73 48Q48 18 29 34Q23 54 65 79L78 62Z" fill={c} stroke="#ffffff" strokeWidth="2" />
+            <path d="M87 48Q112 18 131 34Q137 54 95 79L82 62Z" fill={c} stroke="#ffffff" strokeWidth="2" />
+            <path d="M43 40Q54 43 65 65M117 40Q106 43 95 65" stroke="#ffffff" strokeOpacity=".65" strokeWidth="2" fill="none" />
+          </g>
+        );
+      }
+      if (t.includes('backpack')) {
+        return (
+          <g>
+            <path d="M52 40Q52 24 80 24Q108 24 108 40V82Q108 91 98 91H62Q52 91 52 82Z" fill={c} stroke="#ffffff" strokeWidth="2" />
+            <path d="M60 51Q80 43 100 51V76H60Z" fill="#ffffff" fillOpacity=".18" stroke="#ffffff" strokeOpacity=".5" strokeWidth="1.5" />
+            <path d="M80 70s-10-6-10-13a6 6 0 0 1 10-4 6 6 0 0 1 10 4c0 7-10 13-10 13Z" fill="#fff5fa" />
+          </g>
+        );
+      }
+      if (t.includes('headphone')) {
+        return (
+          <g>
+            <path d="M42 62V53Q42 20 80 20Q118 20 118 53V62" stroke={c} strokeWidth="11" fill="none" strokeLinecap="round" />
+            <rect x="34" y="53" width="22" height="35" rx="9" fill={c} stroke="#ffffff" strokeWidth="2" />
+            <rect x="104" y="53" width="22" height="35" rx="9" fill={c} stroke="#ffffff" strokeWidth="2" />
+            <path d="M80 40v18m-7-9 7-9 7 9" stroke="#fff5fa" strokeWidth="2.5" fill="none" />
+          </g>
+        );
+      }
+      if (t.includes('cape')) {
+        return (
+          <g>
+            <path d="M58 31Q80 44 102 31L124 88Q80 101 36 88Z" fill={c} stroke="#ffffff" strokeWidth="2" />
+            <path d="M62 38Q80 51 98 38" stroke="#fef3c7" strokeWidth="4" fill="none" />
+            <path d="m80 57 4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1Z" fill="#fef3c7" />
+          </g>
+        );
+      }
+      return (
+        <g>
+          <path d="M44 34 62 24h36l18 10 12 20-16 10-8-10v34H56V54l-8 10-16-10 12-20Z" fill={c} stroke="#ffffff" strokeOpacity=".35" strokeWidth="2" />
           <path d="M80 62s-9-5-9-11a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 11-9 11Z" fill="#fff5fa" />
         </g>
       );
