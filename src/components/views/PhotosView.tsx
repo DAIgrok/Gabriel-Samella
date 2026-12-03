@@ -340,14 +340,14 @@ export const PhotosView: React.FC = () => {
                         <Loader2 className="w-4 h-4 animate-spin" />
                         <span>
                           {uploadProgress
-                            ? `Extraindo e salvando ${uploadProgress.current} de ${uploadProgress.total} fotos...`
-                            : 'Comprimindo e salvando na nuvem...'}
+                            ? `Adicionando foto ${uploadProgress.current} de ${uploadProgress.total}...`
+                            : 'Preparando suas fotos...'}
                         </span>
                       </>
                     ) : (
                       <>
                         <Upload className="w-4 h-4" />
-                        <span>Escolher Foto(s) ou Arquivo .ZIP</span>
+                        <span>Escolher fotos</span>
                       </>
                     )}
                   </button>
