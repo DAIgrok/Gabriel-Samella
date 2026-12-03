@@ -30,7 +30,7 @@ import { MissionsView } from './components/views/MissionsView';
 import { AdminSettingsModal } from './components/views/AdminSettingsModal';
 import { PhotoVisualizerModal } from './components/PhotoVisualizerModal';
 import { PermissionsModal } from './components/PermissionsModal';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, MessageCircle, X } from 'lucide-react';
 import { DiamondGemIcon, VectorGlyphIcon } from './components/icons/CustomIcons';
 
@@ -50,6 +50,7 @@ const MainAppContent: React.FC = () => {
     photos,
   } = useApp();
 
+  const prefersReducedMotion = useReducedMotion();
   const navigationHistory = React.useRef<typeof extendedView[]>([]);
   const lastExtendedView = React.useRef(extendedView);
   const navigatingBack = React.useRef(false);
@@ -155,13 +156,13 @@ const MainAppContent: React.FC = () => {
         )}
 
         {/* Dynamic View Router with smooth compositor transitions */}
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="sync" initial={false}>
           <motion.div
             key={extendedView}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: 'easeOut' }}
             className="w-full h-full"
           >
             {extendedView === 'inicio' && <HomeView />}
