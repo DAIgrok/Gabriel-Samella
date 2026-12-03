@@ -50,23 +50,23 @@ export const AmbientParticlesCanvas: React.FC = () => {
     const baseCount =
       mode === 'snow'
         ? isMobile
-          ? 42
-          : 78
+          ? 22
+          : 38
         : mode === 'petals'
         ? isMobile
-          ? 24
-          : 44
+          ? 16
+          : 30
         : mode === 'ember-mist'
         ? isMobile
-          ? 30
-          : 52
+          ? 18
+          : 34
         : mode === 'confetti'
         ? isMobile
-          ? 34
-          : 60
+          ? 20
+          : 38
         : isMobile
-        ? 16
-        : 28;
+        ? 12
+        : 22;
 
     const count = prefersReduced ? Math.max(6, Math.round(baseCount * 0.25)) : baseCount;
 
@@ -128,13 +128,13 @@ export const AmbientParticlesCanvas: React.FC = () => {
             : (0.9 + Math.random() * 1.5) * z,
         size:
           mode === 'snow'
-            ? (1.6 + Math.random() * 3.6) * z
+            ? (1.0 + Math.random() * 2.2) * z
             : mode === 'petals'
             ? (5 + Math.random() * 6) * z
             : (2.8 + Math.random() * 3.8) * z,
         angle: Math.random() * Math.PI * 2,
         spin: (Math.random() - 0.5) * 0.04,
-        alpha: 0.38 + z * 0.52,
+        alpha: mode === 'snow' ? 0.22 + z * 0.34 : 0.38 + z * 0.52,
         color,
         phase: Math.random() * Math.PI * 2,
       };
@@ -143,9 +143,17 @@ export const AmbientParticlesCanvas: React.FC = () => {
     const particles: Particle[] = Array.from({ length: count }, () => createParticle(true));
     let rafId = 0;
     let time = 0;
+    let lastFrameTime = 0;
+    const frameInterval = isMobile ? 1000 / 30 : 1000 / 45;
 
-    const renderFrame = () => {
-      time += 0.016;
+    const renderFrame = (timestamp: number) => {
+      if (timestamp - lastFrameTime < frameInterval) {
+        rafId = window.requestAnimationFrame(renderFrame);
+        return;
+      }
+      const frameScale = lastFrameTime === 0 ? 1 : Math.min(2, (timestamp - lastFrameTime) / 16.67);
+      lastFrameTime = timestamp;
+      time += 0.016 * frameScale;
       ctx.clearRect(0, 0, width, height);
 
       // Subtle drifting violet-amber mist wisps at bottom during Halloween
@@ -161,10 +169,10 @@ export const AmbientParticlesCanvas: React.FC = () => {
         const p = particles[i];
         const motionFactor = prefersReduced ? 0.25 : 1;
 
-        p.phase += 0.02 * motionFactor;
-        p.angle += p.spin * motionFactor;
-        p.x += (p.vx + Math.sin(p.phase) * 0.35 * p.z) * motionFactor;
-        p.y += p.vy * motionFactor;
+        p.phase += 0.02 * motionFactor * frameScale;
+        p.angle += p.spin * motionFactor * frameScale;
+        p.x += (p.vx + Math.sin(p.phase) * 0.35 * p.z) * motionFactor * frameScale;
+        p.y += p.vy * motionFactor * frameScale;
 
         if (mode === 'ember-mist') {
           if (p.y < -20) {
@@ -199,7 +207,7 @@ export const AmbientParticlesCanvas: React.FC = () => {
           grad.addColorStop(1, 'rgba(255,255,255,0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(0, 0, p.size * 1.9, 0, Math.PI * 2);
+          ctx.arc(0, 0, p.size * 1.55, 0, Math.PI * 2);
           ctx.fill();
         } else if (mode === 'petals') {
           ctx.rotate(p.angle);
