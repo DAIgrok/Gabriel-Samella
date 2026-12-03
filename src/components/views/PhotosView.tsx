@@ -271,7 +271,7 @@ export const PhotosView: React.FC = () => {
               className="inline-flex items-center gap-2 px-5 min-h-[44px] rounded-2xl bg-gradient-to-r from-pink-600 to-purple-600 text-white text-xs font-bold shadow-lg hover:scale-105 transition-transform cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Adicionar Foto ou .ZIP</span>
+              <span>Escolher fotos</span>
             </button>
           )}
         </div>
