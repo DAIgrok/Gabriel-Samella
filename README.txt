@@ -810,3 +810,11 @@ Atenção:
 - Objetivo: aproximar o chat de uma experiência de tela cheia em desktop, sem transformá-lo num cartão estreito.
 - Commit: 303fb937d70a29865cce63ebd54b0cc025ff40a8.
 - Validar teclado, rolagem das mensagens, composer, painel de chamada, mobile portrait/landscape e desktop antes de considerar concluído.
+
+
+VALIDAÇÃO DO CHAT EM LARGURA TOTAL:
+- Workflow run 47217527010 (commit 303fb937d70a29865cce63ebd54b0cc025ff40a8): TypeScript check SUCCESS e Production build SUCCESS.
+- Vercel deployment dpl_9HL8bw3NRFfjkD5xAZmeoqprGetz: READY.
+- URL: https://gabriel-samella-bmfs-kjgkpgol4-daigrok.vercel.app
+- Alias da branch: https://gabriel-samella-bmfs-git-redesign-nosso-mundo-evolucao-daigrok.vercel.app
+- A confirmação é de compilação e publicação, não de teste visual em dispositivo real.
