@@ -269,7 +269,7 @@ de diretórios e arquivos do aplicativo "Nosso Mundo ♡", do zero até o estado
   * src/components/views/LoveTreeView.tsx e DreamHouseView.tsx: botões para
     abrir os respectivos dioramas 3D em tela cheia.
 
-[FASE 6] Reversão de travas acidentais e criação deste log (Atual)
+[FASE 6] Reversão de travas acidentais e criação deste log
 - Prompt do usuário: remover o pedido acidental de troca de senhas para
   0000/1111, remoção de bloqueio de print/download, remoção do bloqueio a cada
   saída e remoção da opção/modo de "visualização única" nas fotos do chat,
@@ -291,6 +291,18 @@ de diretórios e arquivos do aplicativo "Nosso Mundo ♡", do zero até o estado
     FloatingCoupleChat.tsx, supabaseSync.ts e AppContext.tsx), removendo o modal
     de escolha "Visualização única vs normal" e a autodestruição após leitura.
   * Criado o arquivo /readme.txt na raiz do projeto.
+
+[FASE 7] Remoção temporária da tela de login (Atual)
+- Prompt do usuário: "Remova a tela de login por enquanto".
+- Mudanças aplicadas:
+  * AppContext.tsx: readDeviceAuth() passa a iniciar já desbloqueado por padrão
+    (mantendo o papel salvo, padrão 'samella'), liberando presença e sync logo
+    após o carregamento inicial.
+  * App.tsx: removido o desvio condicional para <LoginScreen /> após a tela de
+    carregamento (o componente LoginScreen.tsx permanece preservado no projeto
+    para reativação futura).
+  * Navigation.tsx: ocultado o botão "Bloquear / Trocar Conta" do menu lateral
+    enquanto a tela de login estiver desativada.
 
 ================================================================================
  FIM DO LOG — NOSSO MUNDO ♡

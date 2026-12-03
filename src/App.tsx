@@ -2,7 +2,6 @@ import React from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { BackgroundSlideshow } from './components/BackgroundSlideshow';
 import { LoadingScreen } from './components/LoadingScreen';
-import { LoginScreen } from './components/LoginScreen';
 import { Navigation } from './components/Navigation';
 import { FloatingCoupleChat } from './components/FloatingCoupleChat';
 import { HomeView } from './components/HomeView';
@@ -37,7 +36,6 @@ import { DiamondGemIcon, VectorGlyphIcon } from './components/icons/CustomIcons'
 const MainAppContent: React.FC = () => {
   const {
     isLoading,
-    isLocked,
     extendedView,
     setExtendedView,
     toastMessage,
@@ -52,10 +50,6 @@ const MainAppContent: React.FC = () => {
 
   if (isLoading) {
     return <LoadingScreen />;
-  }
-
-  if (isLocked) {
-    return <LoginScreen />;
   }
 
   return (

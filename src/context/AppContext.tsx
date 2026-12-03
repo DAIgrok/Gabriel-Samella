@@ -459,20 +459,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const readDeviceAuth = (): { unlocked: boolean; role: ViewerRole } => {
-    if (typeof window === 'undefined') return { unlocked: false, role: 'samella' };
+    if (typeof window === 'undefined') return { unlocked: true, role: 'samella' };
     try {
       const raw = window.localStorage.getItem(DEVICE_AUTH_STORAGE_KEY);
-      if (!raw) return { unlocked: false, role: 'samella' };
+      if (!raw) return { unlocked: true, role: 'samella' };
       const parsed = JSON.parse(raw) as { unlocked?: boolean; role?: ViewerRole };
-      if (parsed && parsed.unlocked) {
-        return {
-          unlocked: true,
-          role: parsed.role === 'gabriel_spectator' ? 'gabriel_spectator' : 'samella',
-        };
-      }
-      return { unlocked: false, role: 'samella' };
+      return {
+        unlocked: true,
+        role: parsed?.role === 'gabriel_spectator' ? 'gabriel_spectator' : 'samella',
+      };
     } catch {
-      return { unlocked: false, role: 'samella' };
+      return { unlocked: true, role: 'samella' };
     }
   };
 

@@ -19,7 +19,6 @@ import {
   Target,
   CalendarDays,
   Bell,
-  Lock,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { motion, AnimatePresence } from 'motion/react';
@@ -47,9 +46,7 @@ export const Navigation: React.FC = () => {
     kitten,
     photos,
     unreadChatCount,
-    isSpectator,
     setIsPermissionsModalOpen,
-    lockApp,
   } = useApp();
 
   const currentSpecies = PET_SPECIES_CATALOG.find((s) => s.type === (kitten.petType || 'cat')) || PET_SPECIES_CATALOG[0];
@@ -279,20 +276,6 @@ export const Navigation: React.FC = () => {
                     <div className="flex items-center gap-3">
                       <Bell className="w-5 h-5 text-pink-300" />
                       <span className="text-sm font-medium">Permissões do Aparelho</span>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-white/30" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={lockApp}
-                    className="w-full flex items-center justify-between p-3 rounded-2xl text-purple-200/80 hover:bg-rose-500/10 hover:text-rose-200 transition-all cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3">
-                      <Lock className="w-5 h-5 text-purple-300" />
-                      <span className="text-sm font-medium">
-                        {isSpectator ? 'Trocar Conta / Bloquear' : 'Bloquear / Trocar Conta'}
-                      </span>
                     </div>
                     <ChevronRight className="w-4 h-4 text-white/30" />
                   </button>
