@@ -12,7 +12,7 @@ import {
   Search,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { HouseFurnitureCategory, StoreItem } from '../../types';
 import { HOUSE_CATEGORY_META } from '../../data/houseFurnitureCatalog';
 import { soundEngine } from '../../utils/audioSynth';
@@ -46,6 +46,7 @@ export const StoreView: React.FC = () => {
     isSpectator,
   } = useApp();
 
+  const prefersReducedMotion = useReducedMotion();
   const [selectedCategory, setSelectedCategory] = useState<string>('todos');
   const [selectedHouseCat, setSelectedHouseCat] = useState<HouseFurnitureCategory | 'todas'>('todas');
   const [searchQuery, setSearchQuery] = useState('');
@@ -290,7 +291,7 @@ export const StoreView: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
           {filteredItems.map((item) => {
             const isVoucher = item.category === 'vales' || Boolean(item.voucherCode);
             const activeColor = getActiveItemColor(item);
@@ -314,7 +315,7 @@ export const StoreView: React.FC = () => {
               <motion.div
                 key={item.id}
                 layout
-                whileHover={{ y: -2 }}
+                whileHover={prefersReducedMotion ? undefined : { y: -3, scale: 1.005 }}
                 onClick={() => handleOpenItemModal(item)}
                 className={`glass-panel rounded-3xl p-4 border flex flex-col justify-between transition-all cursor-pointer relative overflow-hidden ${
                   effectivelyPurchased
