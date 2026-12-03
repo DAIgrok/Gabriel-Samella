@@ -170,7 +170,7 @@ export const StoreItemArtwork: React.FC<StoreItemArtworkProps> = ({
           <path d="M48 47H104V67H48Z" fill="#ffffff" fillOpacity="0.17" />
           <rect x="22" y="48" width="14" height="32" rx="7" fill={c} />
           <rect x="104" y="56" width="30" height="22" rx="8" fill={c} />
-          <path d="M54 34H86V45H54Z" rx="5" fill="#fff5fa" />
+          <rect x="54" y="34" width="32" height="11" rx="5" fill="#fff5fa" />
           <rect x="36" y="79" width="7" height="10" rx="2" fill="#d6b56d" />
           <rect x="118" y="79" width="7" height="10" rx="2" fill="#d6b56d" />
         </g>
