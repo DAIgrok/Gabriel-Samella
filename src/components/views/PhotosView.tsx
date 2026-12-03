@@ -9,7 +9,6 @@ import {
   Link as LinkIcon,
   X,
   Loader2,
-  FolderArchive,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { motion, AnimatePresence } from 'motion/react';
@@ -353,7 +352,7 @@ export const PhotosView: React.FC = () => {
                   </button>
 
                   <div className="p-3 rounded-2xl bg-purple-950/50 border border-purple-500/20 flex items-start gap-2.5 text-[11px] text-purple-200/80">
-                    <FolderArchive className="w-4 h-4 text-pink-300 shrink-0 mt-0.5" />
+                    <ImageIcon className="w-4 h-4 text-pink-300 shrink-0 mt-0.5" />
                     <span>
                       Você pode selecionar várias fotos de uma vez. Suas lembranças ficam reunidas no álbum para rever sempre que quiser.
                     </span>
