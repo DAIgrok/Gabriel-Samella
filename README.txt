@@ -850,3 +850,16 @@ Cuidados:
 - Conferir no preview a legibilidade das fotos de fundo, contraste do hero, animação no Android e em desktop.
 - Validar se o intervalo de 12 s e a duração de 30 s não causam mudanças visuais desconfortáveis.
 - Produção permanece sem alterações; trabalho somente na branch redesign/nosso-mundo-evolucao.
+
+
+Complemento da seção 30:
+- src/components/HomeView.tsx: os ícones das ações Roleta Diária, Lista de Desejos e Calendário receberam a classe nm-home-card-icon.
+  Commit: 2111a9a4e11a3bc15bf30e342ad832e22ba46d29.
+- src/index.css: movimento curto e lento dos ícones em hover, com sombra discreta; desativado quando prefers-reduced-motion está ativo.
+  Commit: 39cfd086117c1a136d8a22469d4148625f3d955f.
+
+Histórico de validação intermediária:
+- O deployment dpl_2PquknZXgmdggJ8kcjcRDxBZ47tf do commit 94b3f1a12b922c44455aea870021e9b32a02149e falhou porque os atributos className dos cards estavam malformados no primeiro patch.
+- O JSX foi corrigido no commit 3ebc3a33b21f58e5499db5ef22a868a2072f7926 e conferido diretamente no arquivo.
+- O deployment do commit fd88bfe93693157ebdc63d15e7c3f209e78b58b6 foi criado, mas estava QUEUED na última consulta. As alterações seguintes (ícones e CSS) ainda precisam de uma publicação/validação atualizada.
+- Não marcar a tarefa como concluída até o TypeScript/build e o deployment mais recente estarem READY.
