@@ -999,7 +999,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const notif = new Notification('Nosso Mundo', {
           body: 'Você recebeu uma nova mensagem privada.',
           tag: 'nosso-mundo-chat',
-          renotify: true,
         });
         window.setTimeout(() => notif.close(), 4500);
       } catch {
