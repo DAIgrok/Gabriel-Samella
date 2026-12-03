@@ -770,3 +770,14 @@ Correção:
 - Commit corretivo: 48d501fd640602f57b95c1d4474c3068a5c12eea.
 Aguardando/consultar novo workflow para confirmar TypeScript e build após a correção.
 Não considerar o erro resolvido até a validação passar.
+
+
+VALIDAÇÃO APÓS A CORREÇÃO:
+- Novo workflow: run 47217242593.
+- TypeScript check: SUCCESS.
+- Production build: SUCCESS.
+- Deployment Vercel do commit 48d501fd640602f57b95c1d4474c3068a5c12eea: READY.
+- Deployment ID: dpl_6XW2DsyD3K4SKKHVp9MrFYqqdYsY.
+- URL direta: https://gabriel-samella-bmfs-3vv8cfit1-daigrok.vercel.app
+- Alias da branch: https://gabriel-samella-bmfs-git-redesign-nosso-mundo-evolucao-daigrok.vercel.app
+- Produção continua intacta.
