@@ -33,7 +33,7 @@ export const Header: React.FC = () => {
       <div className="flex items-center gap-3 min-w-0">
         <button
           onClick={() => setIsDrawerOpen(!isDrawerOpen)}
-          className="md:hidden min-w-[44px] min-h-[44px] rounded-xl bg-purple-950/60 border border-purple-500/30 flex items-center justify-center text-pink-300 hover:text-white cursor-pointer shrink-0"
+          className="lg:hidden min-w-[44px] min-h-[44px] rounded-xl bg-purple-950/60 border border-purple-500/30 flex items-center justify-center text-pink-300 hover:text-white cursor-pointer shrink-0"
           title="Abrir Menu"
           aria-label="Abrir Menu"
         >
