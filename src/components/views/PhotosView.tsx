@@ -355,7 +355,7 @@ export const PhotosView: React.FC = () => {
                   <div className="p-3 rounded-2xl bg-purple-950/50 border border-purple-500/20 flex items-start gap-2.5 text-[11px] text-purple-200/80">
                     <FolderArchive className="w-4 h-4 text-pink-300 shrink-0 mt-0.5" />
                     <span>
-                      Suporte completo para múltiplas fotos ou pacotes <strong className="text-white">.zip</strong>. Todas as fotos ficam salvas permanentemente na nuvem mesmo se você zerar o progresso para entrega.
+                      Você pode selecionar várias fotos de uma vez. Suas lembranças ficam reunidas no álbum para rever sempre que quiser.
                     </span>
                   </div>
 
