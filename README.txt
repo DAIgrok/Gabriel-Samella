@@ -863,3 +863,24 @@ Histórico de validação intermediária:
 - O JSX foi corrigido no commit 3ebc3a33b21f58e5499db5ef22a868a2072f7926 e conferido diretamente no arquivo.
 - O deployment do commit fd88bfe93693157ebdc63d15e7c3f209e78b58b6 foi criado, mas estava QUEUED na última consulta. As alterações seguintes (ícones e CSS) ainda precisam de uma publicação/validação atualizada.
 - Não marcar a tarefa como concluída até o TypeScript/build e o deployment mais recente estarem READY.
+
+
+============================================================
+32. TRANSIÇÃO ENTRE TELAS E RESPOSTA DA NAVEGAÇÃO (03/12/2026)
+============================================================
+
+Problema:
+- O roteador visual em src/App.tsx usava AnimatePresence mode="wait", aguardando a saída completa da tela anterior antes de montar a próxima. Isso podia parecer uma pausa/travamento ao tocar na barra inferior.
+
+Correção:
+- Troca para mode="sync", permitindo a sobreposição curta necessária para um crossfade contínuo.
+- Removido deslocamento vertical de entrada/saída; agora a transição usa somente opacidade.
+- Duração reduzida de 0,38 s para 0,22 s.
+- useReducedMotion passou a ser respeitado: duração zero e sem animação inicial para quem prefere movimento reduzido.
+- Arquivo: src/App.tsx.
+- Commit: 3f0bdcc632c89a40faa914a56a3a9bce296dfc12.
+
+Validação necessária:
+- Alternar repetidamente entre Início, Fotos, Música e Chat no Android.
+- Verificar se não há flash branco, sobreposição de conteúdo ou clique duplicado durante a troca.
+- Testar navegação pelo menu lateral no desktop.
