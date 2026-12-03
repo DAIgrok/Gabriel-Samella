@@ -353,6 +353,27 @@ export const StoreItemArtwork: React.FC<StoreItemArtworkProps> = ({
 
     // --- ROUPAS & ACESSÓRIOS ---
     if (item.slotType === 'hat') {
+      if (t.includes('ribbon')) {
+        return (
+          <g>
+            <path d="M80 57C62 31 39 34 42 52Q45 69 76 64Z" fill={c} stroke="#fff5fa" strokeWidth="2.5" />
+            <path d="M80 57C98 31 121 34 118 52Q115 69 84 64Z" fill={c} stroke="#fff5fa" strokeWidth="2.5" />
+            <circle cx="80" cy="59" r="9" fill="#fef3c7" stroke="#ffffff" strokeWidth="2" />
+            <path d="M75 66 67 88 81 78 93 88 85 66Z" fill={c} stroke="#fff5fa" strokeWidth="1.5" />
+            <path d="M52 48Q63 42 72 53M108 48Q97 42 88 53" stroke="#ffffff" strokeOpacity=".55" strokeWidth="2" fill="none" />
+          </g>
+        );
+      }
+      if (t.includes('crown')) {
+        return (
+          <g>
+            <path d="M37 43 55 58 67 30 80 56 94 30 106 58 123 43 115 82H45Z" fill={c} stroke="#fef3c7" strokeWidth="2.5" />
+            <path d="M45 70H115" stroke="#fff5fa" strokeOpacity=".6" strokeWidth="3" />
+            {[55,80,105].map((x) => <circle key={x} cx={x} cy={37} r="4" fill="#fde68a" />)}
+            <path d="M49 82H111" stroke="#d6b56d" strokeWidth="4" strokeLinecap="round" />
+          </g>
+        );
+      }
       if (t.includes('wizard')) {
         return (
           <g>
@@ -510,6 +531,16 @@ export const StoreItemArtwork: React.FC<StoreItemArtworkProps> = ({
       );
     }
     if (item.slotType === 'outfit') {
+      if (t.includes('tshirt')) {
+        return (
+          <g>
+            <path d="M45 34 63 25H97L115 34 130 56 111 67 102 51V91H58V51L49 67 30 56Z" fill={c} stroke="#ffffff" strokeOpacity=".6" strokeWidth="2" />
+            <path d="M68 29Q80 39 92 29" stroke="#fff5fa" strokeWidth="4" fill="none" />
+            <path d="M80 55s-9-6-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12Z" fill="#fff5fa" />
+            <text x="80" y="78" textAnchor="middle" fontSize="8" fontWeight="700" fill="#fff5fa">12·06</text>
+          </g>
+        );
+      }
       if (t.includes('dress')) {
         return (
           <g>
