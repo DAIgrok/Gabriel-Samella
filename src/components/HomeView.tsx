@@ -210,7 +210,7 @@ export const HomeView: React.FC = () => {
             className="nm-home-card flex-1 text-left rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-[#230b3f]/90 via-[#140628] to-[#0a0217] border border-pink-400/35 hover:border-pink-400/65 shadow-lg flex flex-col justify-between gap-3 cursor-pointer transition-all group"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center text-white shadow-[0_0_16px_rgba(236,72,153,0.45)]">
+              <div className="nm-home-card-icon w-11 h-11 rounded-2xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center text-white shadow-[0_0_16px_rgba(236,72,153,0.45)]">
                 <Gift className="w-5 h-5" />
               </div>
               <span className="text-xs font-bold text-pink-200 tabular-nums">
@@ -234,7 +234,7 @@ export const HomeView: React.FC = () => {
             className="nm-home-card flex-1 text-left rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-[#190933]/90 to-[#0a0318] border border-purple-500/30 hover:border-pink-400/50 shadow-lg flex flex-col justify-between gap-3 cursor-pointer transition-all group"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="w-11 h-11 rounded-2xl bg-purple-900/70 border border-purple-400/30 flex items-center justify-center text-pink-300">
+              <div className="nm-home-card-icon w-11 h-11 rounded-2xl bg-purple-900/70 border border-purple-400/30 flex items-center justify-center text-pink-300">
                 <Target className="w-5 h-5" />
               </div>
               <span className="text-xs font-mono text-purple-200 tabular-nums">
@@ -265,7 +265,7 @@ export const HomeView: React.FC = () => {
           className="nm-home-card w-full text-left rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-[#1c0938]/95 via-[#130527]/95 to-[#0c0219]/95 border border-purple-500/30 hover:border-pink-400/55 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer transition-all group"
         >
           <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center text-white shadow-[0_0_18px_rgba(236,72,153,0.4)] shrink-0">
+            <div className="nm-home-card-icon w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center text-white shadow-[0_0_18px_rgba(236,72,153,0.4)] shrink-0">
               <CalendarDays className="w-6 h-6" />
             </div>
 
