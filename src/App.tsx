@@ -126,7 +126,7 @@ const MainAppContent: React.FC = () => {
       <Sidebar />
 
       {/* Main Content Area */}
-      <div className="relative z-10 flex-1 min-w-0 min-h-screen px-3 sm:px-6 md:px-8 pt-3 md:pt-4 max-w-5xl mx-auto">
+      <div className="relative z-10 flex-1 min-w-0 min-h-screen w-full px-3 sm:px-6 lg:px-10 2xl:px-14 pt-3 md:pt-5 mx-0">
         {/* If inside a sub-module, render top back button bar */}
         {extendedView !== 'inicio' && (
           <div className="flex items-center justify-between py-2 mb-2">
@@ -149,7 +149,7 @@ const MainAppContent: React.FC = () => {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.22, ease: 'easeOut' }}
+            transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
             className="w-full h-full"
           >
             {extendedView === 'inicio' && <HomeView />}
