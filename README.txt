@@ -756,3 +756,17 @@ VALIDAÇÃO:
 - A execução do workflow após a correção de notificações estava em andamento no último registro (run 47216844228). Verificar novamente os workflows após o último commit antes de considerar a compilação confirmada.
 - Ainda não foi feita validação visual em aparelho real, browser desktop, tablet ou landscape.
 - A implementação de movimento do player é apenas um primeiro refinamento; não é a reformulação final do player.
+
+
+============================================================
+27. AJUSTE APÓS TESTE DE TYPESCRIPT (03/12/2026)
+============================================================
+
+O workflow run 47217123603 (commit e07b7d696ed16beb5d0bccec071cf8b3ed139a11) falhou no passo TypeScript check.
+Causa exata: a propriedade 'renotify' não existe no tipo NotificationOptions configurado pelo projeto.
+Correção:
+- Removida somente a propriedade 'renotify' de NotificationOptions em src/context/AppContext.tsx.
+- Título, corpo genérico e tag da notificação privada foram mantidos.
+- Commit corretivo: 48d501fd640602f57b95c1d4474c3068a5c12eea.
+Aguardando/consultar novo workflow para confirmar TypeScript e build após a correção.
+Não considerar o erro resolvido até a validação passar.
