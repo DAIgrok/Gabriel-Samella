@@ -136,7 +136,7 @@ export const HomeView: React.FC = () => {
   const nextCapsule = timeCapsules[0];
 
   return (
-    <div className="w-full space-y-4 md:space-y-5 pb-32 sm:pb-28">
+    <div className="w-full space-y-4 md:space-y-5 pb-32 sm:pb-28 lg:pb-12">
       {/* 1. Header */}
       <Header />
 
