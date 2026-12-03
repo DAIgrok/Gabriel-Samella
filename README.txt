@@ -1017,3 +1017,29 @@ Validação pendente:
 - Conferir visualmente a grade do guarda-roupa no preview mobile e desktop.
 - Confirmar que cada ilustração aparece corretamente com cores personalizadas e que equipar/remover continua funcionando.
 - A alteração é arte SVG de catálogo; não representa ainda acessórios 3D aplicados ao modelo GLB.
+
+
+============================================================
+38. REFINO DOS DESENHOS DO GUARDA-ROUPA DOS PETS — 03/12/2026
+============================================================
+
+Arquivo alterado:
+- src/components/store/StoreItemArtwork.tsx
+
+O que mudou:
+- O laço de cetim agora tem ilustração própria, com duas alças, nó e pontas, em vez de cair no desenho genérico de coroa.
+- A Coroa Imperial ganhou uma silhueta de coroa com pontas e detalhes dourados, separada dos demais chapéus.
+- A Camiseta Love 12/06 ganhou desenho próprio com gola, coração e a data do casal, em vez de compartilhar a arte genérica de moletom/camiseta.
+
+Preservação:
+- Nenhum item foi removido ou renomeado.
+- Nenhum preço, compra, saldo, cor salva, equipamento ou regra de inventário foi alterado.
+- As alterações são apenas de apresentação SVG no preview do guarda-roupa/loja.
+
+Commit:
+- 941db457bbedf26355721cb3af919ba762c61d6d
+
+Validação pendente:
+- Conferir visualmente no preview os três itens em celular e desktop.
+- Confirmar que a cor personalizada continua aplicada e que equipar/desquipar mantém o comportamento atual.
+- O desenho é uma prévia 2D; não representa ainda acessórios 3D aplicados ao modelo GLB do pet.
