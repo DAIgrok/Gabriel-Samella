@@ -261,7 +261,7 @@ export const PhotosView: React.FC = () => {
               {filter === 'favoritas' ? 'Nenhuma foto favoritada ainda' : 'Nenhuma foto adicionada ainda ♡'}
             </h3>
             <p className="text-xs text-purple-200/75 max-w-md mx-auto">
-              Adicione suas fotos reais do celular ou envie um arquivo <span className="text-pink-300 font-semibold">.zip</span> com várias fotos de uma vez. Tudo fica salvo permanentemente mesmo após zerar o app para entrega.
+              Guarde aqui as fotos que fazem parte da nossa história. Você pode escolher várias imagens de uma vez; elas ficarão reunidas neste álbum.
             </p>
           </div>
           {filter === 'todas' && (
