@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   Play,
   Pause,
@@ -33,6 +34,8 @@ export const MiniMusicPlayer: React.FC = () => {
     setExtendedView,
   } = useApp();
   const [audioState, setAudioState] = useState(realAudio.getState());
+  const prefersReducedMotion = useReducedMotion();
+  const isAudioPlaying = audioState.isPlaying || isPlaying;
   const resolvedCoverUrl = useResolvedMediaUrl(
     currentSong?.coverUrl || getCouplePhotoUrl(photos, 0)
   );
@@ -105,8 +108,21 @@ export const MiniMusicPlayer: React.FC = () => {
 
       <div className="flex items-start gap-4">
         {/* Album Artwork Cover */}
-        <div
+        <motion.button
+          type="button"
           onClick={() => setExtendedView('musica')}
+          aria-label={`Abrir música: ${currentSong.title}`}
+          animate={
+            prefersReducedMotion || !isAudioPlaying
+              ? { y: 0, rotate: 0, scale: 1 }
+              : { y: [0, -2, 0], rotate: [0, 0.35, 0] }
+          }
+          transition={
+            prefersReducedMotion || !isAudioPlaying
+              ? { duration: 0.2 }
+              : { duration: 4.8, repeat: Infinity, ease: 'easeInOut' }
+          }
+          whileHover={prefersReducedMotion ? undefined : { scale: 1.035 }}
           className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden flex-shrink-0 relative border border-purple-500/30 shadow-md bg-gradient-to-tr from-purple-900/80 to-pink-700/40 flex items-center justify-center cursor-pointer"
         >
           {resolvedCoverUrl ? (
@@ -114,14 +130,15 @@ export const MiniMusicPlayer: React.FC = () => {
               src={resolvedCoverUrl}
               alt={currentSong.title}
               referrerPolicy="no-referrer"
-              className={`w-full h-full object-cover transition-transform duration-500 ${
-                audioState.isPlaying || isPlaying ? 'scale-105' : ''
+              className={`w-full h-full object-cover transition-transform duration-700 ${
+                isAudioPlaying ? 'scale-105' : ''
               }`}
             />
           ) : (
             <Music className="w-8 h-8 text-pink-300" />
           )}
-        </div>
+          <span className="absolute inset-0 pointer-events-none bg-gradient-to-tr from-black/20 via-transparent to-white/10" />
+        </motion.button>
 
         {/* Right Info: Title, Artist, Heart, Scrubber */}
         <div className="flex-1 min-w-0 flex flex-col justify-between h-full">
@@ -130,9 +147,18 @@ export const MiniMusicPlayer: React.FC = () => {
               onClick={() => setExtendedView('musica')}
               className="min-w-0 flex-1 cursor-pointer"
             >
-              <h3 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
-                {currentSong.title}
-              </h3>
+              <div className="flex items-center gap-2 min-w-0">
+                <h3 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
+                  {currentSong.title}
+                </h3>
+                {isAudioPlaying && (
+                  <span className="flex items-end gap-0.5 h-3.5 shrink-0" aria-label="Música tocando">
+                    <span className="eq-bar-1 w-0.5 rounded-full bg-violet-300" />
+                    <span className="eq-bar-2 w-0.5 rounded-full bg-sky-300" />
+                    <span className="eq-bar-3 w-0.5 rounded-full bg-amber-200" />
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-purple-200/75 truncate mt-0.5">
                 {currentSong.artist}
               </p>
