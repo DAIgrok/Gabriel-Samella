@@ -668,3 +668,42 @@ Atualizar este arquivo após cada etapa relevante, incluindo:
 - testes executados e resultados;
 - bugs conhecidos;
 - próximos passos.
+
+
+============================================================
+24. AUDITORIA INICIAL DA ESTRUTURA (03/12/2026)
+============================================================
+
+HEAD da branch imediatamente antes desta atualização do README:
+694883fcb254c87756a09a1fd6249e7aaa035d11 (commit de criação do README.txt).
+Os arquivos de código foram lidos novamente após a criação do README. SHAs observados:
+- src/App.tsx: 70f213f8b0fe3da43ff548588e9ee0b11458a544
+- src/index.css: 2178b7faada1784f269ec781c46d10a7f389ba9d
+- src/components/HomeView.tsx: 45358cc38d3cf3c1bf56f368acf2182c24776fe2
+- src/components/Navigation.tsx: dfb07ac2a06988ca458b18768934c67b0f71b74b
+- src/components/Sidebar.tsx: 40d9c43c8db2fe26dd92ce096cc25a5e2e86d6c9
+- src/context/AppContext.tsx: 59d62ebbc5f1b719b86dfb44236e3ad33d9404c5
+
+CONSTATAÇÕES:
+- App.tsx já possui um histórico interno de navegação com window.history, pushState, popstate e um botão Voltar. Não reescrever antes de testar os fluxos; há lógica existente que precisa ser validada com subpáginas, abas, modais e visualizadores.
+- App.tsx usa AnimatePresence com mode="wait" e transição de 0.38s; transição atual é mais suave, mas precisa ser testada em Android real para confirmar que não gera travamentos.
+- Contêiner principal em App.tsx está com largura flexível e max-width 1840px, centralizado, com padding responsivo.
+- Sidebar.tsx tem 96px de largura, aparece a partir de lg, é sticky e contém uma lista vertical rolável. Testar em laptops com baixa altura vertical e monitores menores.
+- Navigation.tsx mantém menu inferior abaixo de lg. Isso preserva toque em tablets/celulares deitados, mas precisa ser validado com viewports reais.
+- HomeView.tsx já usa grids responsivos: 1 coluna, 2 colunas a partir de md, e 3 colunas em áreas selecionadas a partir de lg. Portanto, desktop full-width não deve ser implementado apenas aumentando tamanhos; revisar densidade, largura dos cards e limites de leitura.
+- HomeView.tsx tem várias seções, cards e modais. Refatoração visual deve preservar ações e estados.
+- index.css tem 514 linhas e várias camadas/definições repetidas de cores e superfícies (incluindo definições iniciais roxo/rosa e sobrescritas posteriores azul/violeta/dourado). Antes de limpar, mapear seletores e verificar o impacto em todas as páginas.
+- index.css já possui algumas animações utilitárias e regras prefers-reduced-motion, mas não existe ainda um sistema de movimento completo e consistente.
+- Ícones da navegação usam lucide-react e alguns ícones customizados; há contraste baixo em estados inativos (ex.: text-white/40 e text-sky-200/70). Revisar sem aplicar brilho excessivo global.
+- AppContext.tsx tem setActiveTab e setExtendedView. Ambos atualizam o estado de navegação; setExtendedView também trata config e chat. Não alterar o contrato sem revisar todos os consumidores.
+- A navegação customizada não prova que o problema de retorno à Home esteja resolvido. Reproduzir fluxos reais: Home > Galeria > Foto > fechar; Home > submenu > voltar; menu lateral > página > voltar; chat modal/push; reload e botão voltar do Android/browser.
+- A seleção de foto/visualizador e outros modais usam estado separado do extendedView. Verificar se o histórico de browser deve fechar modal primeiro antes de voltar de página.
+
+PRÓXIMA AUDITORIA:
+1. Verificar componentes de foto/visualizador e fluxo de fechar/retornar.
+2. Verificar comportamento da barra inferior em Android, principalmente AnimatePresence e montagem das views.
+3. Verificar header e dimensões de conteúdo em desktop ultrawide e laptop.
+4. Mapear todas as classes de cores e superfícies antes de consolidar tokens.
+5. Criar um sistema de motion consistente e respeitar prefers-reduced-motion.
+6. Revisar contraste/visibilidade dos ícones sem comprometer o estilo aprovado.
+7. Não fechar identidade visual definitiva antes de Gabriel enviar as próximas referências.
