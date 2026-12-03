@@ -37,7 +37,7 @@ export const HomePhotoLoopCard: React.FC = () => {
         <div className="space-y-1 max-w-sm">
           <h3 className="text-sm sm:text-base font-bold text-white">Quadro de Fotos em Loop</h3>
           <p className="text-xs text-purple-200/70">
-            Envie suas fotos reais ou um arquivo .zip na Galeria para elas aparecerem aqui e ao fundo do app ♡
+            Suas lembranças favoritas vão aparecer aqui. Adicione fotos à galeria para preencher este cantinho ♡
           </p>
         </div>
         <button
