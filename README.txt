@@ -968,3 +968,29 @@ VALIDAR:
 - Testar mobile de entrada e desktop.
 - Verificar se não há salto de velocidade ao redimensionar a janela e se o canvas permanece atrás dos controles.
 - Comparar fluidez e consumo de bateria em aparelho real.
+
+
+============================================================
+37. ARMÁRIO DOS PETS: PRÉVIAS VISUAIS DOS ACESSÓRIOS (03/12/2026)
+============================================================
+
+Problema identificado:
+- O armário dos pets mostrava um ícone genérico de 40x40 para cada item. Chapéus, óculos, roupas e acessórios ficavam representados por símbolos pouco informativos, mesmo quando a loja já possuía ilustrações próprias.
+
+Alteração:
+- src/components/views/KittenView.tsx:
+  - Importa StoreItemArtwork, o mesmo componente de arte de produto usado pela loja.
+  - Substitui o ícone genérico por uma prévia maior em painel com fundo profundo, brilho radial discreto, textura pontual e moldura fina.
+  - A prévia recebe a cor salva do acessório (accessoryColors/defaultColor), mantendo o seletor de cor e o estado de equipamento existentes.
+  - Mantidos filtros, IDs, preços, compras, permissões de espectador e ações de equipar.
+  - Commit: f7e43fabfb059898b0bd6bb03f38cf2a1590dc6d.
+
+Limite conhecido:
+- As ilustrações continuam sendo artes SVG 2D de catálogo; esta mudança não cria acessórios GLB nem altera a geometria real do pet.
+- Próxima evolução visual deve diferenciar os desenhos por tipo/modelo (ex.: coleira, gravata, laço, mochila, coroa, chapéu) e depois ligar acessórios 3D reais ao esqueleto/slots do pet quando houver assets compatíveis.
+
+VALIDAR:
+- Abrir Pets > Armário em mobile e desktop.
+- Conferir prévias de chapéus, óculos, roupas, coleiras e acessórios.
+- Trocar cor, equipar/remover, alternar pet e confirmar que os dados persistem.
+- Confirmar que a grade não fica alta demais no celular e que o botão de equipar continua visível sem rolagem excessiva.
