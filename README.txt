@@ -781,3 +781,21 @@ VALIDAÇÃO APÓS A CORREÇÃO:
 - URL direta: https://gabriel-samella-bmfs-3vv8cfit1-daigrok.vercel.app
 - Alias da branch: https://gabriel-samella-bmfs-git-redesign-nosso-mundo-evolucao-daigrok.vercel.app
 - Produção continua intacta.
+
+
+============================================================
+28. HISTÓRICO DO VISUALIZADOR DE FOTOS (03/12/2026)
+============================================================
+
+Foi identificado um caso que poderia quebrar a navegação desejada:
+- O visualizador de fotos é um modal global controlado por selectedPhoto, não uma extendedView.
+- O botão Voltar do navegador/Android antes poderia mudar a página do app enquanto o visualizador continuava aberto, em vez de fechar primeiro a foto.
+
+Correção aplicada:
+- src/App.tsx: o listener popstate agora verifica selectedPhoto. Se o visualizador estiver aberto, fecha primeiro a foto e restaura uma entrada de histórico para a view atual. A ação Voltar seguinte pode então navegar para a view anterior.
+- Commit: 86a32120147767f930dca7f1e68ec19dd1fdec5d.
+
+Atenção:
+- Essa mudança precisa ser testada em Android real e desktop.
+- Testar: Home > miniatura > abrir foto > botão voltar do navegador; Galeria > abrir foto > botão voltar; fechar com X/Escape; próximo/anterior foto; voltar depois para a página anterior.
+- Não considerar a navegação totalmente resolvida até testar esses fluxos.
