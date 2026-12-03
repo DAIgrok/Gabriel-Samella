@@ -89,7 +89,7 @@ export const Navigation: React.FC = () => {
   return (
     <>
       {/* Bottom Floating Navigation Bar (Mobile Only) */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 pointer-events-auto select-none md:hidden">
+      <div className="fixed bottom-0 left-0 right-0 z-30 pointer-events-auto select-none lg:hidden">
         <div className="max-w-lg mx-auto px-3 pb-safe pb-2 pt-1">
           <div className="nm-bottom-nav relative glass rounded-[28px] px-2 py-2 border border-white/10 shadow-[0_-8px_30px_rgba(0,0,0,0.8)] backdrop-blur-2xl">
             {/* Top Floating Glow Heart indicator */}
