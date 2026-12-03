@@ -81,6 +81,18 @@ const MainAppContent: React.FC = () => {
 
   React.useEffect(() => {
     const handleBrowserBack = (event: PopStateEvent) => {
+      // Close an open photo first; the next back action can then navigate between app views.
+      if (selectedPhoto) {
+        setSelectedPhoto(null);
+        window.history.pushState(
+          { ...(event.state || {}), nmApp: true, nmView: extendedView },
+          '',
+          window.location.pathname + window.location.search
+        );
+        lastExtendedView.current = extendedView;
+        return;
+      }
+
       const previousView = event.state?.nmApp ? event.state.nmView : 'inicio';
       navigationHistory.current.pop();
       navigatingBack.current = true;
@@ -88,7 +100,7 @@ const MainAppContent: React.FC = () => {
     };
     window.addEventListener('popstate', handleBrowserBack);
     return () => window.removeEventListener('popstate', handleBrowserBack);
-  }, [setExtendedView]);
+  }, [extendedView, selectedPhoto, setExtendedView, setSelectedPhoto]);
 
   const handleBackNavigation = () => {
     if (navigationHistory.current.length > 0 && window.history.state?.nmApp) {
