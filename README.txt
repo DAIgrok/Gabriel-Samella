@@ -932,3 +932,20 @@ VALIDAR:
 - Loja > Casa 3D > Sofás & Puffs.
 - Conferir se os cinco produtos aparecem com silhuetas realmente diferentes em card e modal.
 - Conferir se a personalização de cor ainda altera a cor do modelo ilustrado e se compra/equipamento continuam iguais.
+
+
+============================================================
+35. LOJA RESPONSIVA PARA MONITORES GRANDES (03/12/2026)
+============================================================
+
+- src/components/views/StoreView.tsx:
+  - Grid da loja agora usa 1 coluna no mobile, 2 em telas pequenas/médias, 3 em telas XL e 4 em 2XL.
+  - Mantém a área de conteúdo dentro do limite global da aplicação; não cria cards gigantes nem estica a interface inteira.
+  - Animação hover dos cards ficou um pouco mais perceptível, mas continua curta e discreta.
+  - useReducedMotion agora desativa a animação de hover quando necessário.
+  - Commit: 0ed3b3effeea276f075facd34518b15d4bc9cb7d.
+
+VALIDAR:
+- Loja em 360–430px, tablet, notebook 1366px e desktop 1920px.
+- Confirmar legibilidade dos títulos, arte, preços e botões em 3/4 colunas.
+- Confirmar que filtros, pesquisa, modal, compra, personalização e saldo continuam funcionando.
