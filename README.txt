@@ -949,3 +949,22 @@ VALIDAR:
 - Loja em 360–430px, tablet, notebook 1366px e desktop 1920px.
 - Confirmar legibilidade dos títulos, arte, preços e botões em 3/4 colunas.
 - Confirmar que filtros, pesquisa, modal, compra, personalização e saldo continuam funcionando.
+
+
+============================================================
+36. PARTÍCULAS SAZONAIS MAIS DELICADAS E LEVES (03/12/2026)
+============================================================
+
+- src/components/AmbientParticlesCanvas.tsx:
+  - Reduzida a quantidade de partículas em todos os modos; no modo neve, de 42 para 22 no mobile e de 78 para 38 no desktop.
+  - Flocos ficaram menores e menos opacos; raio visual reduzido.
+  - Pétalas, brasas e confetes também tiveram a quantidade moderada para evitar excesso sobre o conteúdo.
+  - Loop de desenho limitado a 30 FPS no mobile e 45 FPS em telas maiores, com ajuste pelo tempo decorrido para manter velocidade visual consistente.
+  - Não foi removido o canvas nem os eventos sazonais.
+  - Commit: ecbe2724c39dc5a0f6001ce10a5b4094c470ed54.
+
+VALIDAR:
+- Ativar evento de Natal/neve e conferir que os flocos não cobrem texto, botões, fotos ou o personagem.
+- Testar mobile de entrada e desktop.
+- Verificar se não há salto de velocidade ao redimensionar a janela e se o canvas permanece atrás dos controles.
+- Comparar fluidez e consumo de bateria em aparelho real.
