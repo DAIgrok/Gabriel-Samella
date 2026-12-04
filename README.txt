@@ -1095,3 +1095,21 @@ Validação pendente:
 - Conferir o armário em celular estreito, celular em paisagem e desktop.
 - Testar filtros, seletor de cor, compra na loja e equipar/desquipar.
 - A prévia permanece 2D; acessórios 3D no modelo ainda dependem de identificar o renderer e os pontos de encaixe do GLB.
+
+============================================================
+41. CORREÇÃO DE COLISÃO NO CATÁLOGO DE ACESSÓRIOS — 03/12/2026
+============================================================
+
+Arquivo alterado:
+- src/components/store/StoreItemArtwork.tsx
+
+Correção:
+- O identificador item-pet-heart-collar contém “heart” e estava sendo capturado antes da condição específica da coleira. Isso podia exibir a ilustração de óculos de coração no item de coleira.
+- A condição dos óculos de coração agora exclui IDs com “collar”, permitindo que o pingente/coleira seja tratado pela condição própria.
+- O chapéu de mago já possui ID item-pet-wizard-hat e encontra a condição wizard existente; não foi necessário alterar essa arte.
+
+Preservação:
+- Nenhum ID, preço, inventário, compra ou regra de equipamento foi alterado.
+
+Validação pendente:
+- Conferir visualmente os cards do armário e da loja na prévia após a implantação.
