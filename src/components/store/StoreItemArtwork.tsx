@@ -456,6 +456,17 @@ export const StoreItemArtwork: React.FC<StoreItemArtworkProps> = ({
       );
     }
     if (item.slotType === 'glasses') {
+      if (t.includes('aviador')) {
+        return (
+          <g>
+            <path d="M31 43Q52 31 75 44L71 65Q65 79 49 74Q35 70 31 43Z" fill={c} fillOpacity=".28" stroke={c} strokeWidth="5" />
+            <path d="M129 43Q108 31 85 44L89 65Q95 79 111 74Q125 70 129 43Z" fill={c} fillOpacity=".28" stroke={c} strokeWidth="5" />
+            <path d="M75 48Q80 42 85 48M31 45 21 39M129 45l10-6" stroke="#fef3c7" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+            <path d="M42 48Q53 43 65 49M95 49Q107 43 118 48" stroke="#ffffff" strokeOpacity=".65" strokeWidth="2" fill="none" />
+            <path d="M39 39 45 35M121 39l-6-4" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+          </g>
+        );
+      }
       if (t.includes('heart')) {
         return (
           <g>
@@ -485,6 +496,16 @@ export const StoreItemArtwork: React.FC<StoreItemArtworkProps> = ({
       );
     }
     if (item.slotType === 'collar') {
+      if (t.includes('coleira') || t.includes('pingente')) {
+        return (
+          <g>
+            <path d="M39 42Q80 83 121 42" stroke={c} strokeWidth="12" fill="none" strokeLinecap="round" />
+            <path d="M80 57 89 66 80 82 71 66Z" fill="#d6b56d" stroke="#fff5fa" strokeWidth="2" />
+            <path d="M80 74s-8-5-8-10a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 5-8 10-8 10Z" fill="#fff5fa" />
+            <circle cx="80" cy="42" r="3" fill="#fde68a" />
+          </g>
+        );
+      }
       if (t.includes('bowtie')) {
         return (
           <g>
