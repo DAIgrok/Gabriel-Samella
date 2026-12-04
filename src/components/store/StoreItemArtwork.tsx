@@ -456,7 +456,7 @@ export const StoreItemArtwork: React.FC<StoreItemArtworkProps> = ({
       );
     }
     if (item.slotType === 'glasses') {
-      if (t.includes('aviador')) {
+      if (t.includes('sunglasses')) {
         return (
           <g>
             <path d="M31 43Q52 31 75 44L71 65Q65 79 49 74Q35 70 31 43Z" fill={c} fillOpacity=".28" stroke={c} strokeWidth="5" />
@@ -496,7 +496,7 @@ export const StoreItemArtwork: React.FC<StoreItemArtworkProps> = ({
       );
     }
     if (item.slotType === 'collar') {
-      if (t.includes('coleira') || t.includes('pingente')) {
+      if (t.includes('heart-collar')) {
         return (
           <g>
             <path d="M39 42Q80 83 121 42" stroke={c} strokeWidth="12" fill="none" strokeLinecap="round" />
