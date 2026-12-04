@@ -537,7 +537,7 @@ export const KittenView: React.FC = () => {
                 { id: 'all' as const, label: 'Tudo' },
                 { id: 'hat' as const, label: 'Chapéus' },
                 { id: 'glasses' as const, label: 'Óculos' },
-                { id: 'collar' as const, label: 'Gravatas' },
+                { id: 'collar' as const, label: 'Coleiras' },
                 { id: 'outfit' as const, label: 'Roupas' },
                 { id: 'accessory' as const, label: 'Acessórios' },
               ].map((f) => (
@@ -556,7 +556,7 @@ export const KittenView: React.FC = () => {
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
               {filteredWardrobeItems.map((item) => {
                 const equipped = isItemEquipped(item.id);
                 const slot =
@@ -576,14 +576,14 @@ export const KittenView: React.FC = () => {
                         : 'glass-panel-interactive border-purple-500/30'
                     }`}
                   >
-                    <div className="group/art relative w-full aspect-[1.55] min-h-[104px] overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(ellipse_at_50%_70%,rgba(139,92,246,0.24),transparent_68%),linear-gradient(145deg,rgba(30,12,54,0.96),rgba(8,4,22,0.98))] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                    <div className="group/art relative w-full aspect-[1.35] min-h-[116px] sm:min-h-[124px] overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(ellipse_at_50%_70%,rgba(139,92,246,0.24),transparent_68%),linear-gradient(145deg,rgba(30,12,54,0.96),rgba(8,4,22,0.98))] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
                       <div className="absolute inset-0 opacity-70" style={{ backgroundImage: 'radial-gradient(circle at 18% 22%, rgba(255,255,255,.28) 0 1px, transparent 1.5px), radial-gradient(circle at 82% 68%, rgba(216,180,254,.24) 0 1px, transparent 1.5px)', backgroundSize: '34px 34px, 46px 46px' }} />
                       <div className="absolute inset-0 flex items-center justify-center p-2 transition-transform duration-700 group-hover/art:scale-105">
                         <StoreItemArtwork item={item} colorHex={itemHex} compact />
                       </div>
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/30 to-transparent" />
                     </div>
-                    <span className="text-xs font-bold text-white line-clamp-1">{item.title}</span>
+                    <span className="w-full min-h-8 flex items-center justify-center text-xs font-bold leading-tight text-white line-clamp-2">{item.title}</span>
 
                     {item.purchased && !isSpectator && (
                       <label className="w-full px-2 py-1 rounded-lg bg-black/30 border border-white/10 flex items-center justify-between text-[10px] text-purple-200 cursor-pointer">
@@ -602,7 +602,12 @@ export const KittenView: React.FC = () => {
                       type="button"
                       disabled={!item.purchased || isSpectator}
                       onClick={() => item.purchased && equipKittenItem(item.id, slot)}
-                      className="w-full min-h-[32px] rounded-xl bg-purple-900/70 border border-sky-400/25 text-[10px] font-bold text-sky-200 flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                      aria-pressed={equipped}
+                      className={`w-full min-h-[36px] rounded-xl border text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors disabled:opacity-50 ${
+                        equipped
+                          ? 'bg-sky-500/25 border-sky-300/60 text-white'
+                          : 'bg-purple-900/70 border-sky-400/25 text-sky-200 hover:bg-purple-800/80'
+                      }`}
                     >
                       {item.purchased ? (
                         equipped ? (
