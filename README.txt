@@ -1043,3 +1043,27 @@ Validação pendente:
 - Conferir visualmente no preview os três itens em celular e desktop.
 - Confirmar que a cor personalizada continua aplicada e que equipar/desquipar mantém o comportamento atual.
 - O desenho é uma prévia 2D; não representa ainda acessórios 3D aplicados ao modelo GLB do pet.
+
+
+============================================================
+39. ACESSÓRIOS EXCLUSIVOS DO PET — 03/12/2026
+============================================================
+
+Arquivo alterado:
+- src/components/store/StoreItemArtwork.tsx
+
+O que mudou:
+- Óculos Aviador VIP agora têm lentes em formato aviador, ponte e hastes próprias; não reutilizam a arte dos óculos redondos.
+- Coleira com Pingente Coração agora mostra uma coleira curva e medalha dourada com coração, distinta de gravatas, cachecóis e colares de pérolas.
+
+Preservação:
+- Nenhum item, identificador, preço ou regra de inventário foi alterado.
+- A cor escolhida continua alimentando a arte do acessório.
+- Alteração somente visual; ainda não aplica esses acessórios como geometria 3D no pet.
+
+Commit:
+- 3ee76af23e0e362fdd7412a4b8d3f47c6312ef4e
+
+Validação pendente:
+- Conferir no preview os dois itens e a troca de cores.
+- Verificar responsividade da grade do guarda-roupa.
