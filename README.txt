@@ -1067,3 +1067,8 @@ Commit:
 Validação pendente:
 - Conferir no preview os dois itens e a troca de cores.
 - Verificar responsividade da grade do guarda-roupa.
+
+
+Ajuste de integração no mesmo refinamento (commit 977b2c8283a176a768a81c286d221cd51e12d05b):
+- A conferência do catálogo mostrou que StoreItemArtwork usa os IDs reais (item.id), não os títulos.
+- Corrigidos os seletores para reconhecer item-cat-sunglasses e item-pet-heart-collar. Assim, as duas ilustrações específicas são acionadas pelos itens existentes no catálogo.
