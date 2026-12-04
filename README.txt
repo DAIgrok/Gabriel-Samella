@@ -1072,3 +1072,26 @@ Validação pendente:
 Ajuste de integração no mesmo refinamento (commit 977b2c8283a176a768a81c286d221cd51e12d05b):
 - A conferência do catálogo mostrou que StoreItemArtwork usa os IDs reais (item.id), não os títulos.
 - Corrigidos os seletores para reconhecer item-cat-sunglasses e item-pet-heart-collar. Assim, as duas ilustrações específicas são acionadas pelos itens existentes no catálogo.
+
+============================================================
+40. REFINO RESPONSIVO DO ARMÁRIO DOS PETS — 03/12/2026
+============================================================
+
+Arquivos alterados:
+- src/components/views/KittenView.tsx
+
+O que mudou:
+- Grade do armário passa de duas colunas fixas para duas no celular e três em telas maiores.
+- Área de ilustração ganha um pouco mais de espaço para facilitar a leitura dos acessórios.
+- Títulos podem ocupar duas linhas sem cortar nomes longos.
+- Filtro de slot “Gravatas” passa a “Coleiras”, nome mais coerente com os itens que aparecem nessa categoria.
+- Botão de equipamento ganha estado visual mais claro e atributo aria-pressed ligado ao estado equipado.
+
+Preservação:
+- Nenhum ID, preço, saldo, item comprado, cor, filtro de inventário ou regra de equipamento foi removido.
+- As ações existentes de equipar e acesso à loja foram mantidas.
+
+Validação pendente:
+- Conferir o armário em celular estreito, celular em paisagem e desktop.
+- Testar filtros, seletor de cor, compra na loja e equipar/desquipar.
+- A prévia permanece 2D; acessórios 3D no modelo ainda dependem de identificar o renderer e os pontos de encaixe do GLB.
