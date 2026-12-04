@@ -467,7 +467,7 @@ export const StoreItemArtwork: React.FC<StoreItemArtworkProps> = ({
           </g>
         );
       }
-      if (t.includes('heart')) {
+      if (t.includes('heart') && !t.includes('collar')) {
         return (
           <g>
             <path d="M38 48Q38 32 54 38Q68 31 72 48Q72 62 55 73Q38 62 38 48Z" fill={c} fillOpacity=".65" stroke="#ffffff" strokeWidth="2.5" />
