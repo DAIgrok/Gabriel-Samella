@@ -447,6 +447,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
       pauseBrainUntilRef.current = Date.now() + pauseBrainMs;
     }
     setActiveAnim(matched);
+    mv.loop = false;
     mv.animationCrossfadeDuration = 220;
     mv.animationName = matched;
     mv.play?.();
@@ -759,12 +760,14 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
               ref={mvRef}
               src={resolvedSrc}
               alt={alt}
-              shadow-intensity="1.8"
-              shadow-softness="0.9"
+              shadow-intensity="2"
+              shadow-softness="0.75"
+              autoplay
               exposure="1.0"
               camera-orbit="0deg 75deg auto"
               camera-target="auto auto auto"
               interaction-prompt="none"
+              disable-zoom
               touch-action="pan-y"
               style={{
                 width: '100%',
