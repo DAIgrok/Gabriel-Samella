@@ -1476,3 +1476,60 @@ Próximas ações prioritárias:
 5. Validar controles touch, enquadramento, carregamento, iluminação e desempenho em celular.
 6. Manter a atribuição CC BY 4.0 visível no local apropriado do app/README, conforme os créditos dos autores.
 
+
+
+============================================================
+50. ARQUITETURA DE INTEGRAÇÃO E BLOQUEIO SEGURO DE UPLOAD (04/12/2026)
+============================================================
+
+Inspeção da arquitetura atual na branch:
+- src/components/views/LoveTreeView.tsx usa FantasyTreeCanvas para o modo 3D, com LoveTree2D e LoveTreeDesign como alternativas. A árvore GLB deve entrar como visualizador/estágio no modo 3D, preservando watering, sun, pruning, ribbons, fruit, level/XP, seasonal decorations e callbacks.
+- src/components/3d/FantasyTreeCanvas.tsx é uma cena procedural Three.js. Não contém a árvore GLB recuperada.
+- src/components/views/DreamHouseView.tsx usa DreamHouseCanvas3D e DreamHouseWorld3D, com menus de cômodos, móveis, pisos e paredes. A integração da casa GLB precisa ser feita sem remover estado persistente e interações existentes, e respeitando o pedido atual de priorizar o modelo completo em vez de reconstruir a casa com cômodos genéricos.
+- src/components/3d/DreamHouseCanvas3D.tsx e DreamHouseWorld3D.tsx são os componentes 3D atuais da casa; a arquitetura tem uma cena procedural, portanto não basta alterar o catálogo de móveis para mostrar a casa GLB completa.
+- src/data/initialData.ts mantém DEFAULT_PET_GLB_URLS apontando para o gato no bucket Cat e DEFAULT_FURNITURE_GLB_URLS vazio. Não há ainda configuração de URL padrão para casa ou árvore.
+- Nenhum arquivo de runtime foi modificado nesta etapa, para evitar gravar URLs inválidas ou quebrar os visualizadores sem uma hospedagem real.
+
+Verificação de política do bucket Cat:
+- Consultadas as políticas RLS de storage.objects no projeto nigimqjplcczxcbygjba.
+- Há política SELECT pública apenas para bucket chat-media e INSERT anon/authenticated apenas para chat-media.
+- Não existe política INSERT para o bucket Cat.
+- O bucket Cat é público para leitura, mas isso não concede permissão de upload.
+- Não criar política INSERT pública ampla para Cat: isso permitiria que visitantes anônimos carregassem arquivos no bucket e poderia ser abusado.
+- Não foi feita alteração de política, credencial, bucket ou banco de dados.
+
+Cloudinary:
+- A conta conectada é Free e informa limite máximo de 10 MiB por asset de imagem e 10 MiB por asset raw.
+- A árvore mobile de 4.583.652 bytes cabe no limite; a casa mobile de 22.184.436 bytes excede o limite.
+- Tentativa de upload da árvore via caminho local foi recusada pelo conector como "Unsupported source URL"; nenhum upload ocorreu.
+- Não inventar URL Cloudinary nem colocar referências no app até um upload ser confirmado.
+
+Plano técnico restante:
+A. Hospedagem:
+   - Escolher caminho seguro de upload para bucket Cat (por exemplo, upload autenticado com permissão restrita ou serviço server-side seguro) ou armazenamento público já conectado que aceite 22,18 MB.
+   - Não criar policy pública de escrita nem expor service_role.
+   - Subir ambos os GLBs mobile com nomes separados e preservar originais.
+   - Confirmar URL, status HTTP, tamanho exato, MIME e CORS.
+B. Árvore:
+   - Substituir somente a malha procedural central por GLB, preservando estado/cuidado/progresso/ações e decoração sazonal.
+   - Comparar árvore mobile com original (a mobile reduz nodes/meshes drasticamente) antes da escolha final.
+   - Testar câmera, framing, órbita, pan, pinch e desempenho.
+C. Casa:
+   - Definir visualização inicial do diorama completo em primeiro plano.
+   - Não apresentar o diorama como casa com interior navegável: o asset atual não tem interiores/ambientes comprovados.
+   - Preservar os estados existentes de móveis/cômodos, mas não mostrá-los como se fossem parte do GLB.
+   - Validar se a cena procedural atual deve ficar como modo secundário, sem roubar a prioridade do GLB completo.
+D. QA:
+   - Verificar gato, árvore, casa e aquário em Android real e viewport desktop.
+   - Testar carregamento lento, erro de rede, fallback explícito, reduced-motion, navegação e persistência.
+   - Verificar licenças/atribuição dos autores dos dioramas.
+E. Melhorias gerais após GLBs:
+   - Home e mascote/NPC, animações, player, contador, galeria, loja, jogos, chat, navegação e revisão final visual.
+   - Login permanece intocado até receber a referência do usuário.
+
+Status desta etapa:
+- Recuperação e materialização dos originais + versões mobile: concluída.
+- Validação estrutural: concluída.
+- Arquitetura atual dos visualizadores de casa e árvore identificada.
+- Upload seguro: bloqueado pela ausência de uma operação Storage upload no conector e pela ausência de policy INSERT no bucket Cat; Cloudinary rejeitou o caminho local e a casa excede o limite.
+- Nenhuma alteração de runtime, RLS, dados ou produção foi feita.
