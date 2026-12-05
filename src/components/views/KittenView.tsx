@@ -998,6 +998,32 @@ export const KittenView: React.FC = () => {
         onClick={(e) => handleStageSoapInteract(e.clientX, e.clientY, e.currentTarget)}
         className={`relative rounded-3xl p-3.5 sm:p-4 border bg-gradient-to-b transition-all duration-500 overflow-hidden select-none min-h-[370px] flex flex-col justify-between ${getRoomBackdropClass()}`}
       >
+        {/* Cenário próprio de cada cômodo: decoração de fundo, sem bloquear o toque no pet. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          {currentRoom === 'sala' && <>
+            <div className="absolute right-5 top-14 h-24 w-28 rounded-2xl border-[5px] border-sky-100/15 bg-gradient-to-b from-sky-200/15 to-indigo-900/20 shadow-inner"><div className="absolute inset-x-1/2 top-0 h-full w-px bg-sky-100/15" /></div>
+            <div className="absolute bottom-4 left-4 h-16 w-40 rounded-t-[28px] rounded-b-xl border border-sky-100/15 bg-gradient-to-b from-indigo-300/25 to-indigo-950/60 shadow-xl"><div className="absolute -bottom-2 left-3 h-4 w-3 rounded-b bg-indigo-950/70" /><div className="absolute -bottom-2 right-3 h-4 w-3 rounded-b bg-indigo-950/70" /></div>
+            <div className="absolute bottom-20 right-7 h-20 w-1 rounded-full bg-amber-100/20"><div className="absolute -top-3 -left-4 h-8 w-9 rounded-t-full bg-amber-200/20 blur-[1px]" /></div>
+          </>}
+          {currentRoom === 'cozinha' && <>
+            <div className="absolute inset-x-0 top-14 h-16 border-y border-amber-100/10 bg-[#d9a86a]/10"><div className="mx-4 flex h-full gap-2">{[0,1,2].map((n)=><div key={n} className="h-full flex-1 border-x border-amber-100/10 bg-amber-100/5" />)}</div></div>
+            <div className="absolute bottom-7 left-3 h-24 w-16 rounded-xl border border-sky-100/15 bg-gradient-to-b from-slate-200/20 to-slate-900/55"><div className="absolute left-2 right-2 top-3 h-8 rounded border border-white/10 bg-sky-100/10" /><div className="absolute left-2 right-2 top-14 h-px bg-white/15" /></div>
+            <div className="absolute bottom-8 right-4 h-20 w-36 rounded-t-xl border border-amber-100/15 bg-gradient-to-b from-amber-200/20 to-amber-950/55"><div className="absolute -top-2 inset-x-0 h-3 rounded bg-amber-100/25" /><div className="absolute left-1/2 top-3 bottom-0 w-px bg-amber-100/15" /></div>
+            <div className="absolute right-10 top-5 h-8 w-12 rounded-lg border border-amber-100/15 bg-yellow-100/10" />
+          </>}
+          {currentRoom === 'banheiro' && <>
+            <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'linear-gradient(rgba(186,230,253,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(186,230,253,.22) 1px,transparent 1px)', backgroundSize: '42px 42px' }} />
+            <div className="absolute bottom-5 left-4 h-20 w-44 rounded-t-[30px] rounded-b-2xl border border-cyan-100/20 bg-gradient-to-b from-cyan-100/25 to-blue-950/70 shadow-xl"><div className="absolute -top-2 left-5 right-5 h-4 rounded-full border border-cyan-100/20 bg-cyan-100/20" /><div className="absolute right-4 top-3 h-7 w-1 rounded bg-cyan-100/25" /></div>
+            <div className="absolute right-7 top-12 h-24 w-12 rounded-xl border border-cyan-100/15 bg-slate-100/10"><div className="absolute left-1/2 top-2 h-8 w-px bg-cyan-100/35" /></div>
+            <div className="absolute right-9 top-9 h-3 w-8 rounded-full bg-cyan-100/20" />
+          </>}
+          {currentRoom === 'quarto' && <>
+            <div className="absolute right-6 top-10 h-24 w-28 rounded-2xl border-[5px] border-indigo-100/15 bg-gradient-to-b from-indigo-100/15 to-violet-950/35"><Moon className="absolute right-3 top-3 h-7 w-7 text-indigo-100/40" /><div className="absolute bottom-0 left-1/2 h-full w-px bg-indigo-100/10" /></div>
+            <div className="absolute bottom-5 left-3 h-20 w-48 rounded-t-[26px] rounded-b-xl border border-indigo-100/15 bg-gradient-to-b from-violet-200/20 to-indigo-950/70 shadow-xl"><div className="absolute left-3 top-3 h-8 w-14 rounded-xl border border-white/10 bg-indigo-100/15" /><div className="absolute right-3 top-3 h-8 w-20 rounded-xl bg-indigo-100/10" /><div className="absolute -bottom-2 left-5 h-4 w-3 rounded-b bg-indigo-950/70" /><div className="absolute -bottom-2 right-5 h-4 w-3 rounded-b bg-indigo-950/70" /></div>
+            <div className="absolute bottom-24 right-7 h-12 w-1 rounded-full bg-amber-100/20"><div className="absolute -top-3 -left-3 h-7 w-7 rounded-t-full bg-amber-200/20" /></div>
+          </>}
+          <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/25 to-transparent" />
+        </div>
         <div className="relative z-20 flex items-center justify-between gap-2">
           <button
             onClick={(e) => {
