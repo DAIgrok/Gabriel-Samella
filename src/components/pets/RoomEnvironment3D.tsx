@@ -124,8 +124,7 @@ export const RoomEnvironment3D: React.FC<Props> = ({ room, sleeping = false }) =
       // Tiled spa walls, shower glass, tub, vanity and chrome details.
       const tile = mat('#eff4ed', .48);
       for (let row=0;row<5;row++) for(let col=0;col<9;col++) {
-        const grout = box(1.48,1.02,.025,tile,-5.9+col*1.48, .72+row*1.04,-4.43,false);
-        grout.material = tile;
+        box(1.42,.96,.025,tile,-5.9+col*1.48, .72+row*1.04,-4.43,false);
       }
       box(2.35, 2.8, .08, mat('#b7d5cf', .2, .12), -3.9, 1.65, -2.95, false);
       box(.08, 2.8, .08, frame, -5.1, 1.65, -2.95, false);
