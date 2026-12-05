@@ -712,6 +712,8 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
               }
         }
       >
+        <div aria-hidden="true" className="pointer-events-none absolute bottom-[18%] left-1/2 z-0 h-8 w-[min(58vw,260px)] -translate-x-1/2 rounded-[50%] bg-black/60 blur-xl" />
+
         {!embedded && (
           <div
             className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-64 h-40 rounded-full blur-3xl opacity-50"
