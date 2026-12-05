@@ -2503,11 +2503,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return false;
     }
 
-    const rem = getCooldownRemaining(kitten.cooldowns, 'pet_feed');
-    if (rem > 0) {
-      showToast(`Cheio por agora! Alimente de novo em ${formatCooldownMs(rem)}`, 'paw');
-      return false;
-    }
 
     soundEngine.playEat();
     triggerHeartExplosion(0.5, 0.4);
@@ -2551,11 +2546,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return false;
     }
 
-    const rem = getCooldownRemaining(kitten.cooldowns, 'pet_water');
-    if (rem > 0) {
-      showToast(`Hidratado! Próxima água em ${formatCooldownMs(rem)}`, 'aqua');
-      return false;
-    }
 
     soundEngine.playDrink();
     const label = getSpeciesDisplayName(kitten.petType, kitten.name);
@@ -2592,11 +2582,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return false;
     }
 
-    const rem = getCooldownRemaining(kitten.cooldowns, 'pet_bath');
-    if (rem > 0) {
-      showToast(`Limpinho! Próximo banho em ${formatCooldownMs(rem)}`, 'aqua');
-      return false;
-    }
 
     soundEngine.playBathSplash();
     triggerHeartExplosion(0.5, 0.4);
@@ -2643,10 +2628,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         mood: 'dormindo',
         energy: Math.min(100, (prev.energy || 50) + 15),
         lastSlept: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-        cooldowns: {
-          ...(prev.cooldowns || {}),
-          pet_sleep: Date.now() + COOLDOWN_MS.pet_sleep,
-        },
       }));
       return true;
     }
@@ -2669,18 +2650,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       showToast('Este pet virou estrelinha. Adote um novo mascote na Loja ♡', 'paw');
       return false;
     }
-    const cdKey = source === 'dance' ? 'pet_dance' : 'pet_play';
-    const cdDuration = source === 'dance' ? COOLDOWN_MS.pet_dance : COOLDOWN_MS.pet_play;
-    const rem = getCooldownRemaining(kitten.cooldowns, cdKey);
-    if (rem > 0) {
-      showToast(
-        source === 'dance'
-          ? `Descansando os passinhos! Nova dança premiada em ${formatCooldownMs(rem)}`
-          : `Descansando da brincadeira! Disponível em ${formatCooldownMs(rem)}`,
-        'paw'
-      );
-      return false;
-    }
 
     soundEngine.playToyBoing();
     triggerHeartExplosion(0.5, 0.4);
@@ -2696,7 +2665,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       lastPlayed: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
       cooldowns: {
         ...(prev.cooldowns || {}),
-        [cdKey]: Date.now() + cdDuration,
       },
     }));
     gainKittenXp(15);
