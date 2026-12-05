@@ -440,7 +440,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
     const avail = Array.isArray(mv?.availableAnimations) ? mv.availableAnimations : animationsRef.current;
     if (!mv || !avail || avail.length === 0) return;
     const list = Array.isArray(candidates) ? candidates : [candidates];
-    const matched = findBestAnimationClip(avail, list) || avail[0];
+    const matched = findBestAnimationClip(avail, list);
     if (pauseBrainMs > 0) {
       pauseBrainUntilRef.current = Date.now() + pauseBrainMs;
     }
@@ -481,7 +481,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
           danceMove,
           cueType: actionCue?.type,
         });
-        const matched = findBestAnimationClip(list, desired.candidates) || list[0];
+        const matched = findBestAnimationClip(list, desired.candidates);
         setActiveAnim(matched);
         mv.animationCrossfadeDuration = 220;
         mv.animationName = matched;
@@ -823,7 +823,6 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
               ref={mvRef}
               src={resolvedSrc}
               alt={alt}
-              autoplay
               camera-controls
               shadow-intensity="1.2"
               exposure="1.05"
