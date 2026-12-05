@@ -187,7 +187,7 @@ export const DreamHouseView: React.FC = () => {
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <button type="button" onClick={() => captureVirtualPhoto(stageRef.current, 'Nossa Casa', 'Nosso Mundo ♡')} aria-label="Fotografar casa" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white shadow-lg backdrop-blur-xl"><Camera className="h-4 w-4" /></button>
-              <button type="button" onClick={() => setHouseGlbFullscreen((value) => !value)} aria-label={isHouseGlbFullscreen ? "Sair da tela cheia" : "Expandir para tela cheia"} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white shadow-lg backdrop-blur-xl">{isHouseGlbFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
+              <button type="button" onClick={() => setIsHouseGlbFullscreen((value) => !value)} aria-label={isHouseGlbFullscreen ? "Sair da tela cheia" : "Expandir para tela cheia"} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white shadow-lg backdrop-blur-xl">{isHouseGlbFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
             </div>
           </div>
           {isHouseGlbFullscreen && (
