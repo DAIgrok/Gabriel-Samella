@@ -1168,18 +1168,15 @@ export const KittenView: React.FC = () => {
                 onPaintPart={handlePaintPart}
                 onPetTap={() => handleBodyClick('head')}
                 fallback={
-                  <PetCanvas3D
-                    petType={currentPetType}
-                    kitten={kitten}
-                    danceMove={danceMove}
-                    hasSoapFoam={soapFoamActive}
-                    isShowering={isShowering}
-                    customModelUrl={resolvedGlbUrl}
-                    paintMode={paintMode}
-                    actionCue={actionCue}
-                    onPetTouch={handleBodyClick}
-                    onPaintPart={handlePaintPart}
-                  />
+                  <div className="flex min-h-[270px] w-full flex-col items-center justify-center gap-3 rounded-[28px] border border-violet-200/15 bg-slate-950/35 px-6 text-center">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-full border border-violet-200/20 bg-violet-300/10 text-violet-100">
+                      <Sparkles className="h-6 w-6" aria-hidden="true" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm font-semibold text-white">Preparando o modelo 3D</p>
+                      <p className="max-w-[240px] text-xs leading-relaxed text-white/60">O gatinho aparecerá aqui assim que o GLB terminar de carregar.</p>
+                    </div>
+                  </div>
                 }
               />
             </div>
