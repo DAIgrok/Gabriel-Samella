@@ -2293,3 +2293,34 @@ TESTES/ESTADO DESTA AUDITORIA
 - Vercel: deployment dpl_DRNSYyBof3B9zKRsAKAtFisS2jBu READY para o commit a44bc53; preview da branch atual.
 - Nenhuma validação visual do novo tree-love, house exterior ou golden-carp foi feita no navegador ainda.
 - Nenhum arquivo de código foi alterado durante a auditoria desta seção; alterações futuras devem ser registradas em nova seção com os respectivos hashes.
+
+
+============================================================
+69. INTEGRAÇÃO GLB INICIAL E CORREÇÃO DE TIPAGEM (05/12/2026)
+============================================================
+
+ALTERAÇÕES NO CÓDIGO
+- Commit c6f3a3b8dc6fb3481d194d16f0e49f853f494ff4:
+  - Adiciona scripts/prepare-3d-assets.mjs para baixar tree-love, cozy-home-exterior.glb e golden-carp do Cloudinary durante o build.
+  - Valida cabeçalho GLB 2.0, comprimento declarado, JSON chunk, presença de meshes, extensões obrigatórias permitidas e tamanho máximo de 18 MB; gera public/glbbiel/asset-manifest.json.
+  - package.json passa a executar prepare-pet-glb.mjs e prepare-3d-assets.mjs antes do Vite.
+  - initialData.ts adiciona URLs padrão locais e resolvers que preservam GLBs customizados diretos; URLs de páginas/embeds não são aceitas.
+  - LoveTreeView usa o resolver da árvore e mantém o visualizador GLB 3D em tela ampla.
+  - DreamHouseView usa o resolver da casa, rotula explicitamente "Exterior da casa" e remove a instrução flutuante de gestos; o arquivo Cloudinary encontrado é identificado como exterior, não como interior de mansão.
+  - AquariumCanvas3D passa a carregar a carpa dourada real em GLB para a espécie koifish quando o arquivo termina de carregar; outras espécies e o estado persistente do aquário permanecem inalterados. A carpa do arquivo não possui animações embutidas; seu deslocamento no tanque usa o movimento existente do aquário.
+- Commit 35aea1a7eb7bd0a1799fcf2fd9bb6eb584718dc1 corrige o JSX da tela externa da casa e a gravação de newline do manifesto.
+
+VALIDAÇÃO E ERRO ENCONTRADO
+- GitHub Actions run 47503481490 no commit 35aea1a falhou na etapa TypeScript (npm run lint / tsc --noEmit), antes do build de produção.
+- Erros reais: TS2339 em AquariumCanvas3D.tsx, linhas 705-706: finL e finR não estavam declarados no tipo de retorno de buildGlbFishMesh.
+- Nenhum deployment novo ficou disponível no Vercel: o status de commit foi bloqueado por build-rate-limit. O preview READY anterior permanece no commit a44bc53 e não contém estas alterações. Nenhum deploy manual foi iniciado.
+- Correção aplicada nesta revisão: declarar finL e finR como propriedades opcionais no retorno de buildGlbFishMesh, compatíveis com SwimActor. A repetição de TypeScript/build está pendente após este commit.
+
+LIMITES E PRESERVAÇÃO
+- Os modelos Cloudinary são baixados para public/glbbiel no momento do build; os binários não são gravados no Git.
+- A árvore usada nesta integração é o asset já hospedado tree-love (1 mesh, 45.470 vértices, duas texturas WebP, sem animações), não o derivado histórico stylized_tree_diorama_mobile.glb.
+- A casa usada nesta integração é cozy-home-exterior.glb (8,90 MB). O nome/metadata indicam exterior; não há confirmação de interior nem de mansão completa. A UI não a apresenta como interior.
+- O peixe usado é golden-carp (406.804 bytes; 1 mesh; 2.904 vértices; duas texturas WebP; sem animações).
+- O GLB principal cat__toon_animated.glb continua inalterado.
+- Nenhuma senha, autenticação, PIN, permissão, rota, banco de dados, moeda, compra, inventário, foto, chat ou progresso foi alterado.
+- Nenhuma mudança em main/produção. Preview Vercel permanece bloqueado por quota, sem tentativa manual.

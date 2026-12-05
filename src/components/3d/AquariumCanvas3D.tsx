@@ -308,6 +308,8 @@ function buildFishMesh(fishId: string): {
 function buildGlbFishMesh(template: THREE.Object3D, fishId: string): {
   group: THREE.Group;
   tailObj?: THREE.Object3D;
+  finL?: THREE.Object3D;
+  finR?: THREE.Object3D;
   fishName: string;
 } {
   const spec = AQUARIUM_SPECIES_CATALOG.find((f) => f.id === fishId) || AQUARIUM_SPECIES_CATALOG[0];
