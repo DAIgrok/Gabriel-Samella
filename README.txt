@@ -1874,3 +1874,63 @@ Pendente:
 - Testes visuais e funcionais de todas as rotas continuam pendentes.
 
 Commits de código anteriores permanecem preservados; esta retomada registra apenas novas verificações e não altera código do app, banco, Storage, RLS, autenticação ou produção.
+
+
+============================================================
+57. INSPEÇÃO ESTRUTURAL DO GLB DO GATO — ANIMAÇÕES, MATERIAL E ORIENTAÇÃO (04/12/2026)
+============================================================
+
+O arquivo original cat__toon_animated.glb foi recuperado novamente da Library e inspecionado localmente, sem modificar o binário nem o projeto.
+
+Arquivo:
+- Nome: cat__toon_animated.glb.
+- Tamanho: 1.005.628 bytes.
+- Cabeçalho: GLB / glTF 2.0 válido; comprimento declarado igual ao tamanho real.
+- SHA-256: 9dbf42dc3b8b7c6b598263ed910cb411e88725f6d470fe9692807aabfaf37a9d.
+- Estrutura: 31 nodes, 1 mesh, 1 material, 1 texture e 13 animações.
+- Material: C_Cat_Mixed; usa KHR_materials_pbrSpecularGlossiness.
+- Textura embutida: PNG de 40.562 bytes, atlas 256x256.
+- Nó raiz de malha: A_Cat, escala uniforme aproximada 0,016.
+- Eixos/bounds locais da geometria indicam Y como eixo vertical e Z como maior dimensão longitudinal. Isso é uma pista para investigar a orientação percebida no visualizador, não uma confirmação visual do lado correto da câmera.
+
+Clips encontrados dentro do arquivo:
+- Dig
+- Eat
+- Feeding
+- Happy
+- Idle
+- Jump
+- Run
+- Sit
+- SitIdle
+- SitStandUp
+- Stand
+- Walk
+- Walk_2
+
+Conclusões:
+- O GLB realmente possui animações variadas para descanso, caminhada, corrida, alimentação, salto, sentar e reações. O arquivo não é um modelo estático.
+- O código ModelViewerPetStage.tsx reconhece a lista de animações e seleciona clips por intenção/estado; não há motivo para substituir o arquivo por outro modelo só para obter animações.
+- O material original tem textura e não é um simples material branco sem textura. A aparência muito clara observada pelo usuário ainda precisa ser reproduzida no navegador para distinguir exposição/iluminação, configuração de cor salva ou interpretação do material KHR_materials_pbrSpecularGlossiness.
+- A análise estrutural não determina sozinha se a câmera, a escala visual, o contato com o chão e o sentido da caminhada estão corretos.
+
+Licença identificada nos metadados GLB:
+- Título: Cat – Toon Animated.
+- Autor: ToonWorks.
+- Fonte: https://sketchfab.com/3d-models/cat-toon-animated-17cd582cfacf474b8555bdcb935f719b
+- Licença: CC-BY-NC-4.0 (Creative Commons Attribution-NonCommercial 4.0).
+- Atribuição e respeito ao uso não comercial são necessários. Não remover os metadados nem apresentar o modelo como criação própria.
+
+Arquivos do projeto consultados para cruzar o diagnóstico:
+- src/components/pets/ModelViewerPetStage.tsx: carregamento, snapshot de materiais, seleção de animações, cérebro autônomo e tint por parte/cor geral.
+- src/components/views/KittenView.tsx: resolvePetGlbUrl, currentWholeColor, currentPartColors e props enviadas ao ModelViewerPetStage.
+- src/data/initialData.ts: URL padrão do GLB do gato.
+
+Próxima validação:
+1. Abrir a tela do Pet na prévia em um navegador real e confirmar que o arquivo carrega.
+2. Testar cada clip relevante e observar se há root motion ou deslocamento lateral.
+3. Comparar a textura original com o resultado renderizado e verificar se currentWholeColor/partColors estão vazios ou ativos.
+4. Ajustar câmera, exposição, orientação e contato com o chão com base na cena real; preservar uma cópia do GLB original e não editar o binário sem comparação.
+5. Exibir atribuição adequada no app ou no local de créditos.
+
+Nenhuma alteração de código, asset, configuração, banco, Storage, RLS, autenticação ou produção foi realizada nesta inspeção.
