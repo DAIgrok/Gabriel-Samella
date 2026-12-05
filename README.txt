@@ -1533,3 +1533,34 @@ Status desta etapa:
 - Arquitetura atual dos visualizadores de casa e árvore identificada.
 - Upload seguro: bloqueado pela ausência de uma operação Storage upload no conector e pela ausência de policy INSERT no bucket Cat; Cloudinary rejeitou o caminho local e a casa excede o limite.
 - Nenhuma alteração de runtime, RLS, dados ou produção foi feita.
+
+
+============================================================
+51. RETOMADA — ESTADO DA PRÉVIA E TESTE DE UPLOAD (04/12/2026)
+============================================================
+
+- Deployment dpl_D37yrepcDpzGZPjA7hgdtwWrnma5 foi consultado novamente e agora está READY.
+- Commit: 7d3ffee8a1826703ac7cf92e34a25cc9b1c9f0a9.
+- URL direta: https://gabriel-samella-bmfs-5rk84660e-daigrok.vercel.app
+- Alias da branch: https://gabriel-samella-bmfs-git-redesign-nosso-mundo-evolucao-daigrok.vercel.app
+- É preview, não produção. O commit contém documentação; não inclui integração nova dos GLBs.
+
+Novo teste Cloudinary:
+- Repetida tentativa de upload da árvore mobile como resource_type=raw usando o caminho local /mnt/data/recovered_glbs/stylized_tree_diorama_mobile.glb.
+- Resultado: "Unsupported source URL".
+- Nenhum asset foi criado no Cloudinary.
+- Isso confirma que o conector não consegue acessar diretamente os caminhos do container, mesmo com resource_type raw. Não repetir a mesma tentativa.
+- A casa permanece acima do limite de 10 MiB do Cloudinary Free, portanto não tentar por esse serviço.
+
+Próximo bloqueio operacional:
+- Precisamos de um canal de upload que aceite os bytes locais para o Supabase Storage Cat (ou Vercel Blob). A ferramenta Supabase disponível não tem operação Storage upload e a policy do bucket Cat não permite INSERT anônimo.
+- Não criar policy pública de escrita, não expor service_role e não alterar segurança para contornar a limitação.
+- Avaliar um fluxo seguro com token de upload restrito/temporário, ou solicitar ao usuário um upload manual somente se não existir fluxo executável via ferramentas.
+- Não alterar os visualizadores até haver URLs públicas reais e verificadas; evitar deixar no código referências quebradas.
+
+Estado:
+- Recuperação dos GLBs: concluída.
+- README seções 49–51: atualizado.
+- Prévia atual: READY.
+- Hospedagem dos binários e integração runtime: pendentes.
+- Produção e runtime do app: sem alteração nesta retomada.
