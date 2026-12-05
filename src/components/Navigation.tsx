@@ -21,6 +21,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { soundEngine } from '../utils/audioSynth';
 import { motion, AnimatePresence } from 'motion/react';
 import { ActiveTab, ExtendedView } from '../types';
 import { PET_SPECIES_CATALOG } from '../data/initialData';
@@ -124,7 +125,10 @@ export const Navigation: React.FC = () => {
                     id={`nav-tab-${item.id}`}
                     aria-label={item.label}
                     aria-current={isActive ? 'page' : undefined}
-                    onClick={() => setActiveTab(item.id)}
+                    onClick={() => {
+                      soundEngine.playUiClick();
+                      setActiveTab(item.id);
+                    }}
                     className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition-all duration-300 relative cursor-pointer ${
                       isActive
                         ? 'text-purple-200 scale-105'
@@ -250,7 +254,10 @@ export const Navigation: React.FC = () => {
                     <div className="space-y-1">{items.map((item) => {
                       const Icon = item.icon;
                       const isSelected = extendedView === item.id;
-                      return <button key={item.id} id={`drawer-item-${item.id}`} onClick={() => setExtendedView(item.id)}
+                      return <button key={item.id} id={`drawer-item-${item.id}`} onClick={() => {
+                        soundEngine.playUiClick();
+                        setExtendedView(item.id);
+                      }}
                         className={`w-full flex items-center justify-between p-3 rounded-2xl transition-all cursor-pointer ${isSelected ? 'bg-white/[.07] border border-[#d8bd88]/30 text-white shadow-md' : 'border border-transparent text-white/70 hover:bg-white/5 hover:text-white'}`}>
                         <div className="flex items-center gap-3"><Icon className={`w-5 h-5 ${item.color}`} /><span className="text-sm font-semibold tracking-wide">{item.label}</span></div>
                         <div className="flex items-center gap-1.5">{item.badge && <span className="text-[10px] bg-white/10 text-[#f0dfbb] px-2 py-0.5 rounded-full border border-white/10">{item.badge}</span>}<ChevronRight className="w-4 h-4 text-white/30" /></div>

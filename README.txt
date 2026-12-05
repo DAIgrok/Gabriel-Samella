@@ -2393,3 +2393,17 @@ LIMITES AINDA ABERTOS
 - O arquivo de casa ainda não comprova uma mansão com interior mobiliado. Continuar procurando um modelo completo de interior e móveis compatíveis; não apresentar o modelo atual como mobiliado.
 - A árvore Cloudinary tree-love é um modelo estático sem animações embutidas. Vento, folhas, neve, flores e efeitos sazonais devem ser efeitos de cena separados, sem alterar a geometria original.
 - A prévia está pronta no projeto existente. Nenhum deploy manual foi disparado, nenhum projeto novo foi criado e main/produção não foi modificada.
+
+
+============================================================
+73. FEEDBACK SONORO DE INTERFACE (05/12/2026)
+============================================================
+
+- audioSynth.ts adiciona playUiClick(): som curto e suave de toque em vidro, criado com dois osciladores filtrados e um transiente discreto; sem arquivos externos ou serviços pagos.
+- O som respeita o mute e o volume global do SoundEngine. Erros ou ausência de AudioContext não interrompem ações da interface.
+- playUiClickFromEvent só toca para botões, elementos role=button e links; ignora controles desabilitados, aria-disabled e elementos com data-ui-sound="off".
+- Navigation recebe o som nos itens da barra inferior e do menu lateral.
+- HomeView aplica o som aos controles da Home e ao toque do mascote; o botão do baú é excluído quando a ação de recompensa já possui efeito sonoro próprio.
+- AquariumView aplica o som aos controles e ao toque em peixes; DreamHouseView aplica aos botões de ação, sem tocar durante o arraste do GLB.
+- Store, Kitten e LoveTree mantêm seus efeitos próprios; não foram substituídos por um som genérico.
+- Testes TypeScript/build e inspeção auditiva ficam pendentes após o commit. O som é propositalmente discreto; ainda deve ser ouvido no celular com o volume escolhido pelo usuário.

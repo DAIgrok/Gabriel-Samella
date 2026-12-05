@@ -10,6 +10,7 @@ import { DailyWheelModal, formatWheelRemaining } from './DailyWheelModal';
 import { SmartPhoto } from './SmartPhoto';
 import { useApp } from '../context/AppContext';
 import { ModelViewerPetStage } from './pets/ModelViewerPetStage';
+import { playUiClickFromEvent, soundEngine } from '../utils/audioSynth';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   Gamepad2,
@@ -147,7 +148,7 @@ export const HomeView: React.FC = () => {
   const nextCapsule = timeCapsules[0];
 
   return (
-    <div className="w-full space-y-4 md:space-y-5 pb-32 sm:pb-28 lg:pb-12">
+    <div onClickCapture={(event) => playUiClickFromEvent(event.target)} className="w-full space-y-4 md:space-y-5 pb-32 sm:pb-28 lg:pb-12">
       {/* 1. Header */}
       <Header />
 
@@ -564,7 +565,7 @@ export const HomeView: React.FC = () => {
                   embedded
                   isSpectator={isSpectator}
                   danceMove={isPlaying ? 'dance' : 'idle'}
-                  onPetTap={() => setMascotLineIndex((index) => (index + 1) % HOME_MASCOT_LINES.length)}
+                  onPetTap={() => { soundEngine.playUiClick(); setMascotLineIndex((index) => (index + 1) % HOME_MASCOT_LINES.length); }}
                   fallback={
                     <div className="flex min-h-[156px] w-full items-center justify-center px-4 text-center text-[10px] text-amber-100/85">
                       Meu modelo 3D não carregou desta vez.
@@ -631,7 +632,7 @@ export const HomeView: React.FC = () => {
 
           <button
             type="button"
-            disabled={isSpectator || chestRemMs > 0}
+            disabled={isSpectator || chestRemMs  data-ui-sound="off"> 0}
             onClick={() => openMysteryChest()}
             className="w-full min-h-[44px] py-2 rounded-full bg-[#200c3e]/80 hover:bg-[#321262] border border-purple-500/30 text-xs text-purple-200 hover:text-white flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
           >

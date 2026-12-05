@@ -12,6 +12,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { playUiClickFromEvent, soundEngine } from '../../utils/audioSynth';
 import { AquariumCanvas3D } from '../3d/AquariumCanvas3D';
 import {
   AQUARIUM_DECOR_CATALOG,
@@ -58,7 +59,7 @@ export const AquariumView: React.FC = () => {
   };
 
   return (
-    <motion.div
+    <motion.div onClickCapture={(event) => playUiClickFromEvent(event.target)}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
@@ -100,9 +101,10 @@ export const AquariumView: React.FC = () => {
             activeFishIds={aquarium.activeFishIds}
             activeDecorIds={aquarium.activeDecorIds}
             feedPulseCount={feedPulseCount}
-            onTapFish={(fishName) =>
-              showToast(`${fishName} deu um mergulho feliz no aquário!`, 'sparkles')
-            }
+            onTapFish={(fishName) => {
+              soundEngine.playUiClick();
+              showToast(`${fishName} deu um mergulho feliz no aquário!`, 'sparkles');
+            }}
           />
         </div>
 

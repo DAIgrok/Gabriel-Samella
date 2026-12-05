@@ -24,6 +24,7 @@ import {
   Utensils,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { playUiClickFromEvent } from '../../utils/audioSynth';
 import {
   DEFAULT_FURNITURE_TRANSFORMS,
   DreamHouseCanvas3D,
@@ -170,7 +171,7 @@ export const DreamHouseView: React.FC = () => {
 
   if (houseGlbUrl) {
     return (
-      <motion.div
+      <motion.div onClickCapture={(event) => playUiClickFromEvent(event.target)}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
