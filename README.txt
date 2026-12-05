@@ -1292,3 +1292,49 @@ Status desta seção:
 - Diretrizes reunidas para orientar as próximas conversas e ferramentas de IA.
 - Login intencionalmente aguardando a imagem de referência de Gabriel.
 - O trabalho técnico continua na branch de teste; nenhum deploy de produção autorizado.
+
+
+============================================================
+46. RETOMADA E VERIFICAÇÃO DA PRÉVIA / BUSCA DOS GLBs (04/12/2026)
+============================================================
+
+Retomada após o envio das duas referências visuais:
+- Referência do site de buquê: usar somente como referência de qualidade profissional, profundidade, animações fluidas, partículas e acabamento. Não copiar a composição ou o conteúdo.
+- Captura do Nosso Mundo: preservar a identidade romântica roxa e os módulos existentes; aprimorar a Home sem substituir por dashboard genérico.
+- As duas imagens devem acompanhar o brief mestre quando houver migração para outra conversa.
+
+README e branch:
+- README.txt foi relido diretamente da branch redesign/nosso-mundo-evolucao.
+- O arquivo contém as seções anteriores até a seção 45; nenhuma seção anterior foi substituída.
+- HEAD/preview verificado no Vercel: commit 3d5465e89d0bb8202158b6cd53055ef694137dc1.
+- Deployment: dpl_44TXCQAMSLzHmg1ETiRgsVuiK98D.
+- Estado: READY (preview).
+- URL direta: https://gabriel-samella-bmfs-4qmn1fa6v-daigrok.vercel.app
+- Alias da branch: https://gabriel-samella-bmfs-git-redesign-nosso-mundo-evolucao-daigrok.vercel.app
+- Esse deployment é de preview e não altera a produção.
+
+Busca adicional de assets:
+- Pesquisa no repositório por arquivos .glb não retornou arquivos versionados.
+- Pesquisa pelos nomes forest_house_mobile.glb e stylized_tree_diorama_mobile.glb também não retornou arquivos correspondentes no índice do GitHub.
+- Isso não prova que os binários não existam no Drive, em armazenamento externo, em outra branch ou em outro projeto Supabase.
+- A URL pública do cat__toon_animated.glb continua registrada na seção 43, mas o navegador de pesquisa não conseguiu abrir o binário e o ambiente de execução não conseguiu resolver o domínio para baixá-lo nesta etapa.
+- Portanto, nesta retomada não foi possível validar visualmente o gato, listar seus clips diretamente do binário ou confirmar que casa/árvore estão no mesmo bucket.
+- Não foram inventadas URLs nem enviados arquivos novos ao Storage.
+
+Limitação de inspeção visual:
+- A ferramenta de leitura do navegador conectado não estava disponível nesta sessão por falta do contexto de navegador de origem.
+- A abertura direta da URL da prévia e do binário GLB pela ferramenta web retornou erro de acesso.
+- O estado READY confirma que a implantação de preview foi concluída; não substitui QA visual e funcional no navegador.
+
+Próximos passos sem alterar produção:
+1. Abrir a prévia READY e confirmar o carregamento do gato GLB no fluxo principal.
+2. Inspecionar os objetos do bucket Cat e verificar se ele aceita armazenar os GLBs da casa e da árvore, sem sobrescrever o gato.
+3. Procurar os arquivos anteriores também no Drive compartilhado e em possíveis branches/armazenamentos externos.
+4. Só depois de localizar os binários, validar cabeçalho, tamanho, estrutura glTF, materiais e animações e integrar os modelos reais.
+5. Manter o login intocado até Gabriel enviar a referência específica dessa tela.
+
+Status:
+- Prévia de branch confirmada READY.
+- Busca GitHub por GLBs não encontrou os arquivos de casa/árvore.
+- Inspeção do binário e validação visual do pet continuam pendentes.
+- Nenhuma alteração de código ou produção foi feita nesta retomada.
