@@ -1676,3 +1676,56 @@ Próxima sequência:
 3. Implementar autorização do criador no servidor, remover bypass/fallback fixo e proteger as ações de alteração.
 4. Corrigir material branco, chão, orientação e framing do gato após testar o GLB real.
 5. Testar build, prévia, dois dispositivos e persistência após reload.
+
+
+============================================================
+54. INTEGRAÇÃO DOS SLOTS DE ÁRVORE/CASA COM VISUALIZADOR GLB (04/12/2026)
+============================================================
+
+Implementado nesta continuação, somente na branch de trabalho:
+
+1. Novo arquivo src/components/3d/GlbModelStage.tsx
+   - Visualizador nativo Three.js com GLTFLoader; não usa iframe nem embed externo.
+   - OrbitControls com rotação por arrasto, pan por gesto de dois dedos e zoom por pinça/roda, damping e limites de distância.
+   - Ajusta automaticamente enquadramento e centralização do modelo usando seu bounding box, apoiando a base do modelo no plano de chão.
+   - Iluminação ambiente, luz principal e luz de recorte; fundo noturno coerente com a identidade do app.
+   - Exibe estados de carregamento e erro; trata redimensionamento e libera recursos Three.js ao desmontar.
+   - Reproduz animações incluídas no arquivo, quando existirem.
+
+2. src/components/views/LoveTreeView.tsx
+   - Quando config.customGlbModels.tree contém uma URL, o estágio 3D usa o GLB configurado.
+   - Quando o campo está vazio, mantém o visualizador procedural anterior como fallback.
+   - Cuidados, XP, níveis, promessas, colheita e demais controles existentes foram preservados.
+
+3. src/components/views/DreamHouseView.tsx
+   - Quando config.customGlbModels.house contém uma URL, a tela passa a priorizar o visualizador do modelo completo, sem abrir os menus antigos de cômodos/móveis/construção.
+   - Mantém a captura de foto virtual.
+   - Quando o campo está vazio, mantém a experiência anterior sem alterações.
+
+4. src/components/views/AdminSettingsModal.tsx
+   - Corrigido o salvamento para que alterações automáticas de Pet/móveis também preservem os campos Árvore e Casa.
+   - O salvamento geral agora grava os slots em uma única atualização de configuração, evitando a sequência anterior de duas atualizações.
+   - Rascunhos de Árvore/Casa não são descartados quando um slot de Pet ou móvel é salvo.
+
+Limitações e validação:
+- A integração de runtime está implementada, mas nenhum URL de GLB da Árvore ou Casa está atualmente configurado/confirmado como hospedado. Portanto, não declarar os modelos visíveis até inserir URLs públicas válidas.
+- O binário dos GLBs recuperados ainda não foi enviado para um Storage compartilhado. Upload persistente, versionamento e restauração continuam pendentes.
+- A autenticação exclusiva do criador ainda não foi corrigida no servidor. O PIN antigo do frontend não deve ser considerado proteção segura.
+- O gato ainda precisa de inspeção visual real para corrigir material branco, contato com o chão, orientação e animações.
+- Não houve build/typecheck local nesta etapa; a validação de build depende da prévia Vercel. Não houve teste visual em Android.
+- Nenhuma alteração foi feita em produção, no banco, no Storage ou em políticas RLS.
+
+Commits desta etapa:
+- d92c07a3752093599531c249057524914e1f1207 — novo visualizador GLB.
+- cc78c1d08927135766fdd6ce9073c2ddf8e6636f — integração do GLB na Árvore.
+- 80d87a8b130db608af7130b2ccef8ebdbea4f2bb — integração do GLB na Casa.
+- 51c4159f4931a36add815e49784c9c8995d8043a — preservação dos slots ao salvar modelos.
+- 258cdb5f636baeb57074184090bcd40b9440014d — preservação dos rascunhos durante salvamentos automáticos.
+- 8d4ff21e67af3d41b95520bd6730e27c0c748535 — tela focada no GLB completo da Casa.
+- 12c134c67655391d05a79d4b78edc17594ef8409 — captura de foto no visualizador da Casa.
+
+Próximas pendências reais:
+1. Publicar os GLBs recuperados em armazenamento compartilhado e preencher os slots.
+2. Validar build, carregamento, escala/orientação e controles no Android.
+3. Corrigir o gato com base no arquivo real e nos materiais/nomes de animação efetivos.
+4. Implementar upload autenticado no servidor, versionamento e autorização segura do criador.
