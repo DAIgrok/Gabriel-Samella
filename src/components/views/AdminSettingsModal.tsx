@@ -134,6 +134,8 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
   const [glbFurnitureDraft, setGlbFurnitureDraft] = useState<Record<string, string>>(
     () => ({ ...(config.customGlbModels?.furniture || {}) })
   );
+  const [treeGlbDraft, setTreeGlbDraft] = useState(config.customGlbModels?.tree || '');
+  const [houseGlbDraft, setHouseGlbDraft] = useState(config.customGlbModels?.house || '');
   const [isGlbSaved, setIsGlbSaved] = useState(false);
 
   useEffect(() => {
@@ -143,6 +145,8 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
         : { ...DEFAULT_PET_GLB_URLS }
     );
     setGlbFurnitureDraft({ ...(config.customGlbModels?.furniture || {}) });
+    setTreeGlbDraft(config.customGlbModels?.tree || '');
+    setHouseGlbDraft(config.customGlbModels?.house || '');
   }, [config.customGlbModels]);
 
   // Reset state
@@ -412,7 +416,8 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
 
   const handleSaveGlbModels = (e: React.FormEvent) => {
     e.preventDefault();
-    persistGlbDrafts(glbPetsDraft, glbFurnitureDraft, 'Modelos 3D (.glb) salvos com segurança!');
+    persistGlbDrafts(glbPetsDraft, glbFurnitureDraft, 'Modelos 3D (.glb) salvos!');
+    updateConfig({ customGlbModels: { ...config.customGlbModels, pets: glbPetsDraft, furniture: glbFurnitureDraft, tree: treeGlbDraft.trim(), house: houseGlbDraft.trim() } });
   };
 
   const handlePreLaunchReset = async () => {
@@ -1090,6 +1095,25 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
                       Aviso: links curtos <code className="font-mono">skfb.ly/...</code> são páginas web, não arquivos <code className="font-mono">.glb</code> diretos. Envie o arquivo <code className="font-mono">.glb</code> baixado ou cole a URL terminando em <code className="font-mono">.glb</code>.
                     </p>
                   )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {([
+                    { key: 'tree', title: 'Árvore', value: treeGlbDraft, set: setTreeGlbDraft },
+                    { key: 'house', title: 'Casa', value: houseGlbDraft, set: setHouseGlbDraft },
+                  ] as const).map((slot) => (
+                    <div key={slot.key} className="p-4 rounded-2xl glass-panel border border-purple-500/25 space-y-2">
+                      <h4 className="text-xs font-bold text-pink-300 uppercase tracking-wider">{slot.title} GLB</h4>
+                      <input
+                        type="url"
+                        value={slot.value}
+                        onChange={(e) => slot.set(e.target.value)}
+                        placeholder="Cole a URL pública direta do arquivo .glb"
+                        className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-purple-950/70 border border-purple-500/35 text-white text-xs font-mono"
+                      />
+                      <p className="text-[10px] text-purple-300/75">O link precisa apontar diretamente para um arquivo .glb hospedado publicamente.</p>
+                    </div>
+                  ))}
                 </div>
 
                 {/* Furniture GLB selector, URL & Upload */}
