@@ -1244,3 +1244,51 @@ Correção técnica adicional da seção 43 (04/12/2026):
 - O validador de URL GLB em src/data/initialData.ts foi simplificado para evitar ambiguidades de escape em regex.
 - Agora aceita uploads locais idb:// e URLs HTTP(S) cujo caminho termina em .glb ou .gltf, ignorando query strings e fragmentos ao validar a extensão.
 - Commit: 81b8bfbf680134907281ab7ad7bd7ab5cde7e6d0.
+
+
+============================================================
+45. BRIEF MESTRE DE CONTINUIDADE E ORDEM DE ENTREGA (04/12/2026)
+============================================================
+
+Objetivo do projeto:
+Entregar Nosso Mundo ♡ como experiência romântica interativa premium, responsiva e fluida, sem custo adicional, preservando os dados e recursos existentes. O usuário não é programador; alterações devem ser feitas diretamente na branch de trabalho e registradas neste README.txt.
+
+Restrições obrigatórias:
+- Trabalhar somente na branch redesign/nosso-mundo-evolucao; nunca publicar mudanças diretamente na produção.
+- Não criar novos projetos Vercel de teste.
+- Não remover funcionalidades, histórico, compras, saldo, pets, árvore, player, fotos, chat ou integrações sem autorização explícita.
+- Não substituir modelos GLB pedidos por ilustrações, geometrias procedurais ou páginas externas. Visualizador 3D nativo, sem iframe, logos, marcas d'água ou controles do Sketchfab.
+- O armário de pets separado por categorias foi aprovado: preservar sua organização e navegação.
+- Não alterar a tela de login até Gabriel enviar a captura da referência desejada. A tela de login foi temporariamente removida e poderá voltar depois.
+- Não pedir ao usuário para copiar código de outra IA sem antes analisar arquitetura, código e compatibilidade. Se uma IA externa for necessária, fornecer prompt pronto e nome da ferramenta; revisar integralmente a resposta antes de integrar.
+- Toda mudança relevante deve ser registrada aqui com arquivos, comportamento, commit, validação real e pendências.
+
+Direção visual aprovada como objetivo, não como cópia de referência:
+- Qualidade de site premium, animações suaves e deliberadas, transições consistentes, ícones com presença visual e tipografia/copy bem acabadas.
+- Mobile-first, mas desktop deve ocupar a tela com composição editorial equilibrada, sem esticar o layout móvel nem transformar os cards em blocos gigantes. Paisagem mobile e desktop não podem cortar conteúdo.
+- Melhorar home, player, loja, galeria, jogos, cronômetro, navegação inferior, mascote sazonal, neve/partículas, microinterações e textos de interface.
+- Remover textos instrucionais óbvios e rótulos técnicos confusos para Samella (ex.: “Adicionar ZIP”).
+- O mascote da home deve ser um NPC com personalidade, humor, animações contextuais e memória de interações, respeitando limites de área clicável e sem bloquear abas fora da home. Personagens e biomas podem mudar por evento/estação; efeitos precisam ser leves para celular.
+- Fotos em cards da home podem usar efeito de repouso/escurecimento e despertar por toque/rolagem. A galeria e seu visualizador precisam de composição própria e navegação que preserve a seção anterior.
+- Loja: eliminar sensação de catálogo inflado por duplicatas que só mudam de cor; itens devem ter identidade visual e variantes significativas. A ideia de móveis editáveis por GLB permanece como direção futura, sem prometer integração automática de modelos da web.
+
+Prioridade técnica de modelos 3D:
+1. PET: GLB cat__toon_animated.glb encontrado no Supabase público Cat.gls e já conectado na branch. Confirmar visualmente o carregamento e clips; depois investigar encaixes reais de acessórios. Não voltar a mascarar falha com PetCanvas3D no modo principal.
+2. CASA: preservar entorno aceitável e integrar GLB completo como foco central; não reintroduzir antigos menus extensos de cômodos como substituto do modelo.
+3. AQUÁRIO: integrar GLB central de aquário e peixes proporcionais/realistas, preservando interações compatíveis.
+4. ÁRVORE: GLB de diorama com morrinho/base natural, árvore protagonista e coração G+S; mensagens em elementos naturais sem repetição.
+
+Ordem de execução para prazo curto:
+A. Fechar e validar o pet GLB real na prévia.
+B. Localizar e conectar GLBs reais da casa, aquário e árvore, priorizando o que já existe antes de criar assets novos.
+C. Fazer passes de qualidade de alto impacto: home/mascote/partículas, player, loja, galeria, jogos e navegação, sem refazer a arquitetura inteira.
+D. Quando chegar a referência da tela de login, desenhar e implementar a nova tela mantendo autenticação/fluxos existentes que serão reativados.
+E. Executar QA por rota e viewport: celular estreito, paisagem, tablet e desktop; testar navegação, áudio, fotos, estado persistente, compras, pets, árvore, chat e console/build.
+
+Prompt mestre preparado para eventual IA externa (usar somente quando houver tarefa visual específica e depois de fornecer as referências):
+“Analise primeiro a arquitetura e os componentes existentes deste projeto React/Vite. Não crie um projeto novo, não remova recursos, não altere banco de dados, autenticação, estado persistente ou integrações. Preserve a identidade e os textos já aprovados. Implemente somente a tarefa visual solicitada, com acabamento premium, animações suaves, acessibilidade, reduced-motion, responsividade mobile/desktop/paisagem e desempenho em dispositivos móveis. Não use placeholders genéricos para modelos GLB. Antes de propor código, identifique os arquivos e dependências reais; entregue alterações pequenas e compatíveis, explique riscos e como validar. Não invente assets nem URLs. Não faça deploy nem toque na produção.”
+
+Status desta seção:
+- Diretrizes reunidas para orientar as próximas conversas e ferramentas de IA.
+- Login intencionalmente aguardando a imagem de referência de Gabriel.
+- O trabalho técnico continua na branch de teste; nenhum deploy de produção autorizado.
