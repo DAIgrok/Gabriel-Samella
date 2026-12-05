@@ -762,7 +762,6 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
               alt={alt}
               shadow-intensity="2"
               shadow-softness="0.75"
-              autoplay
               exposure="1.0"
               camera-orbit="0deg 75deg auto"
               camera-target="auto auto auto"
