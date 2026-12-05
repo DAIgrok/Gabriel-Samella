@@ -52,8 +52,6 @@ import {
 
 type PetRoom = 'sala' | 'cozinha' | 'banheiro' | 'quarto';
 
-const ROOM_ORDER: PetRoom[] = ['sala', 'cozinha', 'banheiro', 'quarto'];
-
 const ROOM_META: Record<PetRoom, { label: string; title: string; iconKey: string }> = {
   sala: { label: 'Sala', title: 'Sala de Estar', iconKey: 'sofa' },
   cozinha: { label: 'Cozinha', title: 'Cozinha', iconKey: 'utensils' },
