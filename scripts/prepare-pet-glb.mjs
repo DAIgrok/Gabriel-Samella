@@ -25,7 +25,7 @@ while (offset < input.length) {
 }
 const jsonChunk = chunks.find((chunk) => chunk.type === 0x4e4f534a);
 if (!jsonChunk) throw new Error('Chunk JSON não encontrado no GLB.');
-const document = JSON.parse(jsonChunk.data.toString('utf8').replace(/[\\u0000\\s]+$/g, ''));
+const document = JSON.parse(jsonChunk.data.toString('utf8').trimEnd());
 const extension = 'KHR_materials_pbrSpecularGlossiness';
 if (!(document.extensionsRequired || []).includes(extension)) throw new Error('O GLB não contém a extensão esperada; conversão interrompida para evitar alteração indevida.');
 
