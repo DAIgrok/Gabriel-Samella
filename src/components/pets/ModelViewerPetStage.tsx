@@ -287,6 +287,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
   const internalCamRef = useRef<THREE.Camera | null>(null);
   const origMaterialFactorsRef = useRef<[number, number, number, number][]>([]);
   const pointerDownPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const didRotateRef = useRef(false);
   const modelYawRef = useRef(0);
 
   const [resolvedSrc, setResolvedSrc] = useState<string>('');
@@ -705,6 +706,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
 
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
+    didRotateRef.current = false;
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
 
@@ -712,6 +714,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
     if (e.pointerType !== 'touch' && !(e.buttons & 1)) return;
     const deltaX = e.clientX - pointerDownPosRef.current.x;
     if (Math.abs(deltaX) < 1) return;
+    didRotateRef.current = true;
     modelYawRef.current = (modelYawRef.current + deltaX * 0.72) % 360;
     pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
     const viewer = mvRef.current as (ModelViewerElement & { orientation?: string }) | null;
@@ -719,7 +722,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
   };
 
   const handleStagePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isDead) return;
+    if (isDead || didRotateRef.current) { didRotateRef.current = false; return; }
     const dist = Math.hypot(
       e.clientX - pointerDownPosRef.current.x,
       e.clientY - pointerDownPosRef.current.y
