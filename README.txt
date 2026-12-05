@@ -1564,3 +1564,75 @@ Estado:
 - Prévia atual: READY.
 - Hospedagem dos binários e integração runtime: pendentes.
 - Produção e runtime do app: sem alteração nesta retomada.
+
+
+============================================================
+52. ESPECIFICAÇÃO DO GERENCIADOR DE GLBs E DIAGNÓSTICO DO GATO (04/12/2026)
+============================================================
+
+Pedido de Gabriel:
+- Criar/organizar uma área "GLBs" nas configurações do criador.
+- Três slots independentes: Pet, Árvore e Casa.
+- Cada slot deve permitir enviar, substituir, restaurar versão anterior e limpar/reverter para padrão.
+- Somente Gabriel/criador pode alterar os modelos; Samella e visitantes apenas usam os modelos ativos.
+- Ao enviar, o arquivo deve permanecer disponível no site entre sessões e nos dois celulares, mesmo depois de fechar navegador ou trocar de aparelho.
+- Manter o modelo ativo e versões anteriores até o usuário confirmar a substituição.
+- Não confundir persistência com memória do navegador: IndexedDB local não é armazenamento permanente compartilhado.
+- A senha deve ser validada por mecanismo seguro de servidor/autorização, não somente comparação de PIN no bundle público do frontend. Não aceitar PIN padrão de fallback como acesso secreto.
+- A área pode preservar o controle de acesso já existente, mas revisar bypass por isSpectator e fallback de senha fixa antes de considerar proteção exclusiva do dono.
+
+Diagnóstico confirmado no código atual:
+1. AdminSettingsModal.tsx já tem aba "modelos3d" e seletores para pet e móveis.
+2. O upload de GLB do pet chama saveMediaBlob(...) e grava a referência idb:// na configuração; isso salva somente no IndexedDB do navegador que fez o upload.
+3. persistGlbDrafts() salva customGlbModels dentro de updateConfig, mas o binário não é transferido para o storage compartilhado. Em outro aparelho a configuração pode sincronizar, porém o arquivo idb:// não existe naquele aparelho.
+4. O seletor de móveis não equivale a slots para árvore e casa.
+5. A configuração customGlbModels atualmente declara pets e furniture; ainda não há campos de árvore e casa.
+6. A UI do criador verifica PIN localmente: expectedCreatorPin ou fallback literal '2010'. O estado isSpectator pode iniciar a área desbloqueada. Isso precisa ser corrigido para garantir que só o dono altere assets.
+7. O catálogo de modelos e o código de upload estão no AdminSettingsModal.tsx; o visualizador do pet está em ModelViewerPetStage.tsx.
+
+Diagnóstico do gato branco/animação:
+- ModelViewerPetStage.tsx usa <model-viewer autoplay camera-controls> e define shadow-intensity=1.2 e exposure=1.05, mas não declara uma base/plano de chão nem calibra o enquadramento do modelo.
+- No evento load, o código tenta achar clip por nome e, se não encontra, toca automaticamente list[0]. O autoplay do componente também pode iniciar a animação padrão antes do controlador do app decidir a ação.
+- playClipOnViewer também usa fallback avail[0]. Isso pode executar uma animação inadequada em vez de Idle/Stand/Walk selecionada explicitamente.
+- O código de pintura pode aplicar tint geral quando hasWholeColor está ativo. A aparência branca pode ser material/tint do GLB ou configuração de cor; precisa ser isolada comparando materiais originais e props reais do pet antes de mudar.
+- O visualizador usa altura fixa de 270/320px, mas não configura explicitamente camera-orbit, camera-target, field-of-view ou orientação do modelo. Isso pode explicar framing estranho; a orientação lateral e posição flutuante exigem inspeção do GLB em cena e ajuste de transform/ground contact.
+- Não afirmar ainda a causa definitiva do gato branco/flutuante/andando de lado sem inspeção visual e props reais.
+- Não modificar o arquivo original do GLB para corrigir aparência sem preservar cópia e comparar.
+
+Arquitetura de persistência pretendida:
+A. Upload binário:
+   - Autenticar o criador no servidor.
+   - Solicitar URL/token de upload temporário, restrito ao bucket e ao caminho de asset específico.
+   - Enviar arquivo diretamente ao Supabase Storage (ou armazenamento equivalente) sem expor service_role no cliente.
+   - Validar tamanho, MIME, magic bytes GLB/glTF, nome e hash; rejeitar HTML e formatos inválidos.
+   - Manter versão anterior até confirmar novo arquivo.
+B. Registro de modelos:
+   - Persistir no backend os slots pet/tree/house com storage path, URL pública/assinada, tamanho, hash, versão, data e ativo.
+   - Guardar metadados no registro compartilhado do casal, não só em IndexedDB.
+   - Carregar os três modelos de forma idêntica em todos os dispositivos.
+C. Segurança:
+   - Remover fallback de PIN fixo e evitar armazenar segredo em config pública.
+   - Validar sessão/role do criador no servidor para upload, substituição e exclusão.
+   - Não expor chaves service_role, não abrir INSERT anônimo em storage.objects.
+D. UI:
+   - Renomear/organizar a aba para "GLBs".
+   - Cards Pet, Árvore, Casa com estado (ativo, enviando, validando, erro), tamanho e última atualização.
+   - Ações: Enviar, Substituir, Restaurar versão, Remover modelo personalizado.
+   - Pré-visualização antes de confirmar, sem ativar arquivo inválido.
+E. Runtime:
+   - Pet: restaurar materiais originais por padrão, evitar tint geral involuntário, escolher animações por estado sem fallback arbitrário para primeiro clip, validar eixo/orientação e chão.
+   - Árvore: inserir o GLB na cena de LoveTreeView preservando cuidados, níveis, XP, decorações e efeitos.
+   - Casa: mostrar o diorama GLB completo no estágio principal, sem fingir que ele tem interior navegável; preservar os outros estados do app.
+
+Não feito nesta etapa:
+- Nenhuma alteração de código, schema, autenticação, Storage, RLS ou produção.
+- O gerenciador descrito ainda é uma especificação; a implementação precisa ser feita em mudanças pequenas e testadas.
+- Upload de binários continua bloqueado até existir uma operação autenticada e segura.
+
+Critérios de aceite:
+1. Upload dos três tipos disponível apenas para o criador.
+2. O binário permanece no Storage e carrega em pelo menos dois dispositivos após fechar/reabrir o site.
+3. Trocar um GLB não apaga a versão anterior até confirmação.
+4. Gato sem material lavado/branco, apoiado no chão, orientação correta e animações de estado apropriadas.
+5. Árvore e casa exibem os GLBs completos, sem regressões de progresso e navegação.
+6. README atualizado a cada etapa, incluindo arquivos, commit, validação real e pendências.
