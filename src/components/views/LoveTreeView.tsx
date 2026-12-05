@@ -13,6 +13,8 @@ import {
   ChevronRight,
   Orbit,
   Camera,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import {
   useApp,
@@ -98,6 +100,7 @@ export const LoveTreeView: React.FC = () => {
   const [isAddingRibbon, setIsAddingRibbon] = useState(false);
   const [newRibbonText, setNewRibbonText] = useState('');
   const [treeViewMode, setTreeViewMode] = useState<'design' | '3d' | '2d'>('3d');
+  const [isTreeGlbFullscreen, setIsTreeGlbFullscreen] = useState(true);
   const [, setTick] = useState(0);
 
   // Live 1s ticker for cooldown countdowns
@@ -394,6 +397,31 @@ export const LoveTreeView: React.FC = () => {
           onOpenAddRibbon={() => setIsAddingRibbon(true)}
         />
 
+        {typeof document !== 'undefined' && createPortal(modalsPortal, document.body)}
+      </motion.div>
+    );
+  }
+
+  if (config.customGlbModels?.tree?.trim() && treeViewMode === '3d') {
+    return (
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={isTreeGlbFullscreen ? "fixed inset-0 z-[90] h-[100dvh] w-screen overflow-hidden bg-[#100923]" : "w-full pb-24"}>
+        <div ref={stageRef} className={isTreeGlbFullscreen ? "relative h-[100dvh] w-full overflow-hidden bg-[#100923]" : "relative overflow-hidden rounded-3xl border border-teal-300/20 bg-[#100923]"}>
+          <GlbModelStage src={config.customGlbModels.tree.trim()} label="Árvore do Amor" className={isTreeGlbFullscreen ? "h-[100dvh] min-h-0 rounded-none" : "h-[min(78vh,760px)] min-h-[420px] rounded-none"} />
+          <div className="absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-[#090414]/85 to-transparent px-4 pb-9 pt-[max(env(safe-area-inset-top),1rem)]">
+            <div className="min-w-0"><p className="text-sm font-extrabold text-white">Árvore do Amor ♡</p><p className="text-[10px] text-teal-100/70">Nível {currentLevel} · {daysTogether} dias juntos</p></div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button type="button" onClick={() => captureVirtualPhoto(stageRef.current, 'Árvore do Amor 3D', `Nível ${currentLevel}`)} aria-label="Fotografar árvore" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><Camera className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setIsTreeGlbFullscreen((value) => !value)} aria-label={isTreeGlbFullscreen ? "Sair da tela cheia" : "Expandir para tela cheia"} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl">{isTreeGlbFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
+            </div>
+          </div>
+          <div className="absolute bottom-5 inset-x-0 z-30 flex flex-wrap justify-center gap-2 px-3">
+            <button type="button" disabled={isSpectator || cdWater > 0 || isWatering} onClick={handleWater} className="flex min-h-11 items-center gap-2 rounded-full border border-sky-200/35 bg-sky-500/85 px-4 text-xs font-bold text-white shadow-lg backdrop-blur-xl disabled:opacity-45"><Droplets className="h-4 w-4" />{cdWater > 0 ? formatCooldownMs(cdWater) : "Regar"}</button>
+            <button type="button" disabled={isSpectator || cdSun > 0 || isSunbathing} onClick={handleSun} className="flex min-h-11 items-center gap-2 rounded-full border border-amber-200/35 bg-amber-500/85 px-4 text-xs font-bold text-white shadow-lg backdrop-blur-xl disabled:opacity-45"><Sun className="h-4 w-4" />{cdSun > 0 ? formatCooldownMs(cdSun) : "Sol"}</button>
+            <button type="button" disabled={isSpectator || cdPrune > 0 || isPruning} onClick={handlePrune} className="flex min-h-11 items-center gap-2 rounded-full border border-emerald-200/35 bg-emerald-600/85 px-4 text-xs font-bold text-white shadow-lg backdrop-blur-xl disabled:opacity-45"><Scissors className="h-4 w-4" />{cdPrune > 0 ? formatCooldownMs(cdPrune) : "Podar"}</button>
+            {(currentLevel >= 3 || hasGoldenApples) && <button type="button" disabled={isSpectator || cdFruit > 0} onClick={() => handleHarvestFruit(harvestedFruits.length % 5)} className="flex min-h-11 items-center gap-2 rounded-full border border-amber-200/35 bg-[#8b5a18]/90 px-4 text-xs font-bold text-white shadow-lg backdrop-blur-xl disabled:opacity-45"><Apple className="h-4 w-4" />{cdFruit > 0 ? formatCooldownMs(cdFruit) : "Colher"}</button>}
+          </div>
+          {isTreeGlbFullscreen && <div className="pointer-events-none absolute bottom-[4.8rem] inset-x-0 z-20 flex justify-center"><span className="rounded-full border border-white/10 bg-black/35 px-4 py-1.5 text-[10px] text-white/70 backdrop-blur-xl">Arraste para girar · Dois dedos para mover · Pinça para aproximar</span></div>}
+        </div>
         {typeof document !== 'undefined' && createPortal(modalsPortal, document.body)}
       </motion.div>
     );
