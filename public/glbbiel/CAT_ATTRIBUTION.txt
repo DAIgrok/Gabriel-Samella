@@ -1,0 +1,7 @@
+Cat – Toon Animated
+Autor: ToonWorks
+Fonte: https://sketchfab.com/3d-models/cat-toon-animated-17cd582cfacf474b8555bdcb935f719b
+Licença: Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0).
+Uso não comercial. Atribuição obrigatória. Não apresentar o modelo como criação própria.
+
+O arquivo original é obtido durante o build a partir do Storage público do projeto e convertido de KHR_materials_pbrSpecularGlossiness para metallic-roughness sem remover a textura difusa nem as 13 animações. O arquivo-fonte original permanece preservado no Storage de origem.
