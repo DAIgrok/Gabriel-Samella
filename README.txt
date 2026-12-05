@@ -1934,3 +1934,30 @@ Próxima validação:
 5. Exibir atribuição adequada no app ou no local de créditos.
 
 Nenhuma alteração de código, asset, configuração, banco, Storage, RLS, autenticação ou produção foi realizada nesta inspeção.
+
+
+============================================================
+58. DEPLOYMENT DA ATUALIZAÇÃO DO README (04/12/2026)
+============================================================
+
+A atualização documental das seções 56 e 57 gerou o deployment automático de preview da branch, sem criar outro projeto e sem promover produção.
+
+- Commit documental: eb1d8e361197424dddbfe92ea554e464413e84e5.
+- Mensagem: docs: record verified branch, deployment and GLB storage status.
+- Deployment: dpl_2A2NdMft7mLpQxYfiP8EEokqA56a.
+- Projeto existente: gabriel-samella-bmfs.
+- Branch: redesign/nosso-mundo-evolucao.
+- Estado verificado após a conclusão: READY.
+- Alias da branch: https://gabriel-samella-bmfs-git-redesign-nosso-mundo-evolucao-daigrok.vercel.app
+- O deployment contém apenas a atualização do README; nenhum código de runtime ou asset foi alterado neste commit.
+- O deployment anterior de código (eeace5e) também foi confirmado READY.
+- Nenhum deployment de produção foi criado/promovido.
+
+Build:
+- Vite transformou 2.237 módulos e concluiu.
+- O bundle principal continuou em aproximadamente 3.174 kB (gzip 853 kB), com aviso de chunk maior que 500 kB.
+- O aviso de tamanho não impediu a compilação, mas deve ser tratado em uma etapa própria de desempenho/code-splitting.
+
+Estado de validação:
+- Deployment READY verificado.
+- A inspeção visual no navegador e os testes funcionais em Android continuam pendentes.
