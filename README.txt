@@ -2156,3 +2156,64 @@ Limites mantidos:
 - Física real do corpo do pet (gravidade, colisão com móveis, empurrar/brincar com objetos e resposta física ao chão) ainda precisa ser implementada e testada. As sombras e a cena 3D não devem ser confundidas com um motor de física.
 - Próxima etapa: revisar visualmente os quatro cenários no Android, completar o sistema de física e continuar o refinamento do mascote e das animações individuais sem loop.
 - Branch: redesign/nosso-mundo-evolucao. Nenhuma alteração em produção.
+
+
+============================================================
+67. RETOMADA DA AUDITORIA, LOCALIZAÇÃO DOS GLBs E CORREÇÃO DO BUILD (05/12/2026)
+============================================================
+
+CONTINUIDADE E HISTÓRICO VISUAL
+- O README.txt foi lido integralmente antes de qualquer alteração. Versão consultada: 2.159 linhas, blob SHA 5662a17ee614d6f1cf9eba8088b7ace15f72660e.
+- Foram recuperadas as decisões das conversas “Melhorar design interativo (1)” e “Melhorar design interativo (2)”: branch de trabalho redesign/nosso-mundo-evolucao; commit visual de referência 13ee0be52f3757cbeaa527f57ed5c1ca9b208abe; menu da branch de teste aprovado; textos existentes aprovados devem ser preservados; prioridade mobile-first com composição responsiva própria para tablet, desktop e celular landscape; desktop deve ocupar a tela sem esticar elementos ou deixar a Home pequena; animações suaves e design premium em todas as áreas.
+- Referência do buquê é apenas padrão de qualidade visual (profundidade, composição, movimento e acabamento), não conteúdo a copiar. Identidade do Nosso Mundo permanece romântica e mágica; não converter em dashboard genérico.
+- Login explicitamente congelado até o usuário enviar nova referência. Não alterar login, senhas, usuários, PINs, permissões ou autenticação nesta etapa.
+
+ESTADO DO REPOSITÓRIO
+- Repositório: DAIgrok/Gabriel-Samella.
+- Branch confirmada por Git ref: redesign/nosso-mundo-evolucao.
+- HEAD consultado antes desta correção: 7595c49e28c24a41b56ee513b93f4f5b7bb9acd7 (05/12/2026).
+- O commit 13ee0be de 03/12/2026 continua no histórico da branch.
+- Árvore Git recursiva da branch: 200 entradas, sem arquivos .glb versionados. Existe public/glbbiel/, mas contém apenas CAT_ATTRIBUTION.txt; também existem scripts/prepare-pet-glb.mjs e componentes GLB.
+- O projeto Lovable “Project Revival” (a36598d5-d14f-4a73-a86a-180a34dde2ed) não é prova de que a branch de trabalho está sincronizada: seu último commit observado era d2d7ce9c1d70b2906a49b1f1a1ddcffab7af63c7, distinto do HEAD desta branch. Não usar esse projeto para escrever nesta branch nem criar outro projeto.
+
+GATO GLB E SUPABASE STORAGE
+- Projeto Supabase confirmado: nigimqjplcczxcbygjba, status ACTIVE_HEALTHY.
+- Bucket Cat confirmado como público. Consulta read-only a storage.objects retornou exatamente um objeto: cat__toon_animated.glb, 1.005.628 bytes, MIME model/gltf-binary, HTTP status registrado 200.
+- Nenhum GLB de casa ou árvore foi encontrado no bucket Cat; não foi presumida a presença desses arquivos.
+- Bucket Cat não tem limite de tamanho nem restrição de MIME configurados no registro consultado. Portanto, estruturalmente pode armazenar também outros GLBs; o upload real dos modelos ainda não foi feito.
+- O bucket público adicional chat-media tem limite de 10 MB e tipos de mídia de chat; não é o destino indicado para GLBs.
+- O script scripts/prepare-pet-glb.mjs busca o gato no bucket Cat e converte o material legado KHR_materials_pbrSpecularGlossiness para metallic-roughness, mantendo textura e 13 animações. O log real do Vercel no deployment dpl_CTuFEDCpA1ND4JWF8hYbUtke4p2V confirmou: GLB preparado, 1 material convertido, 13 animações e textura preservada. Isso valida a etapa de obtenção/conversão no build, não a renderização visual no navegador.
+- A validação visual do gato no navegador Android continua pendente. Browser conectado não estava disponível nesta sessão por falta do contexto de origem.
+
+CASA E ÁRVORE
+- A árvore recursiva do Git não contém os nomes forest-sided_a_peaceful_place_to_live_diorama.glb ou stylized_tree_diorama (1).glb, nem qualquer arquivo .glb.
+- Foram localizados na Biblioteca do ChatGPT os arquivos stylized_tree_diorama (1)(1).glb (~44,8 MB), forest-sided_a_peaceful_place_to_live_diorama(1).glb (~66,5 MB) e Nosso-Mundo-GLBs-mobile-recuperados.zip (~22 MB), conforme listagem de arquivos da conversa anterior.
+- A tentativa de anexar os arquivos da Biblioteca diretamente ao Lovable foi bloqueada por BLOCKED_FILE_REFERENCE. Não houve transferência nem integração.
+- A pasta Google Drive informada pelo usuário foi tentada anteriormente, mas não ficou acessível pelo conector disponível nesta sessão. Não afirmar que seu conteúdo foi verificado.
+- Os modelos da Biblioteca precisam ser transferidos para o bucket Cat ou outro storage compatível; nenhum upload de casa/árvore foi realizado.
+- A casa no pacote é descrita como diorama/cenário; não declarar que possui interiores de mansão sem inspecionar a geometria.
+
+DEPLOYMENT E CAUSA DO BUILD FALHO
+- Projeto Vercel existente confirmado: gabriel-samella-bmfs, conectado ao repositório DAIgrok/Gabriel-Samella.
+- Último deployment de preview observado: dpl_CTuFEDCpA1ND4JWF8hYbUtke4p2V, branch redesign/nosso-mundo-evolucao, commit bb942d028c5cb0da5eff8e1e171529e07c4f4301, estado ERROR.
+- Log do build confirmou que o script do gato terminou com sucesso; o Vite falhou em src/components/pets/RoomEnvironment3D.tsx:167:8 por declaração duplicada do identificador frame. A causa era a colisão entre const frame (material da moldura) e let frame (contador da animação), no mesmo escopo.
+- Correção mínima aplicada: renomeado apenas o contador para animationTick, mantendo o cálculo e o comportamento da luz ambiente.
+- Arquivo modificado: src/components/pets/RoomEnvironment3D.tsx.
+- Commit da correção: 0084cd77a1a5a4ad503f0f0f1aa4bb33fbdd1ba1.
+- Não foi iniciado deployment manual. A correção ainda precisa de build/preview automático para confirmar que o erro foi eliminado; não declarar build aprovado antes dessa validação.
+- Não houve alterações em produção, banco de dados, Storage, RLS, autenticação, PINs, permissões, moedas, inventário, fotos, chat ou progresso.
+
+TESTES E PRÓXIMOS PASSOS
+1. Verificar se a integração Git → Vercel gerou preview automático para o commit 0084cd77a1a5a4ad503f0f0f1aa4bb33fbdd1ba1. Não repetir deploy manual se houver limite diário gratuito.
+2. Quando o build automático estiver disponível, abrir a prévia em navegador real e validar visualmente o gato: textura, escala, orientação, enquadramento, toque, animações e responsividade Android.
+3. Transferir os GLBs de árvore e casa recuperados da Biblioteca para o Storage público após obter um caminho de transferência aceito; registrar URL e tamanho reais. Não substituir os originais.
+4. Verificar licença/atribuição de cada modelo antes de publicar. Não presumir que licenças são iguais entre arquivos.
+5. Integrar os GLBs em visualizadores nativos fullscreen e validar os gestos; não usar iframe/Sketchfab.
+6. Depois de os GLBs estarem funcionando, retomar Home, NPC sazonal, player, galeria, loja, jogos, chat e demais áreas conforme prioridades do usuário.
+7. Login continua aguardando a nova referência visual do usuário.
+
+VALIDAÇÃO DESTA ETAPA
+- README consultado integralmente antes da edição.
+- Git branch, HEAD, árvore recursiva, bucket, objeto do gato e logs de build consultados.
+- Correção do conflito de identificador registrada em commit.
+- Nenhum teste local foi executado nesta sessão; a confirmação do build corrigido depende do próximo preview automático.
