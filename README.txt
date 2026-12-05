@@ -2111,3 +2111,17 @@ Limites mantidos:
 - A rotação 360° continua sendo aplicada ao próprio modelo pelo gesto horizontal; a câmera não recebe controles de órbita.
 - Commit: a0d4c564fd3aad82ce3ce1a22b1a3b84e4597c21.
 - Esta alteração evita movimento aleatório do modelo, mas não substitui medição de bounding box/ajuste de origem do GLB para confirmar contato real das patas com o piso. Essa validação permanece pendente de inspeção visual do preview.
+
+
+============================================================
+64. AJUSTE FINAL DO PALCO E LIMPEZA DO PET (05/12/2026)
+============================================================
+
+- Removido o fluxo de upload/substituição manual do GLB da tela Pet e seus estados/imports sem uso. O modelo ativo é o GLB preparado pelo build.
+- Adicionada sombra de contato visual no piso, alinhada ao palco fullscreen.
+- O GLB publicado foi consultado diretamente no deployment pronto: resposta HTTP 200, arquivo GLB 2.0; o accessor principal apresenta limite inferior Y de aproximadamente -0,0089 e superior de 1,2492, indicando que a geometria base já alcança praticamente o plano Y=0. Isso ajuda a descartar um grande deslocamento vertical intrínseco na malha principal; não substitui inspeção de renderização.
+- Commits: 9de949c6d301ccc6de054ff4fda712d205fd4841; b837fe7bf26c690ac87d81b5b21edf79026cc76b.
+- O deployment pronto dpl_8DVozmRukn93kmiA2Xu5RSAodFAr (READY) compilou o código até o commit dbac8ce39d115df1fa676055bf8fa1356d08381c. O build concluiu com 2.236 módulos transformados e Vite concluído em 12,26 s.
+- Os commits posteriores (remoção do cérebro autônomo, limpeza do upload e sombra de contato) permanecem gravados na branch, mas não foram publicados neste deployment.
+- Uma nova publicação manual foi bloqueada pelo limite diário gratuito da API do Vercel (código api-deployments-free-per-day; retry em 24 horas). Não repetir tentativas nem alterar plano/faturamento.
+- A URL de preview pronta representa o commit dbac8ce, não os commits posteriores. A branch GitHub contém as correções mais recentes.
