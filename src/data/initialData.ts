@@ -45,7 +45,7 @@ export {
 
 // Modelo 3D padrão do gatinho já salvo permanentemente para carregar automático na aba de pets
 export const DEFAULT_PET_GLB_URLS: Partial<Record<PetType, string>> = {
-  cat: 'https://nigimqjplcczxcbygjba.supabase.co/storage/v1/object/public/Cat/cat__toon_animated.glb',
+  cat: '/glbbiel/cat_toon_animated_pbr.glb',
 };
 export const DEFAULT_FURNITURE_GLB_URLS: Record<string, string> = {};
 
@@ -82,7 +82,7 @@ export const INITIAL_COUPLE_CONFIG: CoupleConfig = {
   creatorPasscode: '2010', // Modo Espectador oculto do Gabriel
   themeGlowColor: '#a78bfa',
   customGlbModels: {
-    pets: { cat: 'https://nigimqjplcczxcbygjba.supabase.co/storage/v1/object/public/Cat/cat__toon_animated.glb' },
+    pets: { cat: '/glbbiel/cat_toon_animated_pbr.glb' },
     furniture: {},
   },
 };
