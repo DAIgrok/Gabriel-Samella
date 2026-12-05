@@ -2351,3 +2351,14 @@ ALTERAÇÕES APLICADAS
 VALIDAÇÃO
 - Alterações de Home/contador/navegação registradas nesta revisão; TypeScript, build de produção e inspeção visual ficam pendentes do próximo run.
 - O deployment Vercel mais recente disponível continua sendo o anterior à integração GLB; commits recentes permanecem sem preview atualizado devido ao build-rate-limit. Não houve tentativa manual de deploy.
+
+
+============================================================
+71. CORREÇÃO DA NAVEGAÇÃO E RESULTADO DA PRIMEIRA VALIDAÇÃO HOME (05/12/2026)
+============================================================
+
+- Commit 063c718550708e266bb6a0e06ab16b421de9b971 reuniu o mascote GLB reativo, o contador reorganizado, o ajuste de altura embedded e a remoção visual de Cartas.
+- GitHub Actions run 47503886237 falhou na etapa TypeScript antes do build: TS1005 em Navigation.tsx, linha 128, causado pela falta do fechamento "}" no callback onClick do botão da barra inferior após adicionar aria-current.
+- Correção aplicada nesta revisão: fechamento do callback restaurado; contraste inativo da navegação ajustado para text-white/70 e estado ativo para violeta mais claro.
+- O conteúdo de Cartas permanece no código e no tipo de rota; apenas os atalhos visíveis foram retirados.
+- Novo teste TypeScript/build fica pendente após este commit. A prévia Vercel segue sem deployment novo devido ao build-rate-limit; não iniciar deploy manual.

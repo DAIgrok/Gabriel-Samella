@@ -124,11 +124,11 @@ export const Navigation: React.FC = () => {
                     id={`nav-tab-${item.id}`}
                     aria-label={item.label}
                     aria-current={isActive ? 'page' : undefined}
-                    onClick={() => setActiveTab(item.id)
+                    onClick={() => setActiveTab(item.id)}
                     className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition-all duration-300 relative cursor-pointer ${
                       isActive
-                        ? 'text-purple-300 scale-105'
-                        : 'text-white/40 hover:text-white active:scale-95'
+                        ? 'text-purple-200 scale-105'
+                        : 'text-white/70 hover:text-white active:scale-95'
                     }`}
                   >
                     {isActive && (
