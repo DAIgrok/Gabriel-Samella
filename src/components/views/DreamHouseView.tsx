@@ -178,6 +178,7 @@ export const DreamHouseView: React.FC = () => {
           <GlbModelStage
             src={config.customGlbModels.house.trim()}
             label="Casa"
+            seasonalEvent={activeSeasonalEvent}
             className={isHouseGlbFullscreen ? "h-[100dvh] min-h-0 rounded-none" : "h-[min(78vh,760px)] min-h-[420px] rounded-none"}
           />
           <div className="absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-[#090414]/80 to-transparent px-4 pb-8 pt-[max(env(safe-area-inset-top),1rem)]">
