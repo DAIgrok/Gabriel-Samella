@@ -72,8 +72,8 @@ export const LoginScreen: React.FC = () => {
       )}
       <div className="login-backdrop-shade" aria-hidden="true" />
       {/* Background romantic glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-sky-500/16 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-violet-500/16 blur-3xl pointer-events-none" />
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-[#b79ad8]/16 blur-3xl pointer-events-none" />
+      <div className="absolute bottom-1/4 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-[#d8bd88]/10 blur-3xl pointer-events-none" />
 
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -83,7 +83,7 @@ export const LoginScreen: React.FC = () => {
       >
         {/* Real Couple Portrait or Glowing Heart Badge */}
         <div className="relative mx-auto w-20 h-20 mb-4">
-          <div className="w-20 h-20 rounded-full p-1 bg-gradient-to-tr from-sky-400 via-violet-500 to-amber-300 shadow-[0_0_25px_rgba(167,139,250,0.34)] overflow-hidden flex items-center justify-center bg-[#0b1730]">
+          <div className="w-20 h-20 rounded-full p-1 bg-gradient-to-tr from-[#76578f] via-[#b79ad8] to-[#d8bd88] shadow-[0_0_25px_rgba(167,139,250,0.34)] overflow-hidden flex items-center justify-center bg-[#0b1730]">
             {getCouplePhotoUrl(photos, 0) ? (
               <img
                 src={getCouplePhotoUrl(photos, 0)}
@@ -100,10 +100,10 @@ export const LoginScreen: React.FC = () => {
         </div>
 
         {/* Title */}
-        <h1 className="font-romantic text-4xl text-sky-100 neon-title-glow mb-1">
+        <h1 className="font-romantic text-4xl text-[#f3e9f6] neon-title-glow mb-1">
           Nosso Mundo <span className="text-amber-200">♡</span>
         </h1>
-        <p className="text-[10px] uppercase tracking-[0.28em] text-sky-200/75 mb-2">Um universo só nosso</p>
+        <p className="text-[10px] uppercase tracking-[0.28em] text-[#d9cbea]/75 mb-2">Um universo só nosso</p>
         <p className="text-xs text-slate-200/90 mb-6">
           Bem-vinda, minha princesa <strong className="text-amber-200">{config.partnerName}</strong>
         </p>
@@ -124,7 +124,7 @@ export const LoginScreen: React.FC = () => {
                 className={`w-3.5 h-3.5 rounded-full border transition-all duration-200 ${
                   isFilled
                     ? 'bg-amber-200 border-amber-100 shadow-[0_0_12px_rgba(214,181,109,0.65)]'
-                    : 'bg-slate-950/70 border-sky-300/25'
+                    : 'bg-slate-950/70 border-[#cdb8de]/25'
                 }`}
               />
             );
@@ -153,7 +153,7 @@ export const LoginScreen: React.FC = () => {
               type="button"
               id={`keypad-${num}`}
               onClick={() => handleKeyPress(num)}
-              className="h-12 rounded-2xl glass-panel-interactive flex items-center justify-center text-lg font-medium text-white/90 active:scale-95 transition-transform border border-sky-300/15 cursor-pointer"
+              className="h-12 rounded-2xl glass-panel-interactive flex items-center justify-center text-lg font-medium text-white/90 active:scale-95 transition-transform border border-[#cdb8de]/15 cursor-pointer"
             >
               {num}
             </button>
@@ -191,7 +191,7 @@ export const LoginScreen: React.FC = () => {
           id="btn-direct-login"
           onClick={() => handleUnlock()}
           disabled={isSubmitting}
-          className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-sky-600 via-violet-600 to-indigo-500 text-white font-medium text-sm flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(96,165,250,0.28)] active:scale-[0.98] transition-all hover:brightness-110 cursor-pointer"
+          className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#76578f] via-[#9a78b2] to-[#b99c6c] text-white font-medium text-sm flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(96,165,250,0.28)] active:scale-[0.98] transition-all hover:brightness-110 cursor-pointer"
         >
           <Sparkles className="w-4 h-4 text-amber-100" />
           <span>Entrar no Nosso Mundo</span>
