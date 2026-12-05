@@ -2125,3 +2125,17 @@ Limites mantidos:
 - Os commits posteriores (remoção do cérebro autônomo, limpeza do upload e sombra de contato) permanecem gravados na branch, mas não foram publicados neste deployment.
 - Uma nova publicação manual foi bloqueada pelo limite diário gratuito da API do Vercel (código api-deployments-free-per-day; retry em 24 horas). Não repetir tentativas nem alterar plano/faturamento.
 - A URL de preview pronta representa o commit dbac8ce, não os commits posteriores. A branch GitHub contém as correções mais recentes.
+
+
+============================================================
+65. REVISÃO DE PET, ESTATÍSTICAS E IDENTIDADE VISUAL (05/12/2026)
+============================================================
+
+- Removido o cooldown de carinho: tocar no pet pode ser repetido sem bloqueio; cada toque continua registrando carinho, XP, afeto e progresso normalmente.
+- As ações de carinho do palco e do botão agora não exibem temporizador.
+- A reprodução de clips do GLB força loop=false para que uma reação não fique repetindo continuamente.
+- Indicadores de Fome, Sede, Banho, Energia e Diversão foram redesenhados como pequenas bolhas com ícones, números e contorno verde.
+- A identidade global foi revisada para tons confortáveis de linho, oliva, areia e madeira clara; login recebeu cartão claro e acolhedor, preservando o fluxo de PIN e as fotos reais.
+- Cenários de sala, cozinha, banheiro e quarto estão em produção visual; a geração Picsart foi recusada por saldo de API insuficiente. Não foi criada nem publicada imagem de fundo a partir desse pedido ainda.
+- Física real de colisão/gravidade ainda não foi implementada nesta alteração; não declarar concluída.
+- Branch de trabalho: redesign/nosso-mundo-evolucao. Nenhuma alteração em produção.
