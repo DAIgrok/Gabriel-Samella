@@ -99,7 +99,7 @@ export const LoveTreeView: React.FC = () => {
   const [harvestedFruits, setHarvestedFruits] = useState<number[]>([]);
   const [isAddingRibbon, setIsAddingRibbon] = useState(false);
   const [newRibbonText, setNewRibbonText] = useState('');
-  const [treeViewMode] = useState<'3d'>('3d');
+  const [treeViewMode] = useState<'design' | '3d' | '2d'>('3d');
   const [isTreeGlbFullscreen, setIsTreeGlbFullscreen] = useState(true);
   const [, setTick] = useState(0);
 
