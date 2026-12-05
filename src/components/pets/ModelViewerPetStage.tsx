@@ -287,6 +287,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
   const internalCamRef = useRef<THREE.Camera | null>(null);
   const origMaterialFactorsRef = useRef<[number, number, number, number][]>([]);
   const pointerDownPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const modelYawRef = useRef(0);
 
   const [resolvedSrc, setResolvedSrc] = useState<string>('');
   const [hasError, setHasError] = useState(false);
@@ -594,11 +595,11 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
         }
       }
 
-      const autonomousPool = ['Idle', 'Walk', 'Walk_2', 'Stand', 'Dig'];
+      const autonomousPool = ['Idle', 'Stand', 'Sit', 'SitIdle'];
       const availableAutonomous = autonomousPool
         .map((c) => findBestAnimationClip(avail, [c]))
         .filter((v): v is string => Boolean(v));
-      const pool = availableAutonomous.length > 0 ? availableAutonomous : avail;
+      const pool = availableAutonomous.length > 0 ? availableAutonomous : avail.filter((name) => /idle|stand|sit/i.test(name));
       const pick = pool[Math.floor(Math.random() * pool.length)];
       if (pick) playClipOnViewer([pick]);
     };
@@ -704,6 +705,17 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
 
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
+  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'touch' && !(e.buttons & 1)) return;
+    const deltaX = e.clientX - pointerDownPosRef.current.x;
+    if (Math.abs(deltaX) < 1) return;
+    modelYawRef.current = (modelYawRef.current + deltaX * 0.72) % 360;
+    pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
+    const viewer = mvRef.current as (ModelViewerElement & { orientation?: string }) | null;
+    if (viewer) viewer.orientation = `0deg ${modelYawRef.current}deg 0deg`;
   };
 
   const handleStagePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -747,8 +759,9 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
     <div className="w-full space-y-3 text-center">
       <div
         onPointerDown={handleStagePointerDown}
+        onPointerMove={handleStagePointerMove}
         onPointerUp={handleStagePointerUp}
-        className={`relative w-full rounded-[26px] overflow-hidden select-none ${
+        className={`relative w-full h-full min-h-[100svh] rounded-none overflow-hidden select-none ${
           embedded
             ? 'bg-transparent'
             : 'border border-sky-300/30 shadow-[0_14px_38px_rgba(96,165,250,0.22)]'
@@ -771,12 +784,6 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
           />
         )}
 
-        {!hasError && isLoaded && !isDead && (
-          <div className="pointer-events-none absolute top-2 left-2 z-20 px-2.5 py-1 rounded-full bg-black/55 border border-amber-200/30 text-[10px] font-bold text-sky-100 flex items-center gap-1.5 backdrop-blur-sm">
-            <Sparkles className="w-3 h-3 text-amber-200" />
-            <span>{isSleeping ? 'Dormindo' : statusText}</span>
-          </div>
-        )}
 
         {/* Soap foam / Shower overlay for Bath room parity */}
         {(hasSoapFoam || isShowering) && !hasError && (
@@ -808,29 +815,24 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
         </AnimatePresence>
 
         {/* Joyful Jump Wrapper */}
-        <motion.div
-          animate={
-            isJumping && !prefersReducedMotion
-              ? { y: [0, -24, 0, -10, 0], scale: [1, 1.05, 0.97, 1.02, 1] }
-              : { y: 0, scale: 1 }
-          }
-          transition={{ duration: 0.58, ease: 'easeOut' }}
-          className="relative z-10 w-full"
-        >
+        <div className="relative z-10 h-full min-h-[100svh] w-full">
           {!hasError && resolvedSrc ? (
             <model-viewer
               id="gatinhoPet"
               ref={mvRef}
               src={resolvedSrc}
               alt={alt}
-              camera-controls
-              shadow-intensity="1.2"
-              exposure="1.05"
-              interaction-prompt="auto"
+              shadow-intensity="1.8"
+              shadow-softness="0.9"
+              exposure="1.0"
+              camera-orbit="0deg 75deg auto"
+              camera-target="auto auto auto"
+              interaction-prompt="none"
               touch-action="pan-y"
               style={{
                 width: '100%',
-                height: embedded ? '270px' : '320px',
+                height: embedded ? '100%' : '320px',
+                minHeight: embedded ? '100svh' : undefined,
                 background: 'transparent',
                 display: 'block',
               }}
@@ -840,7 +842,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
               {fallback}
             </div>
           )}
-        </motion.div>
+        </div>
       </div>
 
       {/* Standalone controls only shown when NOT embedded inside KittenView */}
