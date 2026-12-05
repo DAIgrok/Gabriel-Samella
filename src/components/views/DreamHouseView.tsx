@@ -171,7 +171,7 @@ export const DreamHouseView: React.FC = () => {
         exit={{ opacity: 0 }}
         className="w-full pb-24"
       >
-        <div className="relative overflow-hidden rounded-3xl border border-violet-300/20 bg-[#100923] shadow-2xl">
+        <div ref={stageRef} className="relative overflow-hidden rounded-3xl border border-violet-300/20 bg-[#100923] shadow-2xl">
           <GlbModelStage
             src={config.customGlbModels.house.trim()}
             label="Casa"
