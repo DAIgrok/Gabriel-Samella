@@ -127,12 +127,6 @@ export const KittenView: React.FC = () => {
     return () => clearInterval(id);
   }, []);
 
-  const cdFeed = getCooldownRemaining(kitten.cooldowns, 'pet_feed');
-  const cdWater = getCooldownRemaining(kitten.cooldowns, 'pet_water');
-  const cdBath = getCooldownRemaining(kitten.cooldowns, 'pet_bath');
-  const cdSleep = getCooldownRemaining(kitten.cooldowns, 'pet_sleep');
-  const cdPlay = getCooldownRemaining(kitten.cooldowns, 'pet_play');
-  const cdDance = getCooldownRemaining(kitten.cooldowns, 'pet_dance');
 
   const currentPetType: PetType = (kitten.petType as PetType) || 'cat';
   const currentSpecies =
@@ -1279,7 +1273,7 @@ export const KittenView: React.FC = () => {
                     >
                       <span className="text-xl leading-none">{action.emoji}</span>
                       <span className="text-[9px] font-bold leading-tight">{action.label}</span>
-                      {cdDance > 0 && <span className="text-[8px] text-amber-200">{formatCooldownMs(cdDance)}</span>}
+                      
                     </motion.button>
                   ))}
                 </>
@@ -1320,7 +1314,7 @@ export const KittenView: React.FC = () => {
                 <button
                   key={toy.name}
                   onClick={() => handlePlayToy(toy.name, toy.iconKey)}
-                  disabled={isSpectator || cdPlay > 0}
+                  disabled={isSpectator}
                   className="min-h-[58px] p-2 rounded-2xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/30 flex flex-col items-center justify-center gap-1 cursor-pointer active:scale-95 transition disabled:opacity-50"
                 >
                   <VectorGlyphIcon name={toy.iconKey} className="w-5 h-5 text-purple-200" />
@@ -1377,12 +1371,12 @@ export const KittenView: React.FC = () => {
 
                 <button
                   onClick={handleShower}
-                  disabled={isSpectator || cdBath > 0}
+                  disabled={isSpectator}
                   className="min-h-[56px] px-3 py-2 rounded-2xl bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/40 text-white flex items-center justify-center gap-2 cursor-pointer transition active:scale-95 disabled:opacity-50"
                 >
                   <ShowerHead className="w-5 h-5 text-sky-300" />
                   <span className="text-xs font-bold">
-                    {cdBath > 0 ? formatCooldownMs(cdBath) : 'Chuveiro'}
+                    Chuveiro
                   </span>
                 </button>
               </div>
@@ -1405,7 +1399,7 @@ export const KittenView: React.FC = () => {
                   toggleSleepKitten();
                   triggerCue(kitten.isSleeping ? 'idle' : 'sleep');
                 }}
-                disabled={isSpectator || (!kitten.isSleeping && cdSleep > 0)}
+                disabled={isSpectator}
                 className={`min-h-[42px] px-4 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50 ${
                   kitten.isSleeping
                     ? 'bg-amber-500 text-purple-950 hover:bg-amber-400'
@@ -1442,8 +1436,8 @@ export const KittenView: React.FC = () => {
               </div>
               {!hasKitchenAndBowl && !isSpectator && <button type="button" onClick={() => { setIsFoodMenuOpen(false); setExtendedView('casa'); }} className="mb-2 w-full rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-left text-[10px] text-amber-100">A cozinha e o pote da Casa liberam a alimentação completa. Abrir a Casa.</button>}
               <div className="grid grid-cols-2 gap-2">
-                {getFoodMenu().map((food) => <button key={food.name} type="button" onClick={() => handleFeed(food.name, food.iconKey, food.hunger, food.happy)} disabled={isSpectator || cdFeed > 0} className="flex min-h-[56px] items-center gap-2 rounded-2xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-left transition active:scale-95 disabled:opacity-45"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-300/15 text-amber-200"><VectorGlyphIcon name={food.iconKey} className="h-5 w-5" /></span><span className="min-w-0"><span className="block truncate text-xs font-bold text-white">{food.name}</span><span className="text-[9px] text-amber-100/65">{cdFeed > 0 ? formatCooldownMs(cdFeed) : `+ ${food.hunger} fome`}</span></span></button>)}
-                <button type="button" onClick={handleDrinkWater} disabled={isSpectator || cdWater > 0} className="flex min-h-[56px] items-center gap-2 rounded-2xl border border-cyan-300/25 bg-cyan-400/10 px-3 py-2 text-left transition active:scale-95 disabled:opacity-45"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-300/15 text-cyan-200"><Droplets className="h-5 w-5" /></span><span><span className="block text-xs font-bold text-white">Água fresca</span><span className="text-[9px] text-cyan-100/65">{cdWater > 0 ? formatCooldownMs(cdWater) : 'Matar a sede'}</span></span></button>
+                {getFoodMenu().map((food) => <button key={food.name} type="button" onClick={() => handleFeed(food.name, food.iconKey, food.hunger, food.happy)} disabled={isSpectator} className="flex min-h-[56px] items-center gap-2 rounded-2xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-left transition active:scale-95 disabled:opacity-45"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-300/15 text-amber-200"><VectorGlyphIcon name={food.iconKey} className="h-5 w-5" /></span><span className="min-w-0"><span className="block truncate text-xs font-bold text-white">{food.name}</span><span className="text-[9px] text-amber-100/65">`+ ${food.hunger} fome`</span></span></button>)}
+                <button type="button" onClick={handleDrinkWater} disabled={isSpectator} className="flex min-h-[56px] items-center gap-2 rounded-2xl border border-cyan-300/25 bg-cyan-400/10 px-3 py-2 text-left transition active:scale-95 disabled:opacity-45"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-300/15 text-cyan-200"><Droplets className="h-5 w-5" /></span><span><span className="block text-xs font-bold text-white">Água fresca</span><span className="text-[9px] text-cyan-100/65">Matar a sede</span></span></button>
               </div>
             </motion.div>
           )}
