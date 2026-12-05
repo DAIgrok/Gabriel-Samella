@@ -43,7 +43,6 @@ import { PetCanvas3D, PetDanceMove } from '../3d/PetCanvas3D';
 import { PET_SPECIES_CATALOG, resolvePetGlbUrl } from '../../data/initialData';
 import { getPetDialogue } from '../../data/petPersonalities';
 import { PetType } from '../../types';
-import { uploadPetModel } from '../../services/supabaseSync';
 import { DiamondGemIcon, VectorGlyphIcon } from '../icons/CustomIcons';
 import {
   formatPaintPartLabel,
@@ -86,14 +85,9 @@ export const KittenView: React.FC = () => {
     setActiveTab: setNavTab,
     setExtendedView,
     captureVirtualPhoto,
-    updateConfig,
-    showToast,
   } = useApp();
 
   const prefersReducedMotion = useReducedMotion();
-  const petGlbInputRef = useRef<HTMLInputElement | null>(null);
-  const [isUploadingPetGlb, setIsUploadingPetGlb] = useState(false);
-
   const [currentRoom, setCurrentRoom] = useState<PetRoom>('sala');
   const [drawerModal, setDrawerModal] = useState<'none' | 'armario' | 'mascotes' | 'status'>('none');
   const [petViewMode] = useState<'design' | '3d' | '2d'>('design');
@@ -476,26 +470,6 @@ export const KittenView: React.FC = () => {
   const hygieneVal = kitten.hygiene ?? 80;
   const energyVal = kitten.energy ?? 80;
   const funVal = kitten.fun ?? 80;
-  const handlePetGlbUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file || isSpectator || currentPetType !== 'cat') return;
-    setIsUploadingPetGlb(true);
-    try {
-      const publicUrl = await uploadPetModel(file);
-      updateConfig({
-        customGlbModels: {
-          pets: { ...(config.customGlbModels?.pets || {}), cat: publicUrl },
-          furniture: { ...(config.customGlbModels?.furniture || {}) },
-        },
-      });
-      showToast('Novo gatinho 3D carregado com sucesso!', 'sparkles');
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Não foi possível carregar o GLB.', 'chat');
-    } finally {
-      setIsUploadingPetGlb(false);
-    }
-  };
   const resolvedGlbUrl = resolvePetGlbUrl(currentPetType, config);
   const currentWholeColor = kitten.petColors?.[currentPetType];
   const currentPartColors = kitten.petPartColors?.[currentPetType] || {};
