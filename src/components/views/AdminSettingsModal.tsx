@@ -385,7 +385,9 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
   const persistGlbDrafts = (
     nextPets: Partial<Record<PetType, string>>,
     nextFurniture: Record<string, string>,
-    toastText?: string
+    toastText?: string,
+    nextTree: string = config.customGlbModels?.tree || '',
+    nextHouse: string = config.customGlbModels?.house || ''
   ) => {
     const cleanedPets: Partial<Record<PetType, string>> = {};
     (Object.entries(nextPets) as [PetType, string | undefined][]).forEach(([k, v]) => {
@@ -405,10 +407,14 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
       customGlbModels: {
         pets: cleanedPets,
         furniture: cleanedFurniture,
+        tree: nextTree.trim(),
+        house: nextHouse.trim(),
       },
     });
     setGlbPetsDraft(cleanedPets);
     setGlbFurnitureDraft(cleanedFurniture);
+    setTreeGlbDraft(nextTree.trim());
+    setHouseGlbDraft(nextHouse.trim());
     setIsGlbSaved(true);
     if (toastText) showToast(toastText);
     setTimeout(() => setIsGlbSaved(false), 1200);
@@ -416,8 +422,7 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
 
   const handleSaveGlbModels = (e: React.FormEvent) => {
     e.preventDefault();
-    persistGlbDrafts(glbPetsDraft, glbFurnitureDraft, 'Modelos 3D (.glb) salvos!');
-    updateConfig({ customGlbModels: { ...config.customGlbModels, pets: glbPetsDraft, furniture: glbFurnitureDraft, tree: treeGlbDraft.trim(), house: houseGlbDraft.trim() } });
+    persistGlbDrafts(glbPetsDraft, glbFurnitureDraft, 'Modelos 3D (.glb) salvos!', treeGlbDraft, houseGlbDraft);
   };
 
   const handlePreLaunchReset = async () => {
