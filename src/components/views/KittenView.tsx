@@ -99,6 +99,7 @@ export const KittenView: React.FC = () => {
   const [petViewMode] = useState<'design' | '3d' | '2d'>('design');
   const [danceMove, setDanceMove] = useState<PetDanceMove>('idle');
   const [isActionWheelOpen, setIsActionWheelOpen] = useState(false);
+  const [isFoodMenuOpen, setIsFoodMenuOpen] = useState(false);
   const [actionCue, setActionCue] = useState<PetAnimationCue>({ type: 'idle', tick: 0 });
   const danceTimerRef = useRef<number | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -280,6 +281,7 @@ export const KittenView: React.FC = () => {
       return;
     }
     if (feedKitten(foodName, hungerBoost, happyBoost)) {
+      setIsFoodMenuOpen(false);
       triggerCue('feed');
       setFlyingFood({ iconKey, key: Date.now() });
       setPetReaction(getPetDialogue(currentPetType, displayName, 'feed', petDialogueStats));
@@ -294,6 +296,7 @@ export const KittenView: React.FC = () => {
       return;
     }
     if (giveWaterKitten()) {
+      setIsFoodMenuOpen(false);
       triggerCue('water');
       setFlyingFood({ iconKey: 'fish', key: Date.now() });
       setPetReaction(getPetDialogue(currentPetType, displayName, 'water', petDialogueStats));
@@ -1322,45 +1325,8 @@ export const KittenView: React.FC = () => {
           )}
 
           {currentRoom === 'cozinha' && (
-            <div className="space-y-2">
-              {!hasKitchenAndBowl && !isSpectator && (
-                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-amber-500/15 border border-amber-400/35 text-[11px] text-amber-100">
-                  <span>Compre a Cozinha e coloque o Pote de Ração na Casa dos Sonhos para alimentar!</span>
-                  <button
-                    type="button"
-                    onClick={() => setExtendedView('casa')}
-                    className="px-2.5 py-1 rounded-xl bg-amber-500/30 hover:bg-amber-500/45 text-white font-bold flex items-center gap-1 shrink-0 cursor-pointer"
-                  >
-                    <Home className="w-3 h-3" />
-                    <span>Casa</span>
-                  </button>
-                </div>
-              )}
-              <div className="grid grid-cols-4 gap-2">
-                {getFoodMenu().map((food) => (
-                  <button
-                    key={food.name}
-                    onClick={() => handleFeed(food.name, food.iconKey, food.hunger, food.happy)}
-                    disabled={isSpectator || cdFeed > 0}
-                    className="min-h-[60px] p-2 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 flex flex-col items-center justify-center gap-1 cursor-pointer active:scale-95 transition disabled:opacity-50"
-                  >
-                    <VectorGlyphIcon name={food.iconKey} className="w-5 h-5 text-amber-300" />
-                    <span className="text-[10px] font-bold text-white leading-tight line-clamp-1">
-                      {cdFeed > 0 ? formatCooldownMs(cdFeed) : food.name}
-                    </span>
-                  </button>
-                ))}
-                <button
-                  onClick={handleDrinkWater}
-                  disabled={isSpectator || cdWater > 0}
-                  className="min-h-[60px] p-2 rounded-2xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/35 flex flex-col items-center justify-center gap-1 cursor-pointer active:scale-95 transition disabled:opacity-50"
-                >
-                  <Droplets className="w-5 h-5 text-cyan-300" />
-                  <span className="text-[10px] font-bold text-white leading-tight">
-                    {cdWater > 0 ? formatCooldownMs(cdWater) : 'Água'}
-                  </span>
-                </button>
-              </div>
+            <div className="rounded-2xl border border-amber-300/20 bg-amber-950/15 px-3 py-2 text-center text-[11px] text-amber-100/80">
+              A cozinha está pronta. Use o botão flutuante de comida para escolher um alimento.
             </div>
           )}
 
@@ -1450,6 +1416,49 @@ export const KittenView: React.FC = () => {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Floating food action — stays reachable above the room dock */}
+      <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] right-4 z-[70]">
+        <AnimatePresence>
+          {isFoodMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.94 }}
+              className="mb-3 w-[min(300px,calc(100vw-2rem))] rounded-3xl border border-amber-200/25 bg-[#170d29]/95 p-3 shadow-[0_18px_55px_rgba(0,0,0,.5)] backdrop-blur-2xl"
+            >
+              <div className="mb-2 flex items-center justify-between px-1">
+                <div>
+                  <p className="text-sm font-extrabold text-white">Comidinhas de {displayName}</p>
+                  <p className="text-[10px] text-amber-100/65">Escolha um petisco para alimentar</p>
+                </div>
+                <button type="button" onClick={() => setIsFoodMenuOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white" aria-label="Fechar comidas"><X className="h-4 w-4" /></button>
+              </div>
+              {!hasKitchenAndBowl && !isSpectator && (
+                <button type="button" onClick={() => { setIsFoodMenuOpen(false); setExtendedView('casa'); }} className="mb-2 w-full rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-left text-[10px] text-amber-100">
+                  A cozinha e o pote de ração da Casa liberam a alimentação completa. Toque para abrir a Casa.
+                </button>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                {getFoodMenu().map((food) => (
+                  <button key={food.name} type="button" onClick={() => handleFeed(food.name, food.iconKey, food.hunger, food.happy)} disabled={isSpectator || cdFeed > 0} className="flex min-h-[58px] items-center gap-2 rounded-2xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-left transition active:scale-95 disabled:opacity-45">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-300/15 text-amber-200"><VectorGlyphIcon name={food.iconKey} className="h-5 w-5" /></span>
+                    <span className="min-w-0"><span className="block truncate text-xs font-bold text-white">{food.name}</span><span className="text-[9px] text-amber-100/65">{cdFeed > 0 ? formatCooldownMs(cdFeed) : `+ ${food.hunger} fome`}</span></span>
+                  </button>
+                ))}
+                <button type="button" onClick={handleDrinkWater} disabled={isSpectator || cdWater > 0} className="flex min-h-[58px] items-center gap-2 rounded-2xl border border-cyan-300/25 bg-cyan-400/10 px-3 py-2 text-left transition active:scale-95 disabled:opacity-45">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-300/15 text-cyan-200"><Droplets className="h-5 w-5" /></span>
+                  <span><span className="block text-xs font-bold text-white">Água fresca</span><span className="text-[9px] text-cyan-100/65">{cdWater > 0 ? formatCooldownMs(cdWater) : 'Matar a sede'}</span></span>
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <motion.button type="button" whileTap={{ scale: 0.92 }} onClick={() => { setCurrentRoom('cozinha'); setIsFoodMenuOpen((open) => !open); setSpongeMode(false); }} aria-expanded={isFoodMenuOpen} className="ml-auto flex h-14 min-w-14 items-center justify-center gap-2 rounded-full border border-amber-100/45 bg-gradient-to-br from-amber-300 via-orange-400 to-amber-600 px-4 text-[#24132b] shadow-[0_8px_28px_rgba(245,158,11,.38)]">
+          <Utensils className="h-5 w-5" /><span className="text-xs font-black">Comida</span>
+          {cdFeed > 0 && <span className="absolute -right-1 -top-1 rounded-full border border-[#170d29] bg-white px-1.5 py-0.5 text-[9px] font-black text-[#24132b]">{formatCooldownMs(cdFeed)}</span>}
+        </motion.button>
       </div>
 
       {/* Bottom 4-Room Dock */}
