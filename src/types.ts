@@ -3,6 +3,8 @@ export type ViewerRole = 'samella' | 'gabriel_spectator';
 export interface CustomGlbModelsConfig {
   pets?: Partial<Record<PetType, string>>;
   furniture?: Record<string, string>;
+  tree?: string;
+  house?: string;
 }
 
 export interface CoupleConfig {
