@@ -30,8 +30,6 @@ import {
 } from 'lucide-react';
 import {
   useApp,
-  getCooldownRemaining,
-  formatCooldownMs,
 } from '../../context/AppContext';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { soundEngine } from '../../utils/audioSynth';
@@ -1135,11 +1133,7 @@ export const KittenView: React.FC = () => {
             >
               <Lamp className="w-5 h-5" />
               <span className="text-[10px] font-bold">
-                {kitten.isSleeping
-                  ? 'Acordar'
-                  : cdSleep > 0
-                  ? formatCooldownMs(cdSleep)
-                  : 'Dormir'}
+{kitten.isSleeping ? 'Acordar' : 'Dormir'}
               </span>
             </button>
           )}
@@ -1319,7 +1313,7 @@ export const KittenView: React.FC = () => {
                 >
                   <VectorGlyphIcon name={toy.iconKey} className="w-5 h-5 text-purple-200" />
                   <span className="text-[10px] font-bold text-white">
-                    {cdPlay > 0 ? formatCooldownMs(cdPlay) : toy.label}
+                    {toy.label}
                   </span>
                 </button>
               ))}
