@@ -99,7 +99,7 @@ export const LoveTreeView: React.FC = () => {
   const [harvestedFruits, setHarvestedFruits] = useState<number[]>([]);
   const [isAddingRibbon, setIsAddingRibbon] = useState(false);
   const [newRibbonText, setNewRibbonText] = useState('');
-  const [treeViewMode, setTreeViewMode] = useState<'design' | '3d' | '2d'>('3d');
+  const [treeViewMode] = useState<'3d'>('3d');
   const [isTreeGlbFullscreen, setIsTreeGlbFullscreen] = useState(true);
   const [, setTick] = useState(0);
 
@@ -326,32 +326,7 @@ export const LoveTreeView: React.FC = () => {
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         className="space-y-3 pb-32 sm:pb-24 max-w-xl mx-auto"
       >
-        <div className="flex justify-end">
-          <div className="flex items-center bg-black/50 border border-teal-400/30 rounded-full p-0.5 text-[10px] font-bold">
-            <button
-              type="button"
-              onClick={() => setTreeViewMode('design')}
-              className="px-2.5 py-1 rounded-full bg-gradient-to-r from-teal-500 to-sky-500 text-white shadow cursor-pointer"
-            >
-              Novo ♡
-            </button>
-            <button
-              type="button"
-              onClick={() => setTreeViewMode('3d')}
-              className="px-2.5 py-1 rounded-full flex items-center gap-1 text-purple-200/75 hover:text-white transition cursor-pointer"
-            >
-              <Orbit className="w-3 h-3" />
-              <span>3D</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTreeViewMode('2d')}
-              className="px-2.5 py-1 rounded-full text-purple-200/75 hover:text-white transition cursor-pointer"
-            >
-              2D
-            </button>
-          </div>
-        </div>
+        <div className="flex justify-end"><p className="text-[10px] text-teal-100/70">Árvore do Amor · modo 3D</p></div>
 
         <LoveTreeDesign
           coins={coins}
