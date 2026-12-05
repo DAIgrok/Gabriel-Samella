@@ -59,8 +59,12 @@ function isDirectPetGlbSource(value?: string): boolean {
   return isHttp && hasGlbExtension;
 }
 
+const LEGACY_CAT_GLB_URL = 'https://nigimqjplcczxcbygjba.supabase.co/storage/v1/object/public/Cat/cat__toon_animated.glb';
+
 export function resolvePetGlbUrl(petType: PetType, config?: CoupleConfig): string | undefined {
   const custom = config?.customGlbModels?.pets?.[petType]?.trim();
+  // Migrate existing saved configurations away from the legacy required Specular/Glossiness extension.
+  if (petType === 'cat' && custom === LEGACY_CAT_GLB_URL) return DEFAULT_PET_GLB_URLS.cat;
   if (isDirectPetGlbSource(custom)) return custom;
   const fallback = DEFAULT_PET_GLB_URLS[petType]?.trim();
   return isDirectPetGlbSource(fallback) ? fallback : undefined;
