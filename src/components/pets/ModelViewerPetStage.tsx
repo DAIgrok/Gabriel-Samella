@@ -13,7 +13,7 @@ import {
   type PetAnimationCue,
 } from '../../utils/petGlbAnimations';
 
-export const DEFAULT_SKETCHFAB_CAT_URL = 'https://skfb.ly/pQwNL';
+export const DEFAULT_CAT_GLB_URL = 'https://nigimqjplcczxcbygjba.supabase.co/storage/v1/object/public/Cat/cat__toon_animated.glb';
 
 export const CAT_GLB_ANIMATIONS = [
   'Idle',
@@ -251,7 +251,7 @@ function setSingleMaterialColor(material: ModelViewerMaterial, hex: string) {
 }
 
 export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
-  src = DEFAULT_SKETCHFAB_CAT_URL,
+  src = DEFAULT_CAT_GLB_URL,
   alt,
   colorHex,
   hasWholeColor = false,
