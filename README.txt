@@ -2084,3 +2084,19 @@ Próxima verificação automática:
 Limites mantidos:
 - Nenhuma alteração em produção, autenticação, banco, RLS, moedas, inventário ou progresso.
 - A correção está restrita à branch redesign/nosso-mundo-evolucao.
+
+
+============================================================
+62. REFINO DA INTERAÇÃO 360°, STATUS E NAVEGAÇÃO (05/12/2026)
+============================================================
+
+- Correção adicional do gesto 360°: o componente diferencia arraste de toque simples; arrastar para girar não dispara carinho/pulo acidentalmente.
+- O modelo gira pelo eixo vertical através da orientação do próprio GLB. Os controles de órbita da câmera permanecem desativados.
+- O painel de status agora é aberto pelo botão de atividade no cabeçalho; reúne Fome, Sede, Higiene, Energia, Diversão e XP. Os indicadores deixaram de ocupar a tela do palco.
+- O menu lateral foi agrupado em Nossa História, Nosso Lar, Nossas Conquistas e Conta e Loja.
+- O botão de atualizar/substituir GLB foi removido da interface normal do Pet.
+- A tela Pet usa viewport fixa de 100svh e esconde a navegação global, sidebar e chat flutuante enquanto ativa, para não duplicar a barra inferior.
+- A identidade visual foi revisada para ameixa noturna, lavanda e champanhe, inclusive no login. A foto real do casal e o fluxo de PIN foram mantidos.
+- Build Vercel desta sequência ainda pendente de conclusão.
+- A posição física real das patas no chão ainda exige inspeção visual em Android. A sombra reforçada é visual; não representa um motor de física com gravidade/colisão.
+- O GLB e as animações continuam intactos; não houve alteração de banco, RLS, autenticação, PIN, compras, moedas ou progresso.
