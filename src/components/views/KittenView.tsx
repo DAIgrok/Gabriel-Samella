@@ -26,6 +26,7 @@ import {
   Gamepad2,
   Lock,
   Home,
+  Activity,
 } from 'lucide-react';
 import {
   useApp,
@@ -94,7 +95,7 @@ export const KittenView: React.FC = () => {
   const [isUploadingPetGlb, setIsUploadingPetGlb] = useState(false);
 
   const [currentRoom, setCurrentRoom] = useState<PetRoom>('sala');
-  const [drawerModal, setDrawerModal] = useState<'none' | 'armario' | 'mascotes'>('none');
+  const [drawerModal, setDrawerModal] = useState<'none' | 'armario' | 'mascotes' | 'status'>('none');
   const [petViewMode] = useState<'design' | '3d' | '2d'>('design');
   const [danceMove, setDanceMove] = useState<PetDanceMove>('idle');
   const [isActionWheelOpen, setIsActionWheelOpen] = useState(false);
@@ -504,6 +505,17 @@ export const KittenView: React.FC = () => {
 
   const drawersPortal = (
     <AnimatePresence>
+      {drawerModal === 'status' && (
+        <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/75 p-3 backdrop-blur-md" onClick={() => setDrawerModal('none')}>
+          <motion.section initial={{y:28,opacity:0}} animate={{y:0,opacity:1}} exit={{y:24,opacity:0}} onClick={(e)=>e.stopPropagation()} className="w-full max-w-md rounded-[28px] border border-[#d8bd88]/20 bg-gradient-to-b from-[#30233a] to-[#17111f] p-5 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between"><div><p className="text-[10px] font-bold tracking-[.2em] text-[#d8bd88]">PAINEL DE CUIDADOS</p><h3 className="text-lg font-bold text-white">Status de {displayName}</h3></div><button type="button" onClick={()=>setDrawerModal('none')} className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white"><X className="h-5 w-5"/></button></div>
+            <div className="space-y-3">
+              {[{label:'Fome',value:hungerVal,icon:Utensils},{label:'Sede',value:thirstVal,icon:Droplets},{label:'Higiene',value:hygieneVal,icon:Bath},{label:'Energia',value:energyVal,icon:Moon},{label:'Diversão',value:funVal,icon:Heart}].map((item)=>{const Icon=item.icon;return <div key={item.label} className="rounded-2xl border border-white/10 bg-white/[.045] p-3"><div className="mb-2 flex items-center justify-between"><span className="flex items-center gap-2 text-xs font-semibold text-white/85"><Icon className="h-4 w-4 text-[#d8bd88]"/>{item.label}</span><span className="text-xs font-bold tabular-nums text-[#f0dfbb]">{item.value}%</span></div><div className="h-2 overflow-hidden rounded-full bg-black/40"><div className="h-full rounded-full bg-gradient-to-r from-[#76578f] via-[#b79ad8] to-[#d8bd88]" style={{width:`${item.value}%`}}/></div></div>})}
+            </div>
+            <p className="mt-4 text-center text-[10px] text-white/45">Nível {kitten.level || 1} · {kitten.xp || 0}/{kitten.maxXp || 100} XP</p>
+          </motion.section>
+        </div>
+      )}
       {drawerModal === 'armario' && (
         <div
           className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md"
@@ -869,6 +881,15 @@ export const KittenView: React.FC = () => {
             <DiamondGemIcon className="w-3.5 h-3.5" />
             <span>{coins}</span>
           </div>
+          <button
+            type="button"
+            onClick={() => setDrawerModal('status')}
+            className="min-w-[40px] min-h-[40px] rounded-xl glass-panel border border-[#d8bd88]/25 text-[#f0dfbb] flex items-center justify-center cursor-pointer"
+            title="Status do pet"
+            aria-label="Abrir status do pet"
+          >
+            <Activity className="w-4 h-4" />
+          </button>
           <button
             onClick={() => setDrawerModal('armario')}
             className="min-w-[40px] min-h-[40px] px-2.5 rounded-xl glass-panel border border-sky-500/25 text-sky-200 hover:text-white flex items-center justify-center gap-1 text-xs font-bold cursor-pointer"
