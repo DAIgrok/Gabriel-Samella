@@ -136,12 +136,12 @@ const MainAppContent: React.FC = () => {
       <BackgroundSlideshow />
 
       {/* Persistent Left Sidebar on Desktop matching reference screenshot */}
-      <Sidebar />
+      {extendedView !== 'gatinho' && <Sidebar />}
 
       {/* Main Content Area */}
-      <div className="relative z-10 flex-1 min-w-0 min-h-[100svh] w-full max-w-[1840px] mx-auto px-3 sm:px-6 lg:px-10 2xl:px-14 pt-3 md:pt-5">
+      <div className={`relative z-10 flex-1 min-w-0 min-h-[100svh] w-full max-w-[1840px] mx-auto ${extendedView === 'gatinho' ? 'p-0 m-0' : 'px-3 sm:px-6 lg:px-10 2xl:px-14 pt-3 md:pt-5'}`}>
         {/* If inside a sub-module, render top back button bar */}
-        {extendedView !== 'inicio' && (
+        {extendedView !== 'inicio' && extendedView !== 'gatinho' && (
           <div className="flex items-center justify-between py-2 mb-2">
             <button
               onClick={handleBackNavigation}
@@ -189,10 +189,10 @@ const MainAppContent: React.FC = () => {
       </div>
 
       {/* Persistent Bottom Floating Navigation & Side Drawer */}
-      <Navigation />
+      {extendedView !== 'gatinho' && <Navigation />}
 
       {/* Floating Couple Chat (hidden when already in full ChatView) */}
-      {extendedView !== 'conversas' && <FloatingCoupleChat />}
+      {extendedView !== 'conversas' && extendedView !== 'gatinho' && <FloatingCoupleChat />}
 
       {/* Global Easter Egg Modal */}
       <EasterEggModal />
