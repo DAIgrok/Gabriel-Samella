@@ -2100,3 +2100,14 @@ Limites mantidos:
 - Build Vercel desta sequência ainda pendente de conclusão.
 - A posição física real das patas no chão ainda exige inspeção visual em Android. A sombra reforçada é visual; não representa um motor de física com gravidade/colisão.
 - O GLB e as animações continuam intactos; não houve alteração de banco, RLS, autenticação, PIN, compras, moedas ou progresso.
+
+
+============================================================
+63. DESATIVAÇÃO DO MOVIMENTO AUTÔNOMO ALEATÓRIO (05/12/2026)
+============================================================
+
+- Removido o temporizador/cérebro autônomo que trocava aleatoriamente entre clips do gato.
+- O GLB não inicia mais caminhadas, corridas, escavações ou poses aleatórias por conta própria. As animações são acionadas por ações explícitas de cuidado/brincadeira; o estado neutro permanece no clip Idle.
+- A rotação 360° continua sendo aplicada ao próprio modelo pelo gesto horizontal; a câmera não recebe controles de órbita.
+- Commit: a0d4c564fd3aad82ce3ce1a22b1a3b84e4597c21.
+- Esta alteração evita movimento aleatório do modelo, mas não substitui medição de bounding box/ajuste de origem do GLB para confirmar contato real das patas com o piso. Essa validação permanece pendente de inspeção visual do preview.
