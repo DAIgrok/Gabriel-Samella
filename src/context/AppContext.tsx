@@ -2515,10 +2515,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       isEating: true,
       lastFedTimestamp: Date.now(),
       lastFed: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      cooldowns: {
-        ...(prev.cooldowns || {}),
-        pet_feed: Date.now() + COOLDOWN_MS.pet_feed,
-      },
     }));
     gainKittenXp(12);
     addCoins(1, `${label} saboreou ${foodName}`);
@@ -2556,10 +2552,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       mood: 'feliz',
       isDrinking: true,
       lastFedTimestamp: Date.now(),
-      cooldowns: {
-        ...(prev.cooldowns || {}),
-        pet_water: Date.now() + COOLDOWN_MS.pet_water,
-      },
     }));
     gainKittenXp(8);
     addCoins(1, `${label} bebeu água fresquinha`);
@@ -2593,10 +2585,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       mood: 'feliz',
       isBathing: true,
       lastBathed: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      cooldowns: {
-        ...(prev.cooldowns || {}),
-        pet_bath: Date.now() + COOLDOWN_MS.pet_bath,
-      },
     }));
     gainKittenXp(14);
     addCoins(1, `${label} tomou um banho cheiroso`);
