@@ -1961,3 +1961,75 @@ Build:
 Estado de validação:
 - Deployment READY verificado.
 - A inspeção visual no navegador e os testes funcionais em Android continuam pendentes.
+
+
+============================================================
+59. CORREÇÃO DE FLUXO VISUAL DA ABA PET, CASA E ÁRVORE (05/12/2026)
+============================================================
+
+Solicitação retomada:
+- A aba Pet deve se aproximar do fluxo de jogo de My Talking Tom, sem copiar personagens, arte proprietária ou telas exatas.
+- O pet deve estar em ambientes visualmente distintos (Sala, Cozinha, Banheiro e Quarto).
+- A barra inferior deve ser um menu de ações de jogo, não apenas um seletor de cômodos.
+- O GLB do gato está aparecendo branco; o usuário exige cor real e personalização funcional.
+- A Casa e a Árvore não devem ser substituídas por cenários procedurais/2D enquanto os GLBs reais não estiverem integrados.
+
+REFERÊNCIA DE JOGABILIDADE CONSULTADA
+- A página oficial de suporte de My Talking Tom Friends explica a navegação entre áreas da casa, atribuição de atividades aos personagens e seleção de personagem pela área inferior da tela.
+- Referência: https://mytalkingtomfriends.com/support/
+- Pesquisa de interface de My Talking Tom identificou a barra inferior clássica com cinco funções: loja, diversão, alimentação, higiene e sono.
+- Referência acadêmica que descreve os cinco ícones inferiores: https://cgi.br/media/docs/publicacoes/2/tic_kids_online_2017_livro_eletronico.pdf (figura do aplicativo My Talking Tom).
+- A implementação usa esse padrão de interação em linguagem visual própria do Nosso Mundo.
+
+ALTERAÇÕES REALIZADAS
+1. src/components/views/KittenView.tsx
+- Adicionada barra inferior fixa com cinco ações: Loja, Brincar, Comida, Banho e Dormir/Acordar.
+- A ação Loja abre a loja existente.
+- Brincar abre a Sala e o menu radial de brincadeiras existente.
+- Comida abre a Cozinha e o painel de alimentos existente.
+- Banho abre o Banheiro e preserva esponja/chuveiro.
+- Dormir/Acordar abre o Quarto e usa a ação persistente existente de sono.
+- Painel de alimentação foi reposicionado acima da barra inferior, centralizado e dimensionado para telas pequenas.
+- Removido o antigo dock inferior de quatro cômodos, que foi substituído pelo dock de ações de jogo. A navegação entre cômodos permanece disponível pelos controles anterior/próximo no cabeçalho do palco e pelas ações de cuidado.
+- Adicionadas camadas decorativas diferentes para Sala, Cozinha, Banheiro e Quarto (janela/sofá/luminária; armários/geladeira/balcão; azulejos/banheira/chuveiro; janela noturna/cama/luminária). As decorações são apenas de fundo e não bloqueiam o toque no pet.
+- Mantidos indicadores de necessidades, cooldowns, alimentação, água, banho, sono, carinho, brincadeiras, cores, acessórios, fotos, permissões de espectador e estado persistente.
+- Commit inicial da barra inferior: f1720716386e3a6f5ffd6f4f01d643db1b50ef2b.
+- Commit das cenas dos quatro cômodos: d6c6a970567788ecdccc4c58786abeb2f6d0c14c.
+- Commit de limpeza do dock antigo: 3cbd0e0e7da25e892f0f6507d7edecf6cf1871f9.
+
+2. src/components/views/LoveTreeView.tsx
+- Removidos os seletores visíveis "Novo", "3D" e "2D" da experiência padrão.
+- A experiência padrão fica em modo 3D, sem alternância visual para o antigo desenho 2D.
+- Quando não existe URL de GLB configurada, o palco exibe um estado explícito de modelo pendente, em vez de apresentar uma árvore procedural como se fosse o arquivo GLB escolhido.
+- Mensagem informa que o GLB não está conectado e confirma visualmente o nível/XP mantidos.
+- Cuidados, XP, níveis, cooldowns, fitas e histórico permanecem no componente.
+- Commits: 637bf557d4595dfbc148a2590cdfaa929ebbfd0a; 8e61bca8c0cafef0aed62a59021acf7c65da4e9a; 3ce5d9dc8724c8809a63d15e4ceeb699d44e437e.
+
+3. src/components/views/DreamHouseView.tsx
+- Quando não existe URL de GLB da Casa, o componente deixa de apresentar a casa procedural como substituta do arquivo pedido.
+- Exibe estado visual premium e honesto de GLB pendente.
+- Mensagem informa que cômodos, móveis e progresso continuam preservados.
+- Quando uma URL válida for configurada, o ramo existente abre o visualizador GLB em tela cheia.
+- Commit: f9df628468279b7ec3266fd44485c907fdbd7c5d.
+
+DIAGNÓSTICO DO GATO GLB
+- A estrutura do arquivo cat__toon_animated.glb foi inspecionada anteriormente: possui 13 clips de animação e extensão KHR_materials_pbrSpecularGlossiness no material C_Cat_Mixed.
+- Tentativa de renderização de diagnóstico no visualizador de modelos Picsart foi recusada com a mensagem: "The model requires 'KHR_materials_pbrSpecularGlossiness', which a 3D scene does not draw."
+- A documentação atual do Three.js registra a remoção do suporte legado KHR_materials_pbrSpecularGlossiness do GLTFLoader e recomenda conversão lossless para metal/rough.
+- Referências:
+  - https://threejs.org/docs/pages/GLTFLoader.html
+  - https://github.com/mrdoob/three.js/wiki/Migration-Guide
+  - https://gltf-transform.dev/modules/functions/functions/metalRough
+- Isso identifica uma incompatibilidade concreta com ferramentas de preview modernas e um forte candidato para o problema de material branco; ainda não comprova sozinho a causa exata no navegador do Nosso Mundo.
+- A conversão do arquivo para metallic-roughness ainda NÃO foi feita. Não alterar o arquivo original nem remover sua textura.
+- Próximo caminho técnico a avaliar: conversão offline do GLB com glTF Transform metalRough, mantendo o original, verificando a textura e as 13 animações, e só então substituir a URL do gato após validação visual.
+
+VALIDAÇÃO E LIMITAÇÕES
+- Os commits foram gravados na branch redesign/nosso-mundo-evolucao.
+- Não foi realizado teste automatizado de build nesta sequência de commits.
+- Não foi realizado teste visual no navegador Android; a ferramenta Browser conectada não estava disponível nesta sessão porque faltava o contexto do navegador de origem.
+- O novo dock e as quatro cenas são alterações de código confirmadas, mas precisam de QA visual e de toque em Android.
+- A Casa e a Árvore GLB ainda não foram enviados ao Storage e, portanto, ainda não aparecem como modelos reais.
+- O gato continua sem aprovação visual até conversão/compatibilidade de material e inspeção no navegador.
+- Nenhuma alteração de produção, banco de dados, Storage, RLS, autenticação, moedas, inventário ou permissões foi realizada.
+- README atualizado sem apagar as seções anteriores.
