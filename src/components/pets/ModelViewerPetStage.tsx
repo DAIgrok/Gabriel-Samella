@@ -553,76 +553,8 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
     actionCue?.tick,
   ]);
 
-  // Autonomous Pet Brain (only when awake & idle, never interrupting Talking Tom actions)
-  useEffect(() => {
-    if (!isLoaded || hasError || isDead || isSleeping || prefersReducedMotion) return;
-    const avail = animationsRef.current;
-    if (!avail || avail.length === 0) return;
-
-    const tickBrain = () => {
-      if (Date.now() < pauseBrainUntilRef.current) return;
-      if (danceMove !== 'idle' || isEating || isDrinking || isBathing || isPlayMode) return;
-
-      const cur = activeAnimRef.current;
-      if (/^(happy|eat|feeding)$/i.test(cur)) {
-        playClipOnViewer(['Idle', 'Stand']);
-        return;
-      }
-
-      if (/^sitidle$/i.test(cur)) {
-        const standUp = findBestAnimationClip(avail, ['SitStandUp']);
-        if (standUp) {
-          playClipOnViewer([standUp]);
-          transitionTimerRef.current = window.setTimeout(() => {
-            if (Date.now() >= pauseBrainUntilRef.current) {
-              playClipOnViewer(['Stand', 'Idle']);
-            }
-          }, 1100);
-          return;
-        }
-      }
-
-      const roll = Math.random();
-      if (roll < 0.24) {
-        const sit = findBestAnimationClip(avail, ['Sit']);
-        if (sit) {
-          playClipOnViewer([sit]);
-          transitionTimerRef.current = window.setTimeout(() => {
-            if (Date.now() >= pauseBrainUntilRef.current) {
-              playClipOnViewer(['SitIdle', 'Sit']);
-            }
-          }, 1050);
-          return;
-        }
-      }
-
-      const autonomousPool = ['Idle', 'Stand', 'Sit', 'SitIdle'];
-      const availableAutonomous = autonomousPool
-        .map((c) => findBestAnimationClip(avail, [c]))
-        .filter((v): v is string => Boolean(v));
-      const pool = availableAutonomous.length > 0 ? availableAutonomous : avail.filter((name) => /idle|stand|sit/i.test(name));
-      const pick = pool[Math.floor(Math.random() * pool.length)];
-      if (pick) playClipOnViewer([pick]);
-    };
-
-    const interval = window.setInterval(tickBrain, 4500);
-    return () => {
-      window.clearInterval(interval);
-      if (transitionTimerRef.current) window.clearTimeout(transitionTimerRef.current);
-    };
-  }, [
-    isLoaded,
-    hasError,
-    isDead,
-    isSleeping,
-    isEating,
-    isDrinking,
-    isBathing,
-    isPlayMode,
-    danceMove,
-    prefersReducedMotion,
-    animations.length,
-  ]);
+  // The GLB stays on its idle pose until a player action requests a specific clip.
+  // No autonomous random walking, camera motion, or timer-driven movement.
 
   const spawnHeartsBurst = (count = 6) => {
     const batch: HeartParticle[] = Array.from({ length: count }, (_, idx) => ({
