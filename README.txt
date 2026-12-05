@@ -2,7 +2,7 @@ NOSSO MUNDO ♡ — CADERNO DE CONTINUIDADE DO PROJETO
 Arquivo de passagem de contexto: README.txt
 Repositório: DAIgrok/Gabriel-Samella
 Branch de trabalho: redesign/nosso-mundo-evolucao
-Última atualização deste documento: 03/12/2026
+Última atualização deste documento: 05/12/2026
 Responsável pelo projeto: Gabriel
 Presente para: Samella
 Prazo informado: entregar às 00:00 entre 23 e 24 de dezembro de 2026.
@@ -2033,3 +2033,54 @@ VALIDAÇÃO E LIMITAÇÕES
 - O gato continua sem aprovação visual até conversão/compatibilidade de material e inspeção no navegador.
 - Nenhuma alteração de produção, banco de dados, Storage, RLS, autenticação, moedas, inventário ou permissões foi realizada.
 - README atualizado sem apagar as seções anteriores.
+
+
+============================================================
+60. COMPATIBILIDADE DO MATERIAL DO GATO GLB (05/12/2026)
+============================================================
+
+Arquivo original recuperado:
+- cat__toon_animated.glb (1.005.628 bytes).
+- Estrutura confirmada: GLB 2.0, 31 nós, 1 mesh, 1 material, 1 textura/imagem e 13 animações.
+- Animações preservadas: Dig, Eat, Feeding, Happy, Idle, Jump, Run, Sit, SitIdle, SitStandUp, Stand, Walk e Walk_2.
+- Material C_Cat_Mixed exigia KHR_materials_pbrSpecularGlossiness.
+- O material original possui diffuseTexture index 0, diffuseFactor branco, specularFactor preto e não possui specularGlossinessTexture.
+
+Conversão criada:
+- Novo script: scripts/prepare-pet-glb.mjs.
+- O script busca o arquivo original público durante o build e valida cabeçalho, versão, extensão, propriedades do material, quantidade de animações e textura.
+- Como o specularFactor original é preto e não há mapa especular/glossiness, a conversão preserva a diffuseTexture como baseColorTexture, mantém metallicFactor 0 e converte glossinessFactor 0.2236068 em roughnessFactor 0.7763932.
+- Remove apenas a extensão legada do material já convertido. Os chunks binários, imagem/textura e dados de animação são mantidos.
+- Se a estrutura encontrada for diferente da esperada, o script interrompe o build em vez de descartar dados silenciosamente.
+- Saída gerada no build: public/glbbiel/cat_toon_animated_pbr.glb.
+- O arquivo original remoto não é sobrescrito.
+- O build do Vite agora executa o script de preparação antes da compilação.
+- URL padrão do gato alterada para /glbbiel/cat_toon_animated_pbr.glb.
+- Configurações antigas que ainda apontem exatamente para a URL legada conhecida são redirecionadas para o arquivo convertido local; URLs personalizadas diferentes continuam respeitadas.
+- Atribuição incluída em public/glbbiel/CAT_ATTRIBUTION.txt: ToonWorks, Cat – Toon Animated, CC BY-NC 4.0, fonte Sketchfab. O uso permanece não comercial.
+
+Validação local do arquivo:
+- A conversão de teste foi executada sobre o arquivo recuperado.
+- Resultado: 1.005.472 bytes.
+- Cabeçalho GLB 2.0 válido.
+- 13 animações mantidas.
+- 1 textura e 1 imagem mantidas.
+- O material C_Cat_Mixed agora possui baseColorTexture index 0, metallicFactor 0 e roughnessFactor 0.7763932.
+- Esta validação confirma a estrutura do arquivo convertido, mas ainda não substitui a inspeção visual no navegador.
+
+Commits desta correção:
+- Script inicial: 7ed3f6753f1e734622f6f3378dfa2dea71c883a1.
+- Atribuição: 5be31f556b5a97e797c3fbb3c2c4a6ae1a08ce40.
+- Build prévio: 2b0a71301d52295ee6885f5d0ce0e349d2a70cf9.
+- URL padrão no visualizador: 321bdecd3773e63284bf1e76fff19a333685d786.
+- Migração de configurações antigas: 0878b57395ef6a5f49693e00319b409d3b93515d.
+- Parsing seguro do JSON GLB: 6dd74baceb13279ce03b8583539a89cef5bf2f01.
+
+Próxima verificação automática:
+- Acompanhar o deployment de preview gerado pela branch e confirmar se o script consegue buscar o original, gerar o GLB compatível e concluir o Vite build.
+- Depois, abrir a aba Pet em navegador Android e validar textura, orientação, escala, chão, câmera, cores por parte e animações.
+- Não marcar o gato como visualmente aprovado antes desse teste.
+
+Limites mantidos:
+- Nenhuma alteração em produção, autenticação, banco, RLS, moedas, inventário ou progresso.
+- A correção está restrita à branch redesign/nosso-mundo-evolucao.
