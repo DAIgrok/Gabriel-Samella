@@ -3,15 +3,17 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { LoaderCircle, RotateCcw, AlertTriangle } from 'lucide-react';
+import type { SeasonalEventId } from '../../types';
 
 interface GlbModelStageProps {
   src: string;
   label: string;
   className?: string;
   onLoaded?: () => void;
+  seasonalEvent?: SeasonalEventId;
 }
 
-export const GlbModelStage: React.FC<GlbModelStageProps> = ({ src, label, className = '' }) => {
+export const GlbModelStage: React.FC<GlbModelStageProps> = ({ src, label, className = '', seasonalEvent }) => {
   const hostRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
@@ -189,6 +191,12 @@ export const GlbModelStage: React.FC<GlbModelStageProps> = ({ src, label, classN
   return (
     <div className={`relative w-full h-[min(72vh,680px)] min-h-[340px] overflow-hidden rounded-3xl bg-[#100923] ${className}`}>
       <div ref={hostRef} className="absolute inset-0" aria-label={`Visualização 3D de ${label}`} />
+      {seasonalEvent === 'natal' && (
+        <div className="nm-glb-snowfall" aria-hidden="true">
+          <span className="nm-glb-snowfall__layer nm-glb-snowfall__layer--back" />
+          <span className="nm-glb-snowfall__layer nm-glb-snowfall__layer--front" />
+        </div>
+      )}
       {status === 'loading' && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#100923]/75 text-violet-100">
           <div className="flex items-center gap-2 rounded-full border border-violet-300/20 bg-black/35 px-4 py-2 text-sm">
