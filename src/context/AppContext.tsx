@@ -2615,11 +2615,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
     const label = getSpeciesDisplayName(kitten.petType, kitten.name);
     if (!kitten.isSleeping) {
-      const rem = getCooldownRemaining(kitten.cooldowns, 'pet_sleep');
-      if (rem > 0) {
-        showToast(`Sem soninho ainda! Descanso disponível em ${formatCooldownMs(rem)}`, 'clock');
-        return false;
-      }
       soundEngine.playSleepSnore();
       showToast(`${label} apagou o abajur para descansar...`, 'clock');
       setKitten((prev) => ({
