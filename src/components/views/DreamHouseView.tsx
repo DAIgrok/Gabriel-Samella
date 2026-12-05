@@ -200,6 +200,22 @@ export const DreamHouseView: React.FC = () => {
     );
   }
 
+  if (!config.customGlbModels?.house?.trim()) {
+    return (
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-[72dvh] w-full px-4 py-8 flex items-center justify-center">
+        <div className="relative w-full max-w-xl overflow-hidden rounded-[32px] border border-violet-200/15 bg-[radial-gradient(ellipse_at_50%_25%,rgba(168,85,247,.2),transparent_55%),linear-gradient(160deg,#1a1030,#0b1021_72%)] p-7 text-center shadow-2xl">
+          <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full border border-violet-100/10" />
+          <div className="pointer-events-none absolute -bottom-16 -left-10 h-48 w-48 rounded-full border border-pink-100/10" />
+          <div className="relative mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-[26px] border border-violet-100/20 bg-violet-300/10 text-violet-100 shadow-[0_0_55px_rgba(168,85,247,.18)]"><DreamHouseCrestIcon className="h-10 w-10" /></div>
+          <p className="mb-2 text-[10px] font-black uppercase tracking-[.24em] text-violet-200/60">Nosso Mundo ♡</p>
+          <h2 className="text-xl font-extrabold text-white">Nossa casa está aguardando o modelo 3D</h2>
+          <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-violet-100/65">O GLB completo ainda não foi conectado ao site. Por enquanto, não vamos mostrar uma casa procedural no lugar do arquivo que você escolheu.</p>
+          <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-violet-100/15 bg-black/20 px-4 py-2 text-[10px] font-bold text-violet-100/75"><Lock className="h-3.5 w-3.5" /> Seus cômodos, móveis e progresso continuam guardados</div>
+        </div>
+      </motion.div>
+    );
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
