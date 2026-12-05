@@ -2447,11 +2447,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
     soundEngine.playPurr();
     triggerHeartExplosion(0.5, 0.4);
-    const rem = getCooldownRemaining(kitten.cooldowns, 'pet_pet');
-    if (rem > 0) {
-      showToast(`Carinho retribuído! Próximo bônus em ${formatCooldownMs(rem)}`, 'paw');
-      return;
-    }
 
     let reached10 = false;
     let reached50 = false;
@@ -2471,10 +2466,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         affectionLevel: (prev.affectionLevel || 0) + 1,
         mood: 'ronronando',
         petCount: nextPetCount,
-        cooldowns: {
-          ...(prev.cooldowns || {}),
-          pet_pet: Date.now() + COOLDOWN_MS.pet_pet,
-        },
       };
     });
 
