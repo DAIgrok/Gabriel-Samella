@@ -13,7 +13,7 @@ import {
   type PetAnimationCue,
 } from '../../utils/petGlbAnimations';
 
-export const DEFAULT_CAT_GLB_URL = 'https://nigimqjplcczxcbygjba.supabase.co/storage/v1/object/public/Cat/cat__toon_animated.glb';
+export const DEFAULT_CAT_GLB_URL = '/glbbiel/cat_toon_animated_pbr.glb';
 
 export const CAT_GLB_ANIMATIONS = [
   'Idle',
