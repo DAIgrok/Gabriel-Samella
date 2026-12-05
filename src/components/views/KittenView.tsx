@@ -58,6 +58,8 @@ const ROOM_META: Record<PetRoom, { label: string; title: string; iconKey: string
   quarto: { label: 'Quarto', title: 'Quarto', iconKey: 'bed' },
 };
 
+const ROOM_ORDER: PetRoom[] = ['sala', 'cozinha', 'banheiro', 'quarto'];
+
 export const KittenView: React.FC = () => {
   const {
     isSpectator,
