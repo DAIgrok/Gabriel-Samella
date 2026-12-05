@@ -46,7 +46,8 @@ for (const material of document.materials || []) {
   };
   if (specGloss.diffuseTexture) pbr.baseColorTexture = specGloss.diffuseTexture;
   material.pbrMetallicRoughness = pbr;
-  delete material.extensions;
+  delete material.extensions[extension];
+  if (Object.keys(material.extensions).length === 0) delete material.extensions;
   convertedMaterials += 1;
 }
 if (convertedMaterials === 0) throw new Error('Nenhum material Specular/Glossiness foi convertido.');
