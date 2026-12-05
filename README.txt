@@ -2217,3 +2217,79 @@ VALIDAÇÃO DESTA ETAPA
 - Git branch, HEAD, árvore recursiva, bucket, objeto do gato e logs de build consultados.
 - Correção do conflito de identificador registrada em commit.
 - Nenhum teste local foi executado nesta sessão; a confirmação do build corrigido depende do próximo preview automático.
+
+
+============================================================
+68. AUDITORIA DE ARQUIVOS 3D, STORAGE E PRÉVIA ATUAL (05/12/2026)
+============================================================
+
+ESTADO ATUAL DO GIT E DA PRÉVIA
+- Branch confirmada: redesign/nosso-mundo-evolucao.
+- HEAD consultado: a44bc53cfb7bb0bc2a8912e284a985a4abc0577b (commit "docs: record GLB audit, branch state and build fix").
+- Commit 0084cd77a1a5a4ad503f0f0f1aa4bb33fbdd1ba1 existe no histórico e renomeia corretamente o contador de animação para animationTick em src/components/pets/RoomEnvironment3D.tsx; o commit seguinte a44bc53 registra a auditoria.
+- GitHub Actions "Validate Nosso Mundo", run 47502671338, no commit a44bc53, estado completed/success. A confirmação detalhada dos passos deve ser consultada no run se necessário.
+- Projeto Vercel existente: gabriel-samella-bmfs. Deployment dpl_DRNSYyBof3B9zKRsAKAtFisS2jBu, commit a44bc53, estado READY. O alias da branch aponta para este deployment: https://gabriel-samella-bmfs-git-redesign-nosso-mundo-evolucao-daigrok.vercel.app.
+- Deployment antigo dpl_CTuFEDCpA1ND4JWF8hYbUtke4p2V, commit bb942d028c5cb0da5eff8e1e171529e07c4f4301, permanece ERROR e não representa o HEAD atual. Não repetir tentativa manual nem criar outro projeto.
+- Nenhum commit desta etapa foi aplicado em main/produção.
+
+ARQUIVOS RECUPERADOS NA BIBLIOTECA
+- Listagem recursiva da Biblioteca encontrou:
+  - stylized_tree_diorama (1)(1).glb — 44.805.396 bytes.
+  - forest-sided_a_peaceful_place_to_live_diorama(1).glb — 66.518.964 bytes.
+  - Nosso-Mundo-GLBs-mobile-recuperados.zip — 22.063.312 bytes.
+  - Duplicatas dos originais e de pacotes ZIP também existem; os arquivos listados têm tamanhos idênticos.
+- O ZIP foi materializado para inspeção e contém:
+  - public/glbbiel/stylized_tree_diorama_mobile.glb — 4.583.652 bytes.
+  - public/glbbiel/forest_house_mobile.glb — 22.184.436 bytes.
+  - public/glbbiel/ATTRIBUTION.txt.
+- Validação binária: ambos os arquivos do ZIP têm cabeçalho GLB 2.0 válido e comprimento declarado igual ao tamanho real.
+- stylized_tree_diorama_mobile.glb: 9 nós, 8 meshes, 8 materiais, 16 texturas, sem animações e sem extensões obrigatórias. Nomes dos nós incluem Tree, Base, Bank1 e grupos de Grass; portanto é o candidato mobile mais próximo do diorama de árvore pedido. Os atributos das meshes listadas incluem POSITION e TEXCOORD_0; não foi observado atributo NORMAL na inspeção inicial, então iluminação/renderização precisa ser validada no navegador antes de aprovar visualmente.
+- Original stylized_tree_diorama (1)(1).glb: 16.905 nós, 8.414 meshes, 8 materiais, 13 texturas e sem animações. O tamanho e a quantidade de objetos tornam o original inadequado como primeira opção para Android sem otimização adicional.
+- forest_house_mobile.glb: 129 nós, 60 meshes, 46 materiais, 44 texturas, sem animações e extensão KHR_materials_clearcoat opcional. A geometria/nomeação inclui groundplane, água, árvores, varanda, exterior, porta, doghouse, sofá, almofadas, scooter, plantas, lampião e outros objetos externos. É um diorama exterior detalhado; não há evidência de interior de mansão/cômodos internos no arquivo inspecionado.
+- Original forest-sided_a_peaceful_place_to_live_diorama(1).glb: 66.518.964 bytes, 129 nós, 60 meshes, 46 materiais e 44 texturas. O derivado mobile reduz o tamanho para 22.184.436 bytes, preservando a estrutura geral da cena e as texturas.
+- ATTRIBUTION.txt do pacote declara CC BY 4.0:
+  - House diorama — "Forest-sided, a peaceful place to live: Diorama", Cleuza Costa, https://sketchfab.com/3d-models/forest-sided-a-peaceful-place-to-live-diorama-01bde51946244b9db917bf9370ef605b.
+  - Tree diorama — "Stylized Tree Diorama", TheCrownLP99, https://sketchfab.com/3d-models/stylized-tree-diorama-bf809101703b402ca12e5c3591febeb4.
+  - O arquivo de atribuição descreve os derivados mobile como combinações de geometria repetida e redimensionamento/compressão de texturas; os originais não foram sobrescritos.
+
+ASSETS RAW JÁ EXISTENTES NO CLOUDINARY
+- Conta Cloudinary consultada em modo somente leitura; quatro modelos raw foram encontrados:
+  - "Árvore do Amor — modelo 3D", public_id nosso-mundo/models/tree-love, URL https://res.cloudinary.com/r3vmqjwx/raw/upload/v1795514824/nosso-mundo/models/tree-love, 2.723.252 bytes.
+  - "Casa exterior 3D - Nosso Mundo", public_id nosso-mundo/models/nosso-mundo/models/cozy-home-exterior.glb, URL https://res.cloudinary.com/r3vmqjwx/raw/upload/v1795516155/nosso-mundo/models/nosso-mundo/models/cozy-home-exterior.glb, 8.901.824 bytes. O nome e display_name indicam exterior; não foi possível inspecionar a geometria binária nesta sessão, portanto interior/mansão completa não está confirmado.
+  - "Carpa dourada — modelo 3D", public_id nosso-mundo/models/golden-carp, URL https://res.cloudinary.com/r3vmqjwx/raw/upload/v1795515162/nosso-mundo/models/golden-carp, 406.804 bytes.
+  - "Gatinho creme e laranja — modelo 3D", public_id nosso-mundo/models/cream-ginger-cat, URL https://res.cloudinary.com/r3vmqjwx/raw/upload/v1795515090/nosso-mundo/models/cream-ginger-cat, 1.993.800 bytes.
+- O backup GLB disponível de tree-love foi inspecionado: GLB 2.0, 1 mesh, 45.470 vértices, 2 texturas WebP, EXT_texture_webp obrigatória, sem animações; bounding box aproximado 5,5 × 5,26 × 4,88.
+- O backup GLB de golden-carp foi inspecionado: GLB 2.0, 1 mesh, 2.904 vértices, 2 texturas WebP, EXT_texture_webp obrigatória, sem animações; bounding box aproximado 0,45 × 0,194 × 0,151.
+- O backup GLB de cream-ginger-cat foi inspecionado: GLB 2.0, 1 mesh, 33.887 vértices, 2 texturas WebP, EXT_texture_webp obrigatória, sem animações. Não substituir o gato principal animado por esse modelo estático.
+- Os assets Cloudinary estão disponíveis como arquivos raw públicos, mas não há informação de licença nos metadados consultados. Não atribuir licença presumida.
+- A ferramenta Cloudinary recusou os caminhos locais materializados (path e file://) com "Unsupported source URL"; nenhum upload foi criado ou sobrescrito. Os modelos já existentes no Cloudinary não foram alterados.
+
+SUPABASE STORAGE
+- Projeto nigimqjplcczxcbygjba: bucket Cat público, sem limite de tamanho configurado, com cat__toon_animated.glb (1.005.628 bytes). Nenhum GLB de casa ou árvore encontrado nesse projeto.
+- Projeto nwwvqudztjhxwxovhsjt: bucket pet-assets público, limite 5 MB e sem objetos GLB listados. O pacote mobile da árvore tem 4.583.652 bytes e caberia pelo limite nominal, mas o conector Supabase disponível não expõe operação de upload de Storage nesta sessão.
+- O bucket Cat pertence a outro projeto Supabase e a consulta de políticas não mostrou política de upload para Cat. Não alterar RLS/policies nem inserir objetos via SQL.
+- A URL pública do gato permanece a fonte confirmada no script prepare-pet-glb.mjs. O build Actions passou, mas a validação visual do modelo no navegador Android ainda é necessária.
+
+GOOGLE DRIVE E LIMITAÇÕES DE TRANSFERÊNCIA
+- A pasta informada pelo usuário continua registrada: https://drive.google.com/drive/folders/1PuloLRkovYv9JnwYiLcwBwbutcHz6teA.
+- Não há conector Google Drive disponível entre as ferramentas desta sessão; a tentativa de abrir a pasta pela ferramenta web não conseguiu recuperar o conteúdo. Não afirmar que o Drive foi inspecionado.
+- Os GLBs da Biblioteca foram localizados e materializados para inspeção; não foram enviados ao GitHub, Supabase ou Cloudinary.
+- Não houve geração de novo modelo, cobrança, ativação de plano pago ou alteração de dados persistentes.
+
+PENDÊNCIAS DE INTEGRAÇÃO
+1. Integrar os assets Cloudinary já hospedados por meio de URLs locais de build, validando GLB 2.0, JSON chunk, tamanho, extensões e resposta de rede antes de renderizar.
+2. Árvore: comparar o asset Cloudinary tree-love com o derivado CC BY 4.0 stylized_tree_diorama_mobile.glb; o segundo inclui nós Tree/Base/Bank/Grass, mas exige validação de normais/iluminação e transferência para hosting público.
+3. Casa: cozy-home-exterior.glb é candidato exterior; forest_house_mobile.glb é diorama exterior, não interior. Não declarar mansão com interior pronto. Continuar procurando um modelo completo de interior antes de afirmar que a casa está concluída.
+4. Aquário: golden-carp é um GLB de peixe real, não um aquário completo. A cena do tanque ainda é Three.js e não foi substituída por GLB de aquário.
+5. Pet: manter cat__toon_animated.glb como modelo principal e validar textura, 13 animações, escala e toque no preview.
+6. Não alterar login, PIN, usuários, autenticação, dados, moedas, inventário, fotos, chat ou permissões nesta etapa.
+7. Depois dos GLBs, continuar a Home/NPC, player, galeria, loja, jogos, chat, navegação, responsividade e refinamento visual conforme as conversas "Melhorar design interativo (1)" e "(2)".
+
+TESTES/ESTADO DESTA AUDITORIA
+- Biblioteca: listagem recursiva concluída; arquivos GLB/ZIP recuperados e inspecionados.
+- GLB: cabeçalhos e metadados dos originais e derivados do ZIP validados; backups Cloudinary de tree-love, golden-carp e cream-ginger-cat validados como GLB 2.0.
+- Supabase: buckets e objetos consultados somente leitura.
+- GitHub Actions: run 47502671338 no commit a44bc53 com conclusão success.
+- Vercel: deployment dpl_DRNSYyBof3B9zKRsAKAtFisS2jBu READY para o commit a44bc53; preview da branch atual.
+- Nenhuma validação visual do novo tree-love, house exterior ou golden-carp foi feita no navegador ainda.
+- Nenhum arquivo de código foi alterado durante a auditoria desta seção; alterações futuras devem ser registradas em nova seção com os respectivos hashes.
