@@ -67,7 +67,7 @@ export const RoomEnvironment3D: React.FC<Props> = ({ room, sleeping = false }) =
 
     // Baseboards and subtle wall/floor depth.
     box(13.7, .16, .16, mat('#f6f0e6'), 0, .12, -4.43, false);
-    const frame = mat('#f5eee2', .58);
+    const frameMat = mat('#f5eee2', .58);
     const wood = mat('#9b7859');
     const soft = mat('#e8dfd0');
     const accent = mat(palette.accent);
@@ -75,11 +75,11 @@ export const RoomEnvironment3D: React.FC<Props> = ({ room, sleeping = false }) =
 
     // Large daylight window and a softly lit exterior.
     box(3.1, 2.35, .08, mat('#b8d5d8', .32), -3.9, 3.55, -4.42, false);
-    box(3.34, .12, .16, frame, -3.9, 2.34, -4.32, false);
-    box(3.34, .12, .16, frame, -3.9, 4.76, -4.32, false);
-    box(.12, 2.5, .16, frame, -5.58, 3.55, -4.32, false);
-    box(.12, 2.5, .16, frame, -2.22, 3.55, -4.32, false);
-    box(.08, 2.35, .17, frame, -3.9, 3.55, -4.29, false);
+    box(3.34, .12, .16, frameMat, -3.9, 2.34, -4.32, false);
+    box(3.34, .12, .16, frameMat, -3.9, 4.76, -4.32, false);
+    box(.12, 2.5, .16, frameMat, -5.58, 3.55, -4.32, false);
+    box(.12, 2.5, .16, frameMat, -2.22, 3.55, -4.32, false);
+    box(.08, 2.35, .17, frameMat, -3.9, 3.55, -4.29, false);
     box(3.5, .08, .22, mat('#fff1d2'), -3.9, 2.25, -4.22, false);
 
     if (room === 'sala') {
@@ -127,8 +127,8 @@ export const RoomEnvironment3D: React.FC<Props> = ({ room, sleeping = false }) =
         box(1.42,.96,.025,tile,-5.9+col*1.48, .72+row*1.04,-4.43,false);
       }
       box(2.35, 2.8, .08, mat('#b7d5cf', .2, .12), -3.9, 1.65, -2.95, false);
-      box(.08, 2.8, .08, frame, -5.1, 1.65, -2.95, false);
-      box(.08, 2.8, .08, frame, -2.7, 1.65, -2.95, false);
+      box(.08, 2.8, .08, frameMat, -5.1, 1.65, -2.95, false);
+      box(.08, 2.8, .08, frameMat, -2.7, 1.65, -2.95, false);
       box(2.7,.18,1.15,mat('#f8f7f0',.25),2.5,.48,-2.5);
       cylinder(.48,.55,.16,mat('#f9f7ef',.2),2.5,.57,-2.5);
       box(2.0,.7,.72,mat('#d6c8b3'),-3.9,.5,.2);
