@@ -126,7 +126,6 @@ export const KittenView: React.FC = () => {
     return () => clearInterval(id);
   }, []);
 
-  const cdPet = getCooldownRemaining(kitten.cooldowns, 'pet_pet');
   const cdFeed = getCooldownRemaining(kitten.cooldowns, 'pet_feed');
   const cdWater = getCooldownRemaining(kitten.cooldowns, 'pet_water');
   const cdBath = getCooldownRemaining(kitten.cooldowns, 'pet_bath');
@@ -454,14 +453,14 @@ export const KittenView: React.FC = () => {
     }
     switch (currentRoom) {
       case 'cozinha':
-        return 'from-[#17264c] via-[#111d3d] to-[#0b1730] border-amber-300/30';
+        return 'from-[#e9e1d5] via-[#d9cbb7] to-[#b9a88e] border-white/25';
       case 'banheiro':
-        return 'from-[#102a43] via-[#151d40] to-[#0b1730] border-sky-300/30';
+        return 'from-[#dce8e4] via-[#b9d0c9] to-[#8da99f] border-white/30';
       case 'quarto':
-        return 'from-[#1c1948] via-[#101936] to-[#0b1730] border-violet-300/30';
+        return 'from-[#d8d5e2] via-[#bcb6cb] to-[#91889f] border-white/30';
       case 'sala':
       default:
-        return 'from-[#142a4b] via-[#171c43] to-[#0b1730] border-sky-300/25';
+        return 'from-[#e8dfd2] via-[#cdbda7] to-[#a58f76] border-white/30';
     }
   };
 
@@ -481,7 +480,7 @@ export const KittenView: React.FC = () => {
     <AnimatePresence>
       {drawerModal === 'status' && (
         <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/75 p-3 backdrop-blur-md" onClick={() => setDrawerModal('none')}>
-          <motion.section initial={{y:28,opacity:0}} animate={{y:0,opacity:1}} exit={{y:24,opacity:0}} onClick={(e)=>e.stopPropagation()} className="w-full max-w-md rounded-[28px] border border-[#d8bd88]/20 bg-gradient-to-b from-[#30233a] to-[#17111f] p-5 shadow-2xl">
+          <motion.section initial={{y:28,opacity:0}} animate={{y:0,opacity:1}} exit={{y:24,opacity:0}} onClick={(e)=>e.stopPropagation()} className="w-full max-w-md rounded-[28px] border border-[#c9b88f]/25 bg-gradient-to-b from-[#343a31] to-[#1c211c] p-5 shadow-2xl">
             <div className="mb-4 flex items-center justify-between"><div><p className="text-[10px] font-bold tracking-[.2em] text-[#d8bd88]">PAINEL DE CUIDADOS</p><h3 className="text-lg font-bold text-white">Status de {displayName}</h3></div><button type="button" onClick={()=>setDrawerModal('none')} className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white"><X className="h-5 w-5"/></button></div>
             <div className="space-y-3">
               {[{label:'Fome',value:hungerVal,icon:Utensils},{label:'Sede',value:thirstVal,icon:Droplets},{label:'Higiene',value:hygieneVal,icon:Bath},{label:'Energia',value:energyVal,icon:Moon},{label:'Diversão',value:funVal,icon:Heart}].map((item)=>{const Icon=item.icon;return <div key={item.label} className="rounded-2xl border border-white/10 bg-white/[.045] p-3"><div className="mb-2 flex items-center justify-between"><span className="flex items-center gap-2 text-xs font-semibold text-white/85"><Icon className="h-4 w-4 text-[#d8bd88]"/>{item.label}</span><span className="text-xs font-bold tabular-nums text-[#f0dfbb]">{item.value}%</span></div><div className="h-2 overflow-hidden rounded-full bg-black/40"><div className="h-full rounded-full bg-gradient-to-r from-[#76578f] via-[#b79ad8] to-[#d8bd88]" style={{width:`${item.value}%`}}/></div></div>})}
@@ -678,7 +677,7 @@ export const KittenView: React.FC = () => {
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-purple-950/60 border border-purple-500/30 flex items-center justify-center text-sky-300 shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-purple-950/60 border border-purple-500/30 flex items-center justify-center text-[#d8c7a9] shrink-0">
                         <VectorGlyphIcon name={species.emoji} className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
@@ -787,12 +786,12 @@ export const KittenView: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-      className="fixed inset-0 z-[60] h-[100svh] w-screen max-w-none overflow-hidden bg-[#100b18] text-white"
+      className="fixed inset-0 z-[60] h-[100svh] w-screen max-w-none overflow-hidden bg-[#171a16] text-[#f7f3ea]"
     >
       {/* Compact Unified Talking Tom Header */}
-      <div className="fixed top-2 left-3 right-3 z-[95] mx-auto max-w-2xl glass-panel px-3.5 py-2.5 rounded-2xl border border-white/10 flex items-center justify-between gap-2 bg-[#21172b]/90 backdrop-blur-2xl">
+      <div className="fixed top-2 left-3 right-3 z-[95] mx-auto max-w-2xl glass-panel px-3.5 py-2.5 rounded-2xl border border-white/10 flex items-center justify-between gap-2 bg-[#282a25]/88 backdrop-blur-2xl">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-purple-600 flex items-center justify-center text-white shadow relative shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#8c9b82] to-[#c3a47a] flex items-center justify-center text-white shadow relative shrink-0">
             <VectorGlyphIcon name={currentSpecies.emoji} className="w-5 h-5" />
             <span className="absolute -bottom-1 -right-1 bg-amber-400 text-purple-950 font-black text-[9px] px-1 py-0.2 rounded-full border border-purple-950">
               {kitten.level || 1}
@@ -827,7 +826,7 @@ export const KittenView: React.FC = () => {
                       setCustomNameInput(kitten.name || '');
                       setIsEditingName(true);
                     }}
-                    className="p-1 text-sky-300/75 hover:text-white cursor-pointer"
+                    className="p-1 text-[#c8b99f]/90 hover:text-white cursor-pointer"
                     title="Renomear"
                   >
                     <Edit2 className="w-3 h-3" />
@@ -839,7 +838,7 @@ export const KittenView: React.FC = () => {
             <div className="flex items-center gap-2">
               <div className="w-20 bg-purple-950/70 h-1.5 rounded-full overflow-hidden">
                 <div
-                  className="bg-gradient-to-r from-sky-400 to-purple-400 h-full transition-all duration-500 rounded-full"
+                  className="bg-gradient-to-r from-[#8eaa8b] to-[#d6bd91] h-full transition-all duration-500 rounded-full"
                   style={{ width: `${Math.min(100, ((kitten.xp || 0) / (kitten.maxXp || 100)) * 100)}%` }}
                 />
               </div>
@@ -866,7 +865,7 @@ export const KittenView: React.FC = () => {
           </button>
           <button
             onClick={() => setDrawerModal('armario')}
-            className="min-w-[40px] min-h-[40px] px-2.5 rounded-xl glass-panel border border-sky-500/25 text-sky-200 hover:text-white flex items-center justify-center gap-1 text-xs font-bold cursor-pointer"
+            className="min-w-[40px] min-h-[40px] px-2.5 rounded-xl glass-panel border border-[#d8c7a9]/25 text-sky-200 hover:text-white flex items-center justify-center gap-1 text-xs font-bold cursor-pointer"
             title="Armário"
           >
             <Shirt className="w-4 h-4" />
@@ -874,7 +873,7 @@ export const KittenView: React.FC = () => {
           </button>
           <button
             onClick={() => setDrawerModal('mascotes')}
-            className="min-w-[40px] min-h-[40px] px-2.5 rounded-xl glass-panel border border-purple-500/25 text-purple-200 hover:text-white flex items-center justify-center gap-1 text-xs font-bold cursor-pointer"
+            className="min-w-[40px] min-h-[40px] px-2.5 rounded-xl glass-panel border border-purple-500/25 text-[#d8c7a9] hover:text-white flex items-center justify-center gap-1 text-xs font-bold cursor-pointer"
             title="Mascotes"
           >
             <PawPrint className="w-4 h-4" />
@@ -1050,8 +1049,23 @@ export const KittenView: React.FC = () => {
           </div>
         </div>
 
+        {/* Indicadores compactos em bolhas, sempre visíveis como no jogo de mascote. */}
+        <div className="fixed top-[7.55rem] left-3 right-3 z-[93] flex items-center justify-center gap-2 pointer-events-none">
+          {[
+            { label: 'Fome', value: hungerVal, icon: Utensils },
+            { label: 'Sede', value: thirstVal, icon: Droplets },
+            { label: 'Banho', value: hygieneVal, icon: Bath },
+            { label: 'Energia', value: energyVal, icon: Moon },
+            { label: 'Diversão', value: funVal, icon: Heart },
+          ].map((item) => { const Icon = item.icon; return (
+            <div key={item.label} title={item.label} className="flex h-10 min-w-10 flex-col items-center justify-center rounded-full border-[1.5px] border-emerald-400/90 bg-[#17231e]/85 px-2 text-emerald-50 shadow-[0_2px_12px_rgba(16,185,129,.16)] backdrop-blur-md">
+              <div className="flex items-center gap-1"><Icon className="h-3 w-3 text-emerald-300"/><span className="text-[10px] font-extrabold tabular-nums">{Math.round(item.value)}</span></div>
+            </div>
+          ); })}
+        </div>
+
         {/* Speech Bubble + Corner Paint Bucket */}
-        <div className="fixed top-[7.8rem] left-3 right-3 z-[92] flex items-start justify-between gap-2 mt-2 pointer-events-none">
+        <div className="fixed top-[10.35rem] left-3 right-3 z-[92] flex items-start justify-between gap-2 mt-2 pointer-events-none">
           <div className="w-10 shrink-0" />
           <motion.div
             key={petReaction}
@@ -1318,7 +1332,7 @@ export const KittenView: React.FC = () => {
               >
                 <Heart className="w-5 h-5 text-sky-300" />
                 <span className="text-[10px] font-bold text-white">
-                  {cdPet > 0 ? formatCooldownMs(cdPet) : 'Carinho'}
+                  Carinho
                 </span>
               </button>
               {[
