@@ -63,7 +63,7 @@ export const LoginScreen: React.FC = () => {
   return (
     <div
       id="login-screen"
-      className="login-screen-shell fixed inset-0 z-40 flex items-center justify-center px-4 py-8 select-none bg-[#071126] overflow-y-auto"
+      className="login-screen-shell fixed inset-0 z-40 flex items-center justify-center px-4 py-8 select-none bg-[#f3efe7] overflow-y-auto"
     >
       {coverPhoto && (
         <div className="login-backdrop" aria-hidden="true">
@@ -83,7 +83,7 @@ export const LoginScreen: React.FC = () => {
       >
         {/* Real Couple Portrait or Glowing Heart Badge */}
         <div className="relative mx-auto w-20 h-20 mb-4">
-          <div className="w-20 h-20 rounded-full p-1 bg-gradient-to-tr from-[#76578f] via-[#b79ad8] to-[#d8bd88] shadow-[0_0_25px_rgba(167,139,250,0.34)] overflow-hidden flex items-center justify-center bg-[#0b1730]">
+          <div className="w-20 h-20 rounded-full p-1 bg-gradient-to-tr from-[#7f9278] via-[#b9c3a7] to-[#d2b98d] shadow-[0_0_25px_rgba(167,139,250,0.34)] overflow-hidden flex items-center justify-center bg-[#273128]">
             {getCouplePhotoUrl(photos, 0) ? (
               <img
                 src={getCouplePhotoUrl(photos, 0)}
@@ -91,7 +91,7 @@ export const LoginScreen: React.FC = () => {
                 className="w-full h-full object-cover rounded-full"
               />
             ) : (
-              <Heart className="w-9 h-9 text-amber-200 fill-amber-300/40 animate-pulse" />
+              <Heart className="w-9 h-9 text-[#d6c08e] fill-amber-300/40 animate-pulse" />
             )}
           </div>
           <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#0b1730] border border-amber-200/40 flex items-center justify-center shadow-md">
@@ -100,11 +100,11 @@ export const LoginScreen: React.FC = () => {
         </div>
 
         {/* Title */}
-        <h1 className="font-romantic text-4xl text-[#f3e9f6] neon-title-glow mb-1">
+        <h1 className="font-romantic text-4xl text-[#28332b] neon-title-glow mb-1">
           Nosso Mundo <span className="text-amber-200">♡</span>
         </h1>
-        <p className="text-[10px] uppercase tracking-[0.28em] text-[#d9cbea]/75 mb-2">Um universo só nosso</p>
-        <p className="text-xs text-slate-200/90 mb-6">
+        <p className="text-[10px] uppercase tracking-[0.28em] text-[#5e6a5d]/80 mb-2">Um universo só nosso</p>
+        <p className="text-xs text-[#566054] mb-6">
           Bem-vinda, minha princesa <strong className="text-amber-200">{config.partnerName}</strong>
         </p>
 
@@ -124,7 +124,7 @@ export const LoginScreen: React.FC = () => {
                 className={`w-3.5 h-3.5 rounded-full border transition-all duration-200 ${
                   isFilled
                     ? 'bg-amber-200 border-amber-100 shadow-[0_0_12px_rgba(214,181,109,0.65)]'
-                    : 'bg-slate-950/70 border-[#cdb8de]/25'
+                    : 'bg-white/80 border-[#788b72]/30'
                 }`}
               />
             );
@@ -162,7 +162,7 @@ export const LoginScreen: React.FC = () => {
             type="button"
             id="keypad-clear"
             onClick={handleDelete}
-            className="h-12 rounded-2xl glass-panel-interactive flex items-center justify-center text-xs text-sky-200 active:scale-95 transition-transform cursor-pointer"
+            className="h-12 rounded-2xl glass-panel-interactive flex items-center justify-center text-xs text-[#687b62] active:scale-95 transition-transform cursor-pointer"
           >
             Apagar
           </button>
@@ -170,7 +170,7 @@ export const LoginScreen: React.FC = () => {
             type="button"
             id="keypad-0"
             onClick={() => handleKeyPress('0')}
-            className="h-12 rounded-2xl glass-panel-interactive flex items-center justify-center text-lg font-medium text-white/90 active:scale-95 transition-transform border border-sky-300/15 cursor-pointer"
+            className="h-12 rounded-2xl glass-panel-interactive flex items-center justify-center text-lg font-medium text-white/90 active:scale-95 transition-transform border border-[#788b72]/25 cursor-pointer"
           >
             0
           </button>
@@ -179,7 +179,7 @@ export const LoginScreen: React.FC = () => {
             id="keypad-confirm"
             onClick={() => handleUnlock()}
             title="Confirmar senha"
-            className="h-12 rounded-2xl glass-panel-interactive flex items-center justify-center text-xs font-bold text-amber-200 active:scale-95 transition-transform border border-pink-500/30 cursor-pointer"
+            className="h-12 rounded-2xl glass-panel-interactive flex items-center justify-center text-xs font-bold text-amber-200 active:scale-95 transition-transform border border-[#cbb78c]/40 cursor-pointer"
           >
             OK ♡
           </button>
@@ -191,14 +191,14 @@ export const LoginScreen: React.FC = () => {
           id="btn-direct-login"
           onClick={() => handleUnlock()}
           disabled={isSubmitting}
-          className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#76578f] via-[#9a78b2] to-[#b99c6c] text-white font-medium text-sm flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(96,165,250,0.28)] active:scale-[0.98] transition-all hover:brightness-110 cursor-pointer"
+          className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#71866d] via-[#8fa184] to-[#c0a477] text-white font-medium text-sm flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(96,165,250,0.28)] active:scale-[0.98] transition-all hover:brightness-110 cursor-pointer"
         >
           <Sparkles className="w-4 h-4 text-amber-100" />
           <span>Entrar no Nosso Mundo</span>
           <ArrowRight className="w-4 h-4 text-white/80" />
         </button>
 
-        <p className="text-[11px] text-slate-300/55 mt-4 flex items-center justify-center gap-1">
+        <p className="text-[11px] text-[#697365]/70 mt-4 flex items-center justify-center gap-1">
           <Lock className="w-3 h-3 text-amber-200/70" />
           Acesso privado e exclusivo para Samella & Gabriel
         </p>
