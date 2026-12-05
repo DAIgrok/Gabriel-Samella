@@ -1238,3 +1238,9 @@ Commit:
 Validação pendente:
 - Abrir a prévia e confirmar que o GLB carrega de fato; caso não carregue, a tela deixa de mascarar a falha com um gato procedural.
 - O texto de estado é temporário e não representa a validação visual do modelo.
+
+
+Correção técnica adicional da seção 43 (04/12/2026):
+- O validador de URL GLB em src/data/initialData.ts foi simplificado para evitar ambiguidades de escape em regex.
+- Agora aceita uploads locais idb:// e URLs HTTP(S) cujo caminho termina em .glb ou .gltf, ignorando query strings e fragmentos ao validar a extensão.
+- Commit: 81b8bfbf680134907281ab7ad7bd7ab5cde7e6d0.
