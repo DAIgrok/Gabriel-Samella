@@ -85,6 +85,12 @@ export const Navigation: React.FC = () => {
   ];
 
   const drawerItems = allDrawerItems.filter((item) => item.id !== 'config' || !isSpectator);
+  const drawerGroups = [
+    { title: 'NOSSA HISTÓRIA', ids: ['inicio','cartas','fotos','conversas','musica','frases'] },
+    { title: 'NOSSO LAR', ids: ['casa','aquario','arvore','gatinho'] },
+    { title: 'NOSSAS CONQUISTAS', ids: ['missoes','conquistas','metas','calendario','jogos'] },
+    { title: 'CONTA E LOJA', ids: ['loja','config'] },
+  ];
 
   return (
     <>
@@ -234,38 +240,23 @@ export const Navigation: React.FC = () => {
                 </button>
               </div>
 
-              {/* Navigation List */}
-              <div className="space-y-1.5 flex-1 py-1">
-                {drawerItems.map((item) => {
-                  const Icon = item.icon;
-                  const isSelected = extendedView === item.id;
-
-                  return (
-                    <button
-                      key={item.id}
-                      id={`drawer-item-${item.id}`}
-                      onClick={() => setExtendedView(item.id)}
-                      className={`w-full flex items-center justify-between p-3 rounded-2xl transition-all cursor-pointer ${
-                        isSelected
-                          ? 'glass border border-purple-500/40 text-white shadow-md'
-                          : 'text-white/70 hover:bg-white/5 hover:text-white'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <Icon className={`w-5 h-5 ${item.color}`} />
-                        <span className="font-romantic text-[15px] tracking-wide font-semibold">{item.label}</span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        {item.badge && (
-                          <span className="text-[10px] bg-purple-500/20 text-purple-200 px-2 py-0.5 rounded-full border border-purple-400/30">
-                            {item.badge}
-                          </span>
-                        )}
-                        <ChevronRight className="w-4 h-4 text-white/30" />
-                      </div>
-                    </button>
-                  );
+              {/* Menu organizado por categorias */}
+              <div className="flex-1 overflow-y-auto py-1">
+                {drawerGroups.map((group) => {
+                  const items = drawerItems.filter((item) => group.ids.includes(item.id));
+                  if (!items.length) return null;
+                  return <section key={group.title} className="mb-4">
+                    <h3 className="px-3 pb-2 pt-1 text-[9px] font-extrabold tracking-[.2em] text-[#d8bd88]/70">{group.title}</h3>
+                    <div className="space-y-1">{items.map((item) => {
+                      const Icon = item.icon;
+                      const isSelected = extendedView === item.id;
+                      return <button key={item.id} id={`drawer-item-${item.id}`} onClick={() => setExtendedView(item.id)}
+                        className={`w-full flex items-center justify-between p-3 rounded-2xl transition-all cursor-pointer ${isSelected ? 'bg-white/[.07] border border-[#d8bd88]/30 text-white shadow-md' : 'border border-transparent text-white/70 hover:bg-white/5 hover:text-white'}`}>
+                        <div className="flex items-center gap-3"><Icon className={`w-5 h-5 ${item.color}`} /><span className="text-sm font-semibold tracking-wide">{item.label}</span></div>
+                        <div className="flex items-center gap-1.5">{item.badge && <span className="text-[10px] bg-white/10 text-[#f0dfbb] px-2 py-0.5 rounded-full border border-white/10">{item.badge}</span>}<ChevronRight className="w-4 h-4 text-white/30" /></div>
+                      </button>;
+                    })}</div>
+                  </section>;
                 })}
                 <div className="pt-2 space-y-1.5 border-t border-white/10 mt-2">
                   <button
