@@ -1216,3 +1216,25 @@ Importante:
 - Nenhum item, preço, saldo, compra, progresso, estado de cuidado ou cor foi modificado.
 - Acessórios ainda não foram anexados geometricamente ao GLB; o armário mantém as artes de catálogo existentes até a inspeção da hierarquia e dos pontos de encaixe do modelo.
 - Esta integração não conclui ainda casa, aquário ou árvore. Eles continuam pendentes de localizar e conectar seus GLBs centrais.
+
+
+============================================================
+44. FALLBACK PROCEDURAL NÃO DEVE OCULTAR FALHA DO PET GLB (04/12/2026)
+============================================================
+
+Arquivo alterado:
+- src/components/views/KittenView.tsx
+
+Mudança:
+- Na visualização principal de design do pet, o fallback antigo renderizava PetCanvas3D quando o GLB ainda não estava resolvido ou falhava ao carregar.
+- Esse fallback fazia o usuário continuar vendo um animal procedural, sem distinguir a falha de carregamento do GLB verdadeiro.
+- O fallback da visualização principal agora é um estado discreto de carregamento/indisponibilidade, sem desenhar outro animal no lugar do modelo solicitado.
+- PetCanvas3D continua preservado no modo 3D separado já existente; não foi removido do projeto nem das interações que pertencem a esse modo.
+- O menu do armário por categorias e suas ações não foram alterados.
+
+Commit:
+- 3e62a80d7f30af821aa604b44f4c53bf8a0b3091
+
+Validação pendente:
+- Abrir a prévia e confirmar que o GLB carrega de fato; caso não carregue, a tela deixa de mascarar a falha com um gato procedural.
+- O texto de estado é temporário e não representa a validação visual do modelo.
