@@ -1402,11 +1402,7 @@ export const KittenView: React.FC = () => {
               >
                 {kitten.isSleeping ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
                 <span>
-                  {kitten.isSleeping
-                    ? 'Acordar'
-                    : cdSleep > 0
-                    ? formatCooldownMs(cdSleep)
-                    : 'Dormir'}
+{kitten.isSleeping ? 'Acordar' : 'Dormir'}
                 </span>
               </button>
             </div>
