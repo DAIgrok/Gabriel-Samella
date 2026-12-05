@@ -53,7 +53,10 @@ function isDirectPetGlbSource(value?: string): boolean {
   const source = value?.trim();
   if (!source) return false;
   if (source.startsWith('idb://')) return true;
-  return /^https?:\\/\\//i.test(source) && /\\.(glb|gltf)(?:$|[?#])/i.test(source);
+  const isHttp = source.startsWith('https://') || source.startsWith('http://');
+  const path = source.split(/[?#]/, 1)[0].toLowerCase();
+  const hasGlbExtension = path.endsWith('.glb') || path.endsWith('.gltf');
+  return isHttp && hasGlbExtension;
 }
 
 export function resolvePetGlbUrl(petType: PetType, config?: CoupleConfig): string | undefined {
