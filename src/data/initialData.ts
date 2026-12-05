@@ -45,18 +45,22 @@ export {
 
 // Modelo 3D padrão do gatinho já salvo permanentemente para carregar automático na aba de pets
 export const DEFAULT_PET_GLB_URLS: Partial<Record<PetType, string>> = {
-  cat: 'https://skfb.ly/pQwNL',
+  cat: 'https://nigimqjplcczxcbygjba.supabase.co/storage/v1/object/public/Cat/cat__toon_animated.glb',
 };
 export const DEFAULT_FURNITURE_GLB_URLS: Record<string, string> = {};
 
+function isDirectPetGlbSource(value?: string): boolean {
+  const source = value?.trim();
+  if (!source) return false;
+  if (source.startsWith('idb://')) return true;
+  return /^https?:\\/\\//i.test(source) && /\\.(glb|gltf)(?:$|[?#])/i.test(source);
+}
+
 export function resolvePetGlbUrl(petType: PetType, config?: CoupleConfig): string | undefined {
-  const customMap = config?.customGlbModels?.pets;
-  if (customMap && Object.prototype.hasOwnProperty.call(customMap, petType)) {
-    const custom = customMap[petType]?.trim();
-    return custom || undefined;
-  }
-  const def = DEFAULT_PET_GLB_URLS[petType]?.trim();
-  return def || undefined;
+  const custom = config?.customGlbModels?.pets?.[petType]?.trim();
+  if (isDirectPetGlbSource(custom)) return custom;
+  const fallback = DEFAULT_PET_GLB_URLS[petType]?.trim();
+  return isDirectPetGlbSource(fallback) ? fallback : undefined;
 }
 
 export function resolveFurnitureGlbUrl(furnitureId: string, config?: CoupleConfig): string | undefined {
@@ -75,7 +79,7 @@ export const INITIAL_COUPLE_CONFIG: CoupleConfig = {
   creatorPasscode: '2010', // Modo Espectador oculto do Gabriel
   themeGlowColor: '#a78bfa',
   customGlbModels: {
-    pets: { cat: 'https://skfb.ly/pQwNL' },
+    pets: { cat: 'https://nigimqjplcczxcbygjba.supabase.co/storage/v1/object/public/Cat/cat__toon_animated.glb' },
     furniture: {},
   },
 };
