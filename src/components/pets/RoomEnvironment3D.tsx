@@ -164,11 +164,11 @@ export const RoomEnvironment3D: React.FC<Props> = ({ room, sleeping = false }) =
     };
     const observer = new ResizeObserver(resize);
     observer.observe(host); resize();
-    let frame = 0;
+    let animationTick = 0;
     const animate = () => {
-      frame++;
+      animationTick++;
       // Very subtle light breathing keeps the room alive without moving the camera.
-      fill.intensity = 19 + Math.sin(frame * .012) * 1.4;
+      fill.intensity = 19 + Math.sin(animationTick * .012) * 1.4;
       renderer.render(scene, camera);
     };
     renderer.setAnimationLoop(animate);
