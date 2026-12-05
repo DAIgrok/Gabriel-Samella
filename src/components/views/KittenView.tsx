@@ -23,6 +23,7 @@ import {
   Sparkles,
   Sofa,
   BedDouble,
+  Gamepad2,
   Lock,
   Home,
 } from 'lucide-react';
@@ -1418,75 +1419,44 @@ export const KittenView: React.FC = () => {
         </div>
       </div>
 
-      {/* Floating food action — stays reachable above the room dock */}
-      <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] right-4 z-[70]">
+      {/* Painel de alimentação: abre pelo item central da barra de jogo inferior */}
+      <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.6rem)] left-1/2 z-[75] w-[min(340px,calc(100vw-1.5rem))] -translate-x-1/2">
         <AnimatePresence>
           {isFoodMenuOpen && (
             <motion.div
-              initial={{ opacity: 0, y: 12, scale: 0.94 }}
+              initial={{ opacity: 0, y: 14, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.94 }}
-              className="mb-3 w-[min(300px,calc(100vw-2rem))] rounded-3xl border border-amber-200/25 bg-[#170d29]/95 p-3 shadow-[0_18px_55px_rgba(0,0,0,.5)] backdrop-blur-2xl"
+              exit={{ opacity: 0, y: 10, scale: 0.96 }}
+              className="rounded-3xl border border-amber-200/25 bg-[#170d29]/96 p-3 shadow-[0_18px_55px_rgba(0,0,0,.55)] backdrop-blur-2xl"
             >
               <div className="mb-2 flex items-center justify-between px-1">
-                <div>
-                  <p className="text-sm font-extrabold text-white">Comidinhas de {displayName}</p>
-                  <p className="text-[10px] text-amber-100/65">Escolha um petisco para alimentar</p>
-                </div>
+                <div><p className="text-sm font-extrabold text-white">Comidinhas de {displayName}</p><p className="text-[10px] text-amber-100/65">Escolha algo gostoso para ele</p></div>
                 <button type="button" onClick={() => setIsFoodMenuOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white" aria-label="Fechar comidas"><X className="h-4 w-4" /></button>
               </div>
-              {!hasKitchenAndBowl && !isSpectator && (
-                <button type="button" onClick={() => { setIsFoodMenuOpen(false); setExtendedView('casa'); }} className="mb-2 w-full rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-left text-[10px] text-amber-100">
-                  A cozinha e o pote de ração da Casa liberam a alimentação completa. Toque para abrir a Casa.
-                </button>
-              )}
+              {!hasKitchenAndBowl && !isSpectator && <button type="button" onClick={() => { setIsFoodMenuOpen(false); setExtendedView('casa'); }} className="mb-2 w-full rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-left text-[10px] text-amber-100">A cozinha e o pote da Casa liberam a alimentação completa. Abrir a Casa.</button>}
               <div className="grid grid-cols-2 gap-2">
-                {getFoodMenu().map((food) => (
-                  <button key={food.name} type="button" onClick={() => handleFeed(food.name, food.iconKey, food.hunger, food.happy)} disabled={isSpectator || cdFeed > 0} className="flex min-h-[58px] items-center gap-2 rounded-2xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-left transition active:scale-95 disabled:opacity-45">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-300/15 text-amber-200"><VectorGlyphIcon name={food.iconKey} className="h-5 w-5" /></span>
-                    <span className="min-w-0"><span className="block truncate text-xs font-bold text-white">{food.name}</span><span className="text-[9px] text-amber-100/65">{cdFeed > 0 ? formatCooldownMs(cdFeed) : `+ ${food.hunger} fome`}</span></span>
-                  </button>
-                ))}
-                <button type="button" onClick={handleDrinkWater} disabled={isSpectator || cdWater > 0} className="flex min-h-[58px] items-center gap-2 rounded-2xl border border-cyan-300/25 bg-cyan-400/10 px-3 py-2 text-left transition active:scale-95 disabled:opacity-45">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-300/15 text-cyan-200"><Droplets className="h-5 w-5" /></span>
-                  <span><span className="block text-xs font-bold text-white">Água fresca</span><span className="text-[9px] text-cyan-100/65">{cdWater > 0 ? formatCooldownMs(cdWater) : 'Matar a sede'}</span></span>
-                </button>
+                {getFoodMenu().map((food) => <button key={food.name} type="button" onClick={() => handleFeed(food.name, food.iconKey, food.hunger, food.happy)} disabled={isSpectator || cdFeed > 0} className="flex min-h-[56px] items-center gap-2 rounded-2xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-left transition active:scale-95 disabled:opacity-45"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-300/15 text-amber-200"><VectorGlyphIcon name={food.iconKey} className="h-5 w-5" /></span><span className="min-w-0"><span className="block truncate text-xs font-bold text-white">{food.name}</span><span className="text-[9px] text-amber-100/65">{cdFeed > 0 ? formatCooldownMs(cdFeed) : `+ ${food.hunger} fome`}</span></span></button>)}
+                <button type="button" onClick={handleDrinkWater} disabled={isSpectator || cdWater > 0} className="flex min-h-[56px] items-center gap-2 rounded-2xl border border-cyan-300/25 bg-cyan-400/10 px-3 py-2 text-left transition active:scale-95 disabled:opacity-45"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-300/15 text-cyan-200"><Droplets className="h-5 w-5" /></span><span><span className="block text-xs font-bold text-white">Água fresca</span><span className="text-[9px] text-cyan-100/65">{cdWater > 0 ? formatCooldownMs(cdWater) : 'Matar a sede'}</span></span></button>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
-        <motion.button type="button" whileTap={{ scale: 0.92 }} onClick={() => { setCurrentRoom('cozinha'); setIsFoodMenuOpen((open) => !open); setSpongeMode(false); }} aria-expanded={isFoodMenuOpen} className="ml-auto flex h-14 min-w-14 items-center justify-center gap-2 rounded-full border border-amber-100/45 bg-gradient-to-br from-amber-300 via-orange-400 to-amber-600 px-4 text-[#24132b] shadow-[0_8px_28px_rgba(245,158,11,.38)]">
-          <Utensils className="h-5 w-5" /><span className="text-xs font-black">Comida</span>
-          {cdFeed > 0 && <span className="absolute -right-1 -top-1 rounded-full border border-[#170d29] bg-white px-1.5 py-0.5 text-[9px] font-black text-[#24132b]">{formatCooldownMs(cdFeed)}</span>}
-        </motion.button>
       </div>
 
-      {/* Bottom 4-Room Dock */}
-      <div className="grid grid-cols-4 gap-2 glass-panel p-1.5 rounded-2xl border border-sky-500/20">
-        {ROOM_ORDER.map((room) => {
-          const meta = ROOM_META[room];
-          const isActive = currentRoom === room;
-          const RoomIcon =
-            room === 'sala' ? Sofa : room === 'cozinha' ? Utensils : room === 'banheiro' ? Bath : BedDouble;
-          return (
-            <button
-              key={room}
-              onClick={() => {
-                setCurrentRoom(room);
-                setSpongeMode(false);
-                soundEngine.playHeartPop();
-              }}
-              className={`min-h-[46px] rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold transition-all cursor-pointer ${
-                isActive
-                  ? 'bg-gradient-to-r from-sky-600 to-purple-600 text-white shadow-md'
-                  : 'text-purple-200/75 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              <RoomIcon className="w-4 h-4" />
-              <span className="hidden xs:inline sm:inline">{meta.label}</span>
-            </button>
-          );
-        })}
+      {/* Barra de jogo inferior inspirada no fluxo de cuidados do My Talking Tom */}
+      <div className="fixed inset-x-0 bottom-0 z-[70] px-2 pb-[max(env(safe-area-inset-bottom),.45rem)] pt-2">
+        <div className="mx-auto grid max-w-md grid-cols-5 gap-1.5 rounded-[26px] border border-white/15 bg-[#100a20]/95 p-1.5 shadow-[0_-8px_36px_rgba(8,5,20,.55)] backdrop-blur-2xl">
+          {[
+            { key: 'loja', label: 'Loja', icon: ShoppingBag, active: false, run: () => setExtendedView('loja'), tone: 'text-amber-200' },
+            { key: 'brincar', label: 'Brincar', icon: Gamepad2, active: currentRoom === 'sala', run: () => { setCurrentRoom('sala'); setIsFoodMenuOpen(false); setIsActionWheelOpen(true); }, tone: 'text-violet-200' },
+            { key: 'comida', label: 'Comida', icon: Utensils, active: currentRoom === 'cozinha' || isFoodMenuOpen, run: () => { setCurrentRoom('cozinha'); setIsFoodMenuOpen((open) => !open); setSpongeMode(false); setIsActionWheelOpen(false); }, tone: 'text-amber-200' },
+            { key: 'banho', label: 'Banho', icon: Bath, active: currentRoom === 'banheiro', run: () => { setCurrentRoom('banheiro'); setIsFoodMenuOpen(false); setSpongeMode(false); setIsActionWheelOpen(false); }, tone: 'text-cyan-200' },
+            { key: 'dormir', label: kitten.isSleeping ? 'Acordar' : 'Dormir', icon: Moon, active: currentRoom === 'quarto', run: () => { setCurrentRoom('quarto'); setIsFoodMenuOpen(false); setIsActionWheelOpen(false); if (!isSpectator) { toggleSleepKitten(); triggerCue(kitten.isSleeping ? 'idle' : 'sleep'); } }, tone: 'text-indigo-200' },
+          ].map((item) => {
+            const Icon = item.icon;
+            return <button key={item.key} type="button" onClick={item.run} aria-label={item.label} className={`flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-[19px] px-1 text-[9px] font-extrabold transition-all active:scale-95 ${item.active ? 'bg-gradient-to-b from-violet-500/35 to-sky-500/25 text-white ring-1 ring-white/20 shadow-inner' : 'text-white/70 hover:bg-white/5 hover:text-white'}`}><Icon className={`h-5 w-5 ${item.tone}`} /><span>{item.label}</span></button>;
+          })}
+        </div>
       </div>
 
       {typeof document !== 'undefined' && createPortal(drawersPortal, document.body)}
