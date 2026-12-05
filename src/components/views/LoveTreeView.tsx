@@ -24,6 +24,7 @@ import { soundEngine } from '../../utils/audioSynth';
 import { LoveTree2D } from '../tree/LoveTree2D';
 import { LoveTreeDesign } from '../tree/LoveTreeDesign';
 import { FantasyTreeCanvas } from '../3d/FantasyTreeCanvas';
+import { GlbModelStage } from '../3d/GlbModelStage';
 
 interface PromiseRibbon {
   id: string;
@@ -472,6 +473,9 @@ export const LoveTreeView: React.FC = () => {
         <div className="relative w-full my-1">
           {treeViewMode === '3d' ? (
             <div ref={stageRef} className="w-full relative">
+              {config.customGlbModels?.tree?.trim() ? (
+                <GlbModelStage src={config.customGlbModels.tree.trim()} label="Árvore do Amor" />
+              ) : (
               <FantasyTreeCanvas
                 level={currentLevel}
                 seasonalEvent={activeSeasonalEvent}
@@ -495,6 +499,7 @@ export const LoveTreeView: React.FC = () => {
                   showToast('A Árvore do Amor vibra com o carinho de vocês! ♡', 'sparkles');
                 }}
               />
+              )}
               <button
                 type="button"
                 onClick={() =>
