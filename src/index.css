@@ -646,14 +646,13 @@ body{background:#100b18}
 /* Identidade confortável: oliva suave, linho, areia e madeira clara. */
 :root{--nm-night:#f3efe7;--nm-midnight:#e8e2d7;--nm-blue:#82947b;--nm-blue-soft:#aab99f;--nm-violet:#9cae91;--nm-violet-deep:#5f735a;--nm-gold:#c5a875;--nm-gold-light:#e1cda5;--nm-gold-muted:rgba(197,168,117,.16);--nm-glass:rgba(249,247,241,.86);--nm-line:rgba(91,111,83,.18)}
 body{background:#f3efe7;color:#2c342b}
-.nm-app-shell{background:radial-gradient(ellipse at 12% 0%,rgba(174,190,158,.22),transparent 38%),radial-gradient(ellipse at 90% 12%,rgba(216,195,157,.14),transparent 32%),linear-gradient(155deg,#f4f0e8 0%,#ebe6dc 58%,#f7f4ed 100%)!important;color:#2c342b}
-.nm-app-shell .nm-bottom-nav,.nm-app-shell .nm-drawer{background:rgba(250,248,242,.96)!important;border-color:rgba(96,116,88,.18)!important;color:#303a30;box-shadow:0 12px 35px rgba(52,59,45,.12)!important}
+.nm-app-shell{background:radial-gradient(ellipse at 12% 0%,rgba(126,148,112,.2),transparent 38%),radial-gradient(ellipse at 90% 12%,rgba(197,168,117,.1),transparent 32%),linear-gradient(155deg,#1d251d 0%,#20281f 58%,#171e18 100%)!important;color:#f3f0e7}
+.nm-app-shell .nm-bottom-nav,.nm-app-shell .nm-drawer{background:rgba(30,39,30,.97)!important;border-color:rgba(174,190,158,.2)!important;color:#f3f0e7;box-shadow:0 12px 35px rgba(0,0,0,.28)!important}
 .nm-app-shell .nm-nav-active{background:linear-gradient(135deg,rgba(137,159,126,.18),rgba(214,190,145,.18))!important;border-color:rgba(126,148,112,.3)!important}
 .nm-app-shell .nm-hero{background:radial-gradient(ellipse at 84% 8%,rgba(195,207,180,.36),transparent 40%),radial-gradient(ellipse at 70% 100%,rgba(216,189,136,.2),transparent 48%),linear-gradient(118deg,#354238 0%,#53624e 56%,#7d8265 100%)!important;border-color:rgba(255,255,255,.45)!important}
-.nm-app-shell .glass-panel,.nm-app-shell .glass-panel-interactive,.nm-app-shell .glass-card-glow{background:linear-gradient(145deg,rgba(255,255,252,.94),rgba(239,235,226,.94));border-color:rgba(102,123,94,.17);box-shadow:0 10px 28px rgba(50,58,45,.09),inset 0 1px 0 rgba(255,255,255,.85);color:#30382f}
-.nm-app-shell .glass-panel-interactive:hover{border-color:rgba(126,148,112,.42);background:#fffefa}
+.nm-app-shell .glass-panel,.nm-app-shell .glass-panel-interactive,.nm-app-shell .glass-card-glow{background:linear-gradient(145deg,rgba(49,62,47,.94),rgba(29,38,29,.96));border-color:rgba(174,190,158,.2);box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.08);color:#f3f0e7}
+.nm-app-shell .glass-panel-interactive:hover{border-color:rgba(197,168,117,.5);background:linear-gradient(145deg,rgba(61,75,57,.96),rgba(35,46,34,.98))}
 .nm-app-shell [class~="text-pink-100"],.nm-app-shell [class~="text-pink-200"],.nm-app-shell [class~="text-pink-300"],.nm-app-shell [class~="text-purple-200"]{color:#687b62!important}
-.nm-app-shell [class~="text-white"]{color:#f9f7f0}
 .nm-app-shell .login-screen-shell{background:radial-gradient(ellipse at 18% 12%,rgba(191,204,178,.56),transparent 42%),radial-gradient(ellipse at 86% 88%,rgba(222,201,165,.42),transparent 40%),#f3efe7!important}
 .nm-app-shell .login-backdrop img{opacity:.24;filter:saturate(.68) blur(2px)}
 .nm-app-shell .login-backdrop-shade{background:linear-gradient(180deg,rgba(243,239,231,.18),rgba(243,239,231,.74)),radial-gradient(ellipse at center,rgba(243,239,231,.04),rgba(243,239,231,.55))}
