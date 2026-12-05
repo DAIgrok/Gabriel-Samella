@@ -1769,3 +1769,108 @@ Pendências seguintes:
 2. Ajustar o palco GLB do Pet para ocupar a área imersiva, revisar câmera, escala, materiais e chão.
 3. Testar todas as quatro salas, o botão de comida, cooldowns e persistência em dois dispositivos.
 4. Validar build e prévia Vercel antes de qualquer promoção para produção.
+
+
+
+============================================================
+56. RETOMADA COM VERIFICAÇÃO DO REPOSITÓRIO, PRÉVIA E STORAGE (04/12/2026)
+============================================================
+
+Retomada realizada a partir do README completo e dos arquivos existentes. Nenhuma arquitetura foi reiniciada e nenhuma alteração de produção foi feita.
+
+1. REPOSITÓRIO E BRANCH
+- Repositório: DAIgrok/Gabriel-Samella.
+- Branch confirmada: redesign/nosso-mundo-evolucao.
+- README.txt foi lido integralmente (1.772 linhas antes desta seção). As seções anteriores, inclusive 55, foram preservadas.
+- Arquivos reabertos diretamente na branch:
+  - src/components/views/KittenView.tsx
+  - src/components/views/LoveTreeView.tsx
+  - src/components/views/DreamHouseView.tsx
+  - src/components/pets/ModelViewerPetStage.tsx
+  - src/data/initialData.ts
+- A lógica atual da Árvore usa config.customGlbModels.tree quando há URL e treeViewMode está em 3D; a Casa usa config.customGlbModels.house quando há URL. Os dois ramos de GLB já estão preparados para tela cheia.
+- O botão flutuante "Comida" e o painel compacto continuam presentes em KittenView.tsx; os quatro cômodos permanecem no componente. Esta leitura de código não substitui teste de interação no navegador.
+
+2. PRÉVIA VERCEL
+- Projeto existente: gabriel-samella-bmfs (prj_Cw46pg6l5PaGGKFWFHulkWHN4P3r).
+- Deployment verificado: dpl_CbbVVKWy6DKyvRqGaJt521tB9aoz.
+- Estado real: READY.
+- Commit implantado: eeace5e9909ca9747fbfb5593677d1602d28b448.
+- Branch reportada pelo Vercel: redesign/nosso-mundo-evolucao.
+- Alias da branch: https://gabriel-samella-bmfs-git-redesign-nosso-mundo-evolucao-daigrok.vercel.app
+- A URL da prévia respondeu HTTP 200 e entregou o HTML do app.
+- O build transformou 2.237 módulos e concluiu com "built in 10.36s"; deployment completado.
+- Aviso do build: bundle principal index JS de aproximadamente 3.174 kB (gzip 853 kB), acima do aviso de 500 kB. É uma oportunidade futura de code-splitting; não foi alterado nesta retomada.
+- READY + HTTP 200 confirmam implantação e entrega do HTML, não comprovam renderização visual, funcionamento do GLB ou QA em Android.
+- O HTML contém canonical apontando para https://nosso-mundo-gs.vercel.app; isso não foi alterado nesta retomada.
+
+3. PET GLB — STORAGE REVALIDADO
+- Projeto Supabase separado: Cat.gls (ref nigimqjplcczxcbygjba).
+- Bucket Cat: público; file_size_limit=null; allowed_mime_types=null.
+- Objeto encontrado: cat__toon_animated.glb.
+- Metadados atuais: MIME model/gltf-binary; 1.005.628 bytes.
+- URL pública configurada no código permanece:
+  https://nigimqjplcczxcbygjba.supabase.co/storage/v1/object/public/Cat/cat__toon_animated.glb
+- A consulta confirmou existência e metadados no Storage. O download direto do binário e a inspeção visual no navegador não foram possíveis nesta sessão; materiais, animações e orientação ainda não estão aprovados visualmente.
+- Políticas atuais em storage.objects no projeto Cat.gls: SELECT público e INSERT para anon/authenticated estão limitados ao bucket chat-media. Não há política de upload para o bucket Cat. Portanto, o bucket tem capacidade/tipo compatíveis, mas não aceita upload pelo fluxo atual sem uma autorização específica.
+
+4. BUCKET DO PROJETO PRINCIPAL
+- Projeto Supabase Gabriel-samella (ref nwwvqudztjhxwxovhsjt).
+- Bucket pet-assets: público, limite de 5.242.880 bytes (5 MiB), MIME permitido model/gltf-binary e application/octet-stream.
+- Nenhum objeto foi encontrado nesse bucket.
+- Política atual de INSERT está restrita ao caminho pets/cat__toon_animated.glb; a leitura pública é limitada ao bucket pet-assets.
+- O limite de 5 MiB comporta a árvore mobile (4.583.652 bytes), mas não a casa mobile (22.184.436 bytes). A policy de INSERT atual também não autoriza os dois caminhos da árvore/casa.
+- Não foi alterado limite, bucket, política RLS ou permissão nesta retomada. Não abrir escrita anônima ampla nem expor service_role para contornar o bloqueio.
+
+5. GLBs DA CASA E DA ÁRVORE — ARQUIVOS RECUPERADOS E REVALIDADOS
+- A busca na Library confirmou novamente os arquivos originais e um ZIP de derivados mobile.
+- ZIP: Nosso-Mundo-GLBs-mobile-recuperados.zip, 22.063.312 bytes, recuperado da Library e extraído no ambiente de trabalho.
+- Conteúdo:
+  - public/glbbiel/forest_house_mobile.glb — 22.184.436 bytes.
+  - public/glbbiel/stylized_tree_diorama_mobile.glb — 4.583.652 bytes.
+  - public/glbbiel/ATTRIBUTION.txt — créditos e licença.
+- Validação binária realizada nos dois derivados:
+  - Cabeçalho glTF GLB 2.0 válido.
+  - Comprimento declarado no cabeçalho corresponde ao tamanho real.
+  - Casa: 129 nodes, 60 meshes, 46 materials, 44 textures, 0 animations.
+  - Árvore: 9 nodes, 8 meshes, 8 materials, 16 textures, 0 animations.
+- SHA-256 da casa mobile: de916f305de1c1ee5b30e995b3b08392a8bc88918127119e002a12d9398f9564.
+- SHA-256 da árvore mobile: 3426265dd0258e67232f467dbad4f45b7b8da4e4b7c73e429b54dbc6a23b5a0b.
+- A árvore mobile é significativamente menor; a casa mobile mantém os 60 meshes e 46 materiais, com texturas reduzidas/comprimidas.
+- Nenhum arquivo foi enviado ao Storage ou ao GitHub nesta retomada.
+- Créditos mantidos no ATTRIBUTION.txt:
+  - Casa: "Forest-sided, a peaceful place to live: Diorama", Cleuza Costa, CC BY 4.0.
+  - Árvore: "Stylized Tree Diorama", TheCrownLP99, CC BY 4.0.
+- Os dois arquivos não contêm animações; interações futuras deverão ser implementadas na cena, não atribuídas aos GLBs.
+
+6. DRIVE E LIMITAÇÃO DE ACESSO
+- A pasta compartilhada fornecida por Gabriel foi tentada novamente:
+  https://drive.google.com/drive/folders/1PuloLRkovYv9JnwYiLcwBwbutcHz6teA
+- A ferramenta web e o download externo do ambiente retornaram falha de acesso. Não foi possível listar os arquivos do Drive nesta sessão.
+- A recuperação da Library funcionou e confirmou os binários mobile; portanto, não é necessário pedir os arquivos novamente neste momento.
+
+7. DECISÃO DE ARMAZENAMENTO / PRÓXIMO BLOQUEIO
+- Tecnicamente, o bucket Cat é o candidato com capacidade mais adequada: público, sem limite de tamanho configurado e sem filtro MIME.
+- Operacionalmente, ele não permite upload de novos GLBs pelas policies atuais. Não foi criada permissão aberta.
+- O bucket pet-assets do projeto principal não serve para a casa no estado atual: limite 5 MiB e policy de upload restrita a um único caminho do gato.
+- Próximo passo seguro: definir um canal de upload autenticado e limitado a estes assets, com autorização real do criador, sem chave service_role no navegador; depois enviar para paths independentes, validar HTTP/MIME/bytes e configurar os slots de Casa e Árvore.
+- O conector Supabase disponível nesta sessão expõe SQL e Edge Functions, mas não oferece uma ação direta de upload de Storage nem gerenciamento de secrets nesta lista de ferramentas. Não improvisar upload via policy pública.
+- A integração da Casa e da Árvore no runtime está pronta para receber URLs, mas os slots continuam sem URLs configuradas; não declarar os modelos visíveis até o upload e o teste no browser.
+
+8. ESTADO FINAL DESTA RETOMADA
+Concluído:
+- README e branch rechecados.
+- Deployment da branch confirmado READY e HTML da prévia respondendo HTTP 200.
+- Metadados e policies dos dois buckets reconsultados.
+- ZIP mobile recuperado novamente da Library e os dois GLBs validados estruturalmente.
+- Código atual dos componentes de Pet, Casa e Árvore relido.
+
+Pendente:
+- Upload seguro dos GLBs mobile para armazenamento compartilhado.
+- Teste visual real do gato e correções de material, orientação, contato com o chão e animações.
+- Configurar e testar Casa/Árvore GLB em 360° no Android.
+- Corrigir/planejar code-splitting do bundle principal acima de 3 MB.
+- QA das quatro salas do Pet, botão de comida, cooldowns e persistência em dois dispositivos.
+- Testes visuais e funcionais de todas as rotas continuam pendentes.
+
+Commits de código anteriores permanecem preservados; esta retomada registra apenas novas verificações e não altera código do app, banco, Storage, RLS, autenticação ou produção.
