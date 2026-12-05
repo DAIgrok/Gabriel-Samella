@@ -37,6 +37,7 @@ import {
 import { HOUSE_CATEGORY_META, HOUSE_ROOM_PRICES } from '../../data/houseFurnitureCatalog';
 import { HouseFurnitureCategory, HouseRoomId } from '../../types';
 import { DreamHouseWorld3D } from '../3d/DreamHouseWorld3D';
+import { GlbModelStage } from '../3d/GlbModelStage';
 import {
   DiamondGemIcon,
   DreamHouseCrestIcon,
@@ -209,7 +210,9 @@ export const DreamHouseView: React.FC = () => {
       {/* 3D Viewport Stage with Real-Time Climatic Sky Backdrop */}
       <div className="relative rounded-3xl border border-purple-500/30 shadow-2xl overflow-hidden">
         <div ref={stageRef} className="w-full">
-          {isWorldView ? (
+          {config.customGlbModels?.house?.trim() ? (
+            <GlbModelStage src={config.customGlbModels.house.trim()} label="Casa" />
+          ) : isWorldView ? (
             <DreamHouseWorld3D
               rooms={unlockedRooms}
               roomTransforms={dreamHouse.roomTransforms}
