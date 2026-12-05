@@ -2362,3 +2362,34 @@ VALIDAÇÃO
 - Correção aplicada nesta revisão: fechamento do callback restaurado; contraste inativo da navegação ajustado para text-white/70 e estado ativo para violeta mais claro.
 - O conteúdo de Cartas permanece no código e no tipo de rota; apenas os atalhos visíveis foram retirados.
 - Novo teste TypeScript/build fica pendente após este commit. A prévia Vercel segue sem deployment novo devido ao build-rate-limit; não iniciar deploy manual.
+
+
+============================================================
+72. VALIDAÇÃO DA PRÉVIA, ENTREGA DOS GLBs E ESCOPO DOS MODELOS (05/12/2026)
+============================================================
+
+BUILD E DEPLOYMENT
+- Commit de código/documentação atual: f36645d5787db19a241114a854fcf75dee5db63c, branch redesign/nosso-mundo-evolucao.
+- GitHub Actions run 47503972238: completed/success. TypeScript check e Production build concluídos com sucesso.
+- Vercel deployment dpl_5FoyUsrshd3sBwZbyv1Vy1chmabQ: READY, projeto gabriel-samella-bmfs, commit f36645d, branch de teste. O alias da branch foi confirmado apontando para esse deployment.
+- HTML da prévia respondeu HTTP 200, título "Nosso Mundo ♡", com assets JS/CSS carregados.
+- A tentativa de Browser list_tabs não pôde acessar o navegador porque não havia contexto de navegador de origem. Portanto, não há captura visual real nesta sessão; a inspeção de layout/touch no aparelho ainda é necessária.
+
+ENTREGA REAL DOS MODELOS NA PRÉVIA
+- /glbbiel/asset-manifest.json respondeu HTTP 200, content-type application/json.
+- Todos os quatro arquivos responderam HTTP 200 e content-type model/gltf-binary:
+  - /glbbiel/cat_toon_animated_pbr.glb
+  - /glbbiel/tree-love.glb
+  - /glbbiel/cozy-home-exterior.glb
+  - /glbbiel/golden-carp.glb
+- tree-love.glb: 2.723.252 bytes; GLB 2.0; 1 nó, 1 mesh, 1 material, 2 texturas, sem animações; atributos POSITION, NORMAL, TEXCOORD_0 e TANGENT presentes. SHA-256: 089ff5a34ab8a833525c7939428d335a9c27a7affe7f4fdf66fe32e72ad8ec21.
+- cozy-home-exterior.glb: 8.901.824 bytes; GLB 2.0; 95 nós, 87 meshes, 27 materiais, 48 texturas, sem animações. O JSON contém Floor | interior finish, Ceiling | sala, janelas/venezianas da sala, varanda, estrutura, telhado e paredes. Não há mobiliário interno nem múltiplos cômodos mobiliados confirmados; portanto é uma estrutura arquitetônica/casa com exterior e elementos de sala, não uma mansão mobiliada. SHA-256: e79ba2ac26a5f97de199147b8236c78f7f62ff8360fdd73afff2aab666f18116.
+- golden-carp.glb: 406.804 bytes; GLB 2.0; 1 mesh, 2.904 vértices, 1 material, 2 texturas, sem animações. O movimento no tanque é feito pelo sistema de nado existente; a cauda não tem animação própria no arquivo. SHA-256: f186562f305d9311bce65fbc301e24b1715df78b402cde910e866ac7e87d1af3.
+- cat_toon_animated_pbr.glb: 1.005.628 bytes; 13 animações verificadas no JSON: Dig, Eat, Feeding, Happy, Idle, Jump, Run, Sit, SitIdle, SitStandUp, Stand, Walk, Walk_2. O arquivo principal do gato permanece o mesmo.
+- Os quatro arquivos foram entregues pelo deployment Vercel e o manifesto registra tamanho, versão, nós/meshes, materiais, texturas, animações e hashes. Isso valida o download, empacotamento e entrega HTTP, mas não substitui validação visual do enquadramento, iluminação, controles por toque e comportamento das animações.
+
+LIMITES AINDA ABERTOS
+- Não foi localizado um GLB completo de aquário/tanque nos buckets, Cloudinary ou Biblioteca consultados. O tanque permanece uma cena Three.js; a carpa dourada agora é GLB real.
+- O arquivo de casa ainda não comprova uma mansão com interior mobiliado. Continuar procurando um modelo completo de interior e móveis compatíveis; não apresentar o modelo atual como mobiliado.
+- A árvore Cloudinary tree-love é um modelo estático sem animações embutidas. Vento, folhas, neve, flores e efeitos sazonais devem ser efeitos de cena separados, sem alterar a geometria original.
+- A prévia está pronta no projeto existente. Nenhum deploy manual foi disparado, nenhum projeto novo foi criado e main/produção não foi modificada.
