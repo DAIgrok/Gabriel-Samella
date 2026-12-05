@@ -44,7 +44,7 @@ function inspectGlb(buffer, filename) {
   }
   const jsonEnd = 20 + jsonLength;
   if (jsonEnd > buffer.length) throw new Error(`${filename}: JSON chunk truncado.`);
-  const document = JSON.parse(buffer.toString('utf8', 20, jsonEnd).replace(/\\0+$/g, '').trim());
+  const document = JSON.parse(buffer.toString('utf8', 20, jsonEnd).trim());
   if (document.asset?.version !== '2.0') {
     throw new Error(`${filename}: glTF asset.version não é 2.0.`);
   }
@@ -104,7 +104,7 @@ for (const model of models) {
 
 await writeFile(
   join(outputDirectory, 'asset-manifest.json'),
-  `${JSON.stringify(manifest, null, 2)}\\n`,
+  JSON.stringify(manifest, null, 2) + String.fromCharCode(10),
   'utf8'
 );
 console.log('[3D] Modelos da árvore, exterior da casa e carpa preparados.');
