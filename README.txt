@@ -1113,3 +1113,61 @@ Preservação:
 
 Validação pendente:
 - Conferir visualmente os cards do armário e da loja na prévia após a implantação.
+
+
+============================================================
+42. DIAGNÓSTICO REAL DA INTEGRAÇÃO GLB — PET, CASA E AQUÁRIO (04/12/2026)
+============================================================
+
+Pedido retomado por Gabriel:
+- O menu de pets separado por categorias foi aprovado e deve ser preservado exatamente como base de navegação/armário. O problema não é o menu: é o modelo do animal exibido, que ainda não corresponde ao GLB real solicitado.
+- A casa pode manter o ambiente ao redor que já existe, mas Gabriel prefere um GLB completo no centro da cena.
+- O aquário também deve priorizar um GLB central, em vez de depender apenas da composição 3D procedural atual.
+- A árvore continua entre as prioridades de integração GLB.
+
+Inspeção feita diretamente na branch redesign/nosso-mundo-evolucao:
+1. PET
+- src/data/initialData.ts define DEFAULT_PET_GLB_URLS.cat como https://skfb.ly/pQwNL. Isso é um link curto do Sketchfab, não um arquivo .glb direto.
+- src/components/pets/ModelViewerPetStage.tsx contém isLikelyHtmlPageUrl(), que rejeita links skfb.ly/sketchfab.com como fonte GLB direta.
+- src/components/views/KittenView.tsx passa resolvePetGlbUrl(currentPetType, config) ao ModelViewerPetStage e usa PetCanvas3D como fallback.
+- src/components/3d/PetCanvas3D.tsx constrói uma representação 3D procedural por espécie. Ela não é o GLB original do pet.
+- Consequência: o fluxo atual não comprova nem entrega o GLB do gatinho. O fallback procedural explica por que a prévia pode continuar mostrando um pet que não parece o modelo solicitado, mesmo com o armário melhorado.
+- O armário categorizado e as artes de catálogo 2D são uma camada separada; não devem ser confundidos com o modelo 3D do animal nem tratados como integração GLB.
+
+2. CASA
+- src/components/views/DreamHouseView.tsx usa DreamHouseWorld3D e DreamHouseCanvas3D. Não foi localizada referência a um GLB central da casa na configuração atual.
+- O objetivo de Gabriel é preservar o entorno aproveitável e substituir/adicionar o elemento central por um modelo GLB completo, sem reintroduzir menus antigos de cômodos como substituto do modelo pedido.
+
+3. AQUÁRIO
+- src/components/views/AquariumView.tsx usa src/components/3d/AquariumCanvas3D.tsx.
+- A cena atual é construída pelo canvas 3D do próprio app; não foi localizado um GLB de aquário conectado ao visualizador.
+- Objetivo: GLB central completo, mantendo os recursos de cuidado/interação existentes quando compatíveis e sem usar peixes redondos/cartoon como substitutos visuais.
+
+4. ASSETS E BLOQUEIO
+- A árvore de arquivos da branch foi inspecionada; não há arquivos .glb/.gltf versionados no repositório neste momento.
+- O histórico anterior registra os arquivos otimizados forest_house_mobile.glb e stylized_tree_diorama_mobile.glb (casa e árvore), mas não registra um arquivo pet GLB com nome ou URL confirmados.
+- O histórico registra que o bucket Supabase pet-assets foi criado, porém o GLB do pet ainda não havia sido carregado/conectado na última tentativa documentada.
+- Portanto, não inventar URL, não apontar o Sketchfab como se fosse o GLB, não substituir por outra ilustração e não declarar a integração concluída sem localizar/validar os arquivos binários reais.
+
+Próxima execução técnica:
+- Localizar/reobter os binários GLB reais já enviados por Gabriel e verificar seus nomes, tamanho, validade glTF, animações e compatibilidade mobile.
+- Conectar o GLB do pet como fonte real no ModelViewerPetStage; manter PetCanvas3D apenas como fallback de contingência, nunca como apresentação final declarada.
+- Investigar pontos de encaixe/estrutura do modelo antes de implementar acessórios 3D; não fingir que os SVGs 2D do armário estão aplicados ao corpo do pet.
+- Integrar o GLB central da casa e do aquário sem apagar as interações e estados já existentes que possam ser preservados.
+- Manter todas as alterações na branch de trabalho; não publicar na produção.
+
+Arquivos inspecionados nesta análise:
+- src/components/pets/ModelViewerPetStage.tsx
+- src/components/views/KittenView.tsx
+- src/components/3d/PetCanvas3D.tsx
+- src/data/initialData.ts
+- src/components/views/DreamHouseView.tsx
+- src/components/3d/DreamHouseWorld3D.tsx
+- src/components/3d/DreamHouseCanvas3D.tsx
+- src/components/views/AquariumView.tsx
+- src/components/3d/AquariumCanvas3D.tsx
+
+Status desta seção:
+- Diagnóstico de arquitetura concluído.
+- Nenhuma alteração visual foi feita nesta etapa, pois ainda não foi localizado o binário GLB real do pet/casa/aquário na branch. Evitar um novo fallback visual que apenas repita o problema relatado.
+- Integração real e validação visual continuam pendentes.
