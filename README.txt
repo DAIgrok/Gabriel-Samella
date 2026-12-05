@@ -1636,3 +1636,43 @@ Critérios de aceite:
 4. Gato sem material lavado/branco, apoiado no chão, orientação correta e animações de estado apropriadas.
 5. Árvore e casa exibem os GLBs completos, sem regressões de progresso e navegação.
 6. README atualizado a cada etapa, incluindo arquivos, commit, validação real e pendências.
+
+
+============================================================
+53. PRIMEIRA IMPLEMENTAÇÃO DO GERENCIADOR GLB + CONTROLE DE ANIMAÇÃO (04/12/2026)
+============================================================
+
+Implementado na branch redesign/nosso-mundo-evolucao:
+1. src/types.ts
+   - CustomGlbModelsConfig agora aceita campos tree e house, além de pets e furniture.
+2. src/components/views/AdminSettingsModal.tsx
+   - A aba de modelos 3D agora apresenta campos separados para URL direta da Árvore e da Casa.
+   - Os valores são carregados de config.customGlbModels e persistidos ao salvar.
+   - Slots existentes de Pet e móveis foram preservados.
+3. src/components/pets/ModelViewerPetStage.tsx
+   - Removido autoplay nativo do model-viewer.
+   - Removido fallback arbitrário para o primeiro clipe quando não há correspondência com as animações candidatas.
+   - O controlador do app passa a iniciar apenas clipes explicitamente reconhecidos pelo nome/estado solicitado; se não encontrar, não dispara um clipe aleatório.
+
+Limitações explícitas:
+- Os campos Árvore e Casa armazenam URLs, mas os componentes de visualização da árvore e casa ainda precisam consumir esses campos. A integração visual runtime permanece pendente.
+- O envio binário atual do slot Pet ainda usa IndexedDB local; não foi apresentado como upload permanente compartilhado.
+- Os novos campos de URL não enviam arquivos binários e não solucionam, por si só, a hospedagem.
+- A autenticação do criador continua sendo a implementação antiga no frontend; a senha não foi promovida a autorização segura server-side nesta etapa.
+- Não afirmar que a senha está protegida contra inspeção do bundle ou que só o dono pode alterar com segurança até implementar verificação server-side.
+- Nenhuma alteração de RLS, Storage, autenticação Supabase, banco de dados ou produção.
+
+Validação:
+- Alterações gravadas na branch:
+  - src/components/pets/ModelViewerPetStage.tsx — commit b197d6619b1bc7a783c93799fa6023587c91c0b5
+  - src/types.ts — commit 2ad762d038db6b00674aa7fe64b32276f9fa8366
+  - src/components/views/AdminSettingsModal.tsx — commit c63d707a0a91a7f5220121cdd1f1ab72f89e2ce5
+- Não houve execução local de typecheck/build nesta sessão. A prévia Vercel deve ser consultada e validada antes de considerar a alteração aprovada.
+- Não houve teste visual em Android nem inspeção do gato carregado.
+
+Próxima sequência:
+1. Fazer os visualizadores da árvore e casa lerem config.customGlbModels.tree/house.
+2. Adicionar upload real para os três slots com armazenamento persistente em nuvem e versionamento.
+3. Implementar autorização do criador no servidor, remover bypass/fallback fixo e proteger as ações de alteração.
+4. Corrigir material branco, chão, orientação e framing do gato após testar o GLB real.
+5. Testar build, prévia, dois dispositivos e persistência após reload.
