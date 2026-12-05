@@ -801,10 +801,10 @@ export const KittenView: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-      className="space-y-3 pb-32 sm:pb-24 max-w-xl mx-auto"
+      className="fixed inset-0 z-[60] h-[100svh] w-screen max-w-none overflow-hidden bg-[#100b18] text-white"
     >
       {/* Compact Unified Talking Tom Header */}
-      <div className="glass-panel px-3.5 py-2.5 rounded-2xl border border-sky-500/20 flex items-center justify-between gap-2">
+      <div className="fixed top-2 left-3 right-3 z-[95] mx-auto max-w-2xl glass-panel px-3.5 py-2.5 rounded-2xl border border-white/10 flex items-center justify-between gap-2 bg-[#21172b]/90 backdrop-blur-2xl">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-purple-600 flex items-center justify-center text-white shadow relative shrink-0">
             <VectorGlyphIcon name={currentSpecies.emoji} className="w-5 h-5" />
@@ -945,8 +945,8 @@ export const KittenView: React.FC = () => {
         </form>
       )}
 
-      {/* Compact 5 Gauges */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+      {/* Status fora do palco; será acessado pelo painel de opções. */}
+      <div className="hidden">
         {[
           { label: 'Fome', value: hungerVal, icon: Utensils, targetRoom: 'cozinha' as PetRoom },
           { label: 'Sede', value: thirstVal, icon: Droplets, targetRoom: 'cozinha' as PetRoom },
@@ -994,7 +994,7 @@ export const KittenView: React.FC = () => {
           if (touch) handleStageSoapInteract(touch.clientX, touch.clientY, e.currentTarget);
         }}
         onClick={(e) => handleStageSoapInteract(e.clientX, e.clientY, e.currentTarget)}
-        className={`relative rounded-3xl p-3.5 sm:p-4 border bg-gradient-to-b transition-all duration-500 overflow-hidden select-none min-h-[370px] flex flex-col justify-between ${getRoomBackdropClass()}`}
+        className={`fixed inset-0 z-[70] h-[100svh] w-screen rounded-none p-3.5 sm:p-4 border-0 bg-gradient-to-b transition-all duration-500 overflow-hidden select-none flex flex-col justify-between ${getRoomBackdropClass()}`}
       >
         {/* Cenário próprio de cada cômodo: decoração de fundo, sem bloquear o toque no pet. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -1022,7 +1022,7 @@ export const KittenView: React.FC = () => {
           </>}
           <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/25 to-transparent" />
         </div>
-        <div className="relative z-20 flex items-center justify-between gap-2">
+        <div className="fixed top-[4.8rem] left-3 right-3 z-[92] flex items-center justify-between gap-2">
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -1056,7 +1056,7 @@ export const KittenView: React.FC = () => {
         </div>
 
         {/* Speech Bubble + Corner Paint Bucket */}
-        <div className="relative z-30 flex items-start justify-between gap-2 mt-2">
+        <div className="fixed top-[7.8rem] left-3 right-3 z-[92] flex items-start justify-between gap-2 mt-2 pointer-events-none">
           <div className="w-10 shrink-0" />
           <motion.div
             key={petReaction}
@@ -1093,7 +1093,7 @@ export const KittenView: React.FC = () => {
         </div>
 
         {/* Palco 3D principal do mascote GLB */}
-        <div ref={stageRef} className="relative z-20 flex items-center justify-center my-1 min-h-[245px]">
+        <div ref={stageRef} className="absolute inset-0 z-20 flex items-center justify-center min-h-0 pointer-events-none">
           <AnimatePresence>
             {floatingBubbles.map((bubble) => (
               <motion.button
@@ -1168,10 +1168,7 @@ export const KittenView: React.FC = () => {
             <div className="w-full relative">
               {!isSpectator && currentPetType === 'cat' && (
                 <>
-                  <input ref={petGlbInputRef} type="file" accept=".glb,model/gltf-binary" onChange={handlePetGlbUpload} className="hidden" />
-                  <button type="button" disabled={isUploadingPetGlb} onClick={() => petGlbInputRef.current?.click()} className="absolute top-2 right-2 z-40 px-3 py-2 rounded-xl bg-[#0b1730]/90 border border-amber-200/35 text-amber-100 text-[10px] font-bold shadow-lg disabled:opacity-50">
-                    {isUploadingPetGlb ? 'Carregando GLB…' : 'Atualizar gatinho GLB'}
-                  </button>
+
                 </>
               )}
               <ModelViewerPetStage
@@ -1256,7 +1253,7 @@ export const KittenView: React.FC = () => {
         </div>
 
         {/* Menu radial de ações rápidas do pet */}
-        <div className="relative z-20 flex justify-center py-1">
+        <div className="fixed bottom-[5.7rem] left-1/2 z-[92] flex -translate-x-1/2 justify-center py-1">
           <div className="relative h-44 w-64 max-w-full">
             <AnimatePresence>
               {isActionWheelOpen && (
@@ -1316,7 +1313,7 @@ export const KittenView: React.FC = () => {
           </div>
         </div>
         {/* Room Action Tray */}
-        <div className="relative z-20 pt-2">
+        <div className="fixed bottom-[5.6rem] left-3 right-3 z-[92] pt-2">
           {currentRoom === 'sala' && (
             <div className="grid grid-cols-4 gap-2">
               <button
@@ -1351,7 +1348,7 @@ export const KittenView: React.FC = () => {
 
           {currentRoom === 'cozinha' && (
             <div className="rounded-2xl border border-amber-300/20 bg-amber-950/15 px-3 py-2 text-center text-[11px] text-amber-100/80">
-              A cozinha está pronta. Use o botão flutuante de comida para escolher um alimento.
+              A cozinha está pronta. Use Comida no menu inferior para escolher um alimento.
             </div>
           )}
 
@@ -1444,7 +1441,7 @@ export const KittenView: React.FC = () => {
       </div>
 
       {/* Painel de alimentação: abre pelo item central da barra de jogo inferior */}
-      <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.6rem)] left-1/2 z-[75] w-[min(340px,calc(100vw-1.5rem))] -translate-x-1/2">
+      <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.6rem)] left-1/2 z-[110] w-[min(340px,calc(100vw-1.5rem))] -translate-x-1/2">
         <AnimatePresence>
           {isFoodMenuOpen && (
             <motion.div
@@ -1468,7 +1465,7 @@ export const KittenView: React.FC = () => {
       </div>
 
       {/* Barra de jogo inferior inspirada no fluxo de cuidados do My Talking Tom */}
-      <div className="fixed inset-x-0 bottom-0 z-[70] px-2 pb-[max(env(safe-area-inset-bottom),.45rem)] pt-2">
+      <div className="fixed inset-x-0 bottom-0 z-[115] px-2 pb-[max(env(safe-area-inset-bottom),.45rem)] pt-2">
         <div className="mx-auto grid max-w-md grid-cols-5 gap-1.5 rounded-[26px] border border-white/15 bg-[#100a20]/95 p-1.5 shadow-[0_-8px_36px_rgba(8,5,20,.55)] backdrop-blur-2xl">
           {[
             { key: 'loja', label: 'Loja', icon: ShoppingBag, active: false, run: () => setExtendedView('loja'), tone: 'text-amber-200' },
