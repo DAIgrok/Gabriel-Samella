@@ -1376,3 +1376,29 @@ Próximo passo:
 - Localizar os binários reais de casa e árvore no Drive/branches/arquivos anteriores. Depois verificar tamanho e integridade. Se forem maiores que 5 MiB, o bucket Cat é tecnicamente mais adequado entre os dois buckets inspecionados, sujeito à confirmação de acesso de upload e à decisão de manter o projeto separado.
 - Validar o GLB do gato no navegador quando houver contexto de browser disponível. A existência e os metadados estão confirmados; animações e aparência continuam sem validação visual.
 
+
+
+============================================================
+48. INVESTIGAÇÃO DE BRANCHES ANTIGAS E PASTA GLBBIEL (04/12/2026)
+============================================================
+
+Foi feita uma busca adicional nas branches do repositório, pois o histórico mencionava arquivos anteriormente colocados em glbbiel/.
+
+Branches encontradas:
+- feat/dream-house-wall-openings — HEAD 83cdb4814aa7bf2b5267f3755deb1dea877a5a78.
+- feat/tree-love-glb-integration — HEAD 13476e9c55b03dd7ea969321fbb7852acf28b0ad.
+- main — HEAD 682937f3ae3d2ab4853c1c1e7d0ba93689089be0.
+- redesign/nosso-mundo-evolucao — HEAD c6e2d5db81c601d856cce3ae62c148dd132d006c.
+
+Inspeção:
+- A árvore Git recursiva da branch feat/dream-house-wall-openings contém public/glbbiel/, mas a pasta contém apenas ATTRIBUTION.txt (816 bytes); nenhum .glb/.gltf.
+- A árvore Git recursiva da branch feat/tree-love-glb-integration não retornou arquivos .glb/.gltf nem pasta glbbiel correspondente.
+- Busca de commits pelos nomes forest_house_mobile e stylized_tree_diorama não retornou resultados.
+- Busca pelo histórico do caminho public/glbbiel não retornou commits associados.
+- Não foi feito checkout, merge, cherry-pick ou alteração dessas branches; apenas leitura.
+
+Conclusão:
+- A referência histórica a public/glbbiel não permite recuperar os binários: no snapshot da branch antiga inspecionada, a pasta contém somente o arquivo de atribuição.
+- Os GLBs de casa e árvore ainda não foram recuperados do GitHub.
+- Continuar procurando no Drive compartilhado e em fontes externas que Gabriel já forneceu. Não pedir reenvio antes de esgotar essas possibilidades.
+
