@@ -386,8 +386,8 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
     nextPets: Partial<Record<PetType, string>>,
     nextFurniture: Record<string, string>,
     toastText?: string,
-    nextTree: string = config.customGlbModels?.tree || '',
-    nextHouse: string = config.customGlbModels?.house || ''
+    nextTree: string = treeGlbDraft,
+    nextHouse: string = houseGlbDraft
   ) => {
     const cleanedPets: Partial<Record<PetType, string>> = {};
     (Object.entries(nextPets) as [PetType, string | undefined][]).forEach(([k, v]) => {
