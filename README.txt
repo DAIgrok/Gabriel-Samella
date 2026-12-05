@@ -1729,3 +1729,43 @@ Próximas pendências reais:
 2. Validar build, carregamento, escala/orientação e controles no Android.
 3. Corrigir o gato com base no arquivo real e nos materiais/nomes de animação efetivos.
 4. Implementar upload autenticado no servidor, versionamento e autorização segura do criador.
+
+
+============================================================
+55. UX PET TIPO SIMULADOR + GLBs IMERSIVOS (04/12/2026)
+============================================================
+
+Implementado na branch redesign/nosso-mundo-evolucao:
+
+1. Experiência do Pet:
+   - Ações de comida foram retiradas do painel fixo da cozinha e movidas para um botão flutuante "Comida", acessível sobre a navegação inferior.
+   - O botão abre um painel compacto de alimentos e água com animação, estados de cooldown e visual premium.
+   - Ao abrir comida, o cômodo muda para Cozinha; após alimentar/beber, o painel fecha.
+   - Mantidos os quatro cômodos (Sala, Cozinha, Banheiro e Quarto), com ações próprias por cômodo, cuidados, sono, banho, brinquedos, carinho, XP, moedas, reações e acessórios.
+   - Mantida a referência de mecânicas de pet virtual: cômodos temáticos, necessidades, interação direta, alimentação, banho, sono e brincadeiras. Não foi copiada identidade visual, personagens, assets ou telas proprietárias de Talking Tom.
+
+2. Árvore GLB:
+   - Visualização em tela cheia por padrão (100dvh), com botões flutuantes de foto, expandir/recolher, regar, sol, podar e colher quando desbloqueado.
+   - Mantidos os limites de cooldown e o bloqueio de ações para espectador.
+
+3. Casa GLB:
+   - Visualização em tela cheia por padrão (100dvh), com controles discretos para foto e expandir/recolher.
+   - A experiência antiga de construção não é mostrada quando existe uma URL de Casa GLB, conforme pedido de priorizar o modelo completo.
+
+Limitações e validação:
+- Os slots precisam conter URLs públicas válidas para que os modelos apareçam. Os GLBs recuperados ainda não foram publicados em armazenamento compartilhado.
+- A aba de Pet ainda usa o arquivo GLB de gato já configurado, que requer inspeção visual real para resolver material branco, flutuação, orientação e correspondência das animações.
+- As interações de comida continuam sujeitas às regras atuais de cooldown e ao estado de cozinha/pote; nenhum sistema de economia ou progressão foi removido.
+- A implantação Vercel desta revisão precisa terminar antes da validação visual em Android.
+- Não foi alterada produção, nem banco, Storage ou políticas de acesso.
+
+Commits desta etapa:
+- 02f5085cccbc0f86e198613027af5852ebfbac94 — botão flutuante de comida e painel de alimentos.
+- b2235b7aebd768c765a31d2e9e66eceb55722c13 — Casa GLB em tela cheia.
+- 91c22a38544e070ef503a577d092c50708d622ba — Árvore GLB em tela cheia com ações preservadas.
+
+Pendências seguintes:
+1. Publicar os arquivos GLB da árvore e da casa no armazenamento compartilhado e configurar URLs.
+2. Ajustar o palco GLB do Pet para ocupar a área imersiva, revisar câmera, escala, materiais e chão.
+3. Testar todas as quatro salas, o botão de comida, cooldowns e persistência em dois dispositivos.
+4. Validar build e prévia Vercel antes de qualquer promoção para produção.
