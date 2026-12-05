@@ -1402,3 +1402,77 @@ Conclusão:
 - Os GLBs de casa e árvore ainda não foram recuperados do GitHub.
 - Continuar procurando no Drive compartilhado e em fontes externas que Gabriel já forneceu. Não pedir reenvio antes de esgotar essas possibilidades.
 
+
+
+============================================================
+49. RECUPERAÇÃO DOS GLBs DA BIBLIOTECA CHATGPT (04/12/2026)
+============================================================
+
+Gabriel forneceu dois links diretos de arquivos da Biblioteca ChatGPT:
+- libfile_5d6d4ce82bcc8191a5172a1fcedb5e71
+- libfile_5b83a271e0a48191836e11fb7464847e
+
+Ambos foram localizados na Library e materializados com sucesso no ambiente de trabalho. Também foi localizado e materializado o ZIP otimizado da mesma série.
+
+Arquivos originais recuperados:
+1. Árvore original:
+   stylized_tree_diorama (1)(1).glb
+   Tamanho: 44.805.396 bytes (~42,73 MiB).
+   GLB 2.0 válido; cabeçalho e comprimento declarados conferem.
+   Estrutura: 16.905 nodes, 8.414 meshes, 8 materials, 13 textures, 0 animations.
+   Metadados internos: título Stylized Tree Diorama; autor TheCrownLP99; licença CC-BY-4.0.
+2. Diorama da casa/floresta original:
+   forest-sided_a_peaceful_place_to_live_diorama(1).glb
+   Tamanho: 66.518.964 bytes (~63,44 MiB).
+   GLB 2.0 válido; cabeçalho e comprimento declarados conferem.
+   Estrutura: 129 nodes, 60 meshes, 46 materials, 44 textures, 0 animations.
+   Metadados internos: título Forest-sided, a peaceful place to live: Diorama; autora Cleuza Costa; licença CC-BY-4.0.
+
+Pacote otimizado recuperado:
+- nosso-mundo-modelos-otimizados(3)(1).zip
+- Tamanho ZIP: 22.063.312 bytes.
+- Conteúdo:
+  public/glbbiel/forest_house_mobile.glb — 22.184.436 bytes.
+  public/glbbiel/stylized_tree_diorama_mobile.glb — 4.583.652 bytes.
+  public/glbbiel/ATTRIBUTION.txt — 739 bytes.
+- Ambos os GLBs extraídos para inspeção e validados como GLB 2.0 com tamanho declarado correto.
+- Casa mobile: 129 nodes, 60 meshes, 46 materials, 44 textures, 0 animations.
+- Árvore mobile: 9 nodes, 8 meshes, 8 materials, 16 textures, 0 animations.
+- A atribuição informa CC BY 4.0 para os dois modelos e descreve as otimizações: geometria repetida combinada por material na árvore e redimensionamento/compressão de texturas para entrega mobile. Os originais não foram sobrescritos.
+
+Caminhos locais temporários no ambiente desta sessão:
+- /mnt/data/recovered_glbs/forest_house_mobile.glb
+- /mnt/data/recovered_glbs/stylized_tree_diorama_mobile.glb
+- Originais e ZIP em /mnt/data/files/
+Esses caminhos pertencem ao ambiente de trabalho e não são URLs públicas do site nem arquivos versionados no Git.
+
+Análise técnica:
+- A versão mobile da árvore tem cerca de 4,58 MB e é candidata para upload no Cloudinary, cujo limite informado nesta conta é 10 MiB para imagens e 10 MiB para raw. O upload foi tentado por caminho local, mas o conector rejeitou o caminho com "Unsupported source URL"; nenhum arquivo foi enviado.
+- A versão mobile da casa tem cerca de 22,18 MB e excede o limite de 10 MiB informado pela conta Cloudinary. Não tentar forçar upload nem fragmentar o GLB.
+- Cloudinary usage consultado: plano Free; uso de créditos 0,23/25 (0,92%). Storage usage 202.702.459 bytes; bandwidth 48.236.362 bytes. A consulta não indica custo adicional por tentativa, mas o limite individual de upload permanece.
+- Bucket Supabase Cat, no projeto nigimqjplcczxcbygjba, é público e não declara file_size_limit nem allowed_mime_types. É o destino mais promissor para os dois GLBs; contudo, a integração MCP disponível nesta sessão só permite consulta SQL e não oferece operação direta de upload Storage. Não usar SQL para tentar ler arquivos locais ou forçar upload.
+- Bucket pet-assets do projeto principal nwwvqudztjhxwxovhsjt tem limite de 5 MiB, portanto não comporta a casa e fica no limite/sem margem para a árvore de 4,58 MB.
+
+Limitações dos modelos:
+- Os dois modelos de árvore e casa não contêm animações GLB embutidas (animations=0). Qualquer movimento ambiental ou de NPC deverá ser implementado separadamente no Three.js, sem afirmar que o GLB já possui animações.
+- A árvore mobile otimizada reduziu drasticamente a estrutura em relação à árvore original (16.905 nodes / 8.414 meshes para 9 nodes / 8 meshes). Preservar a versão original na Library e comparar visualmente antes de decidir a versão final.
+- A casa mobile manteve a contagem de nodes/meshes/materials/textures em relação ao GLB original; a otimização relatada está nas texturas.
+- O modelo "Forest-sided..." é um diorama de floresta/casa, não foi confirmado como casa interiorizável. Não prometer transição para interior ou personalização de cômodos com esse asset.
+
+Estado:
+- Recuperação dos arquivos: CONCLUÍDA.
+- Validação estrutural dos quatro GLBs: CONCLUÍDA.
+- Inspeção visual no viewer: PENDENTE.
+- Upload dos modelos para hospedagem pública: PENDENTE.
+- Integração dos GLBs de casa e árvore no projeto: PENDENTE.
+- Nenhum binário foi enviado ao Cloudinary/Supabase nesta etapa.
+- Nenhuma alteração no código de runtime ou produção foi feita nesta etapa.
+
+Próximas ações prioritárias:
+1. Hospedar os dois GLBs mobile no bucket Cat do Supabase ou em outra origem pública que aceite os tamanhos reais.
+2. Confirmar por HTTP que as duas URLs servem os bytes corretos com MIME model/gltf-binary ou application/octet-stream e CORS adequado.
+3. Configurar a árvore no visualizador 3D existente e a casa no visualizador central da área da casa, sem substituir o modelo por cômodos procedurais.
+4. Comparar visualmente a versão mobile da árvore com a original para decidir se a redução de geometria preserva o aspecto desejado.
+5. Validar controles touch, enquadramento, carregamento, iluminação e desempenho em celular.
+6. Manter a atribuição CC BY 4.0 visível no local apropriado do app/README, conforme os créditos dos autores.
+
