@@ -381,7 +381,7 @@ export const LoveTreeView: React.FC = () => {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={isTreeGlbFullscreen ? "fixed inset-0 z-[90] h-[100dvh] w-screen overflow-hidden bg-[#100923]" : "w-full pb-24"}>
         <div ref={stageRef} className={isTreeGlbFullscreen ? "relative h-[100dvh] w-full overflow-hidden bg-[#100923]" : "relative overflow-hidden rounded-3xl border border-teal-300/20 bg-[#100923]"}>
-          <GlbModelStage src={config.customGlbModels.tree.trim()} label="Árvore do Amor" className={isTreeGlbFullscreen ? "h-[100dvh] min-h-0 rounded-none" : "h-[min(78vh,760px)] min-h-[420px] rounded-none"} />
+          <GlbModelStage src={config.customGlbModels.tree.trim()} label="Árvore do Amor" seasonalEvent={activeSeasonalEvent} className={isTreeGlbFullscreen ? "h-[100dvh] min-h-0 rounded-none" : "h-[min(78vh,760px)] min-h-[420px] rounded-none"} />
           <div className="absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-[#090414]/85 to-transparent px-4 pb-9 pt-[max(env(safe-area-inset-top),1rem)]">
             <div className="min-w-0"><p className="text-sm font-extrabold text-white">Árvore do Amor ♡</p><p className="text-[10px] text-teal-100/70">Nível {currentLevel} · {daysTogether} dias juntos</p></div>
             <div className="flex shrink-0 items-center gap-2">
@@ -446,7 +446,7 @@ export const LoveTreeView: React.FC = () => {
           {treeViewMode === '3d' ? (
             <div ref={stageRef} className="w-full relative">
               {config.customGlbModels?.tree?.trim() ? (
-                <GlbModelStage src={config.customGlbModels.tree.trim()} label="Árvore do Amor" />
+                <GlbModelStage src={config.customGlbModels.tree.trim()} label="Árvore do Amor" seasonalEvent={activeSeasonalEvent} />
               ) : (
                 <div className="flex min-h-[min(64vh,520px)] w-full flex-col items-center justify-center gap-4 rounded-3xl border border-teal-200/15 bg-[radial-gradient(ellipse_at_50%_35%,rgba(45,212,191,.16),transparent_58%),linear-gradient(160deg,#10252d,#0b1023_70%)] px-6 text-center">
                   <div className="flex h-20 w-20 items-center justify-center rounded-full border border-teal-100/20 bg-teal-200/10 text-teal-100 shadow-[0_0_50px_rgba(45,212,191,.14)]"><Trees className="h-9 w-9" /></div>
