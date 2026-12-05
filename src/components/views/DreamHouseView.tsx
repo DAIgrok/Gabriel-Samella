@@ -163,6 +163,32 @@ export const DreamHouseView: React.FC = () => {
     });
   };
 
+  if (config.customGlbModels?.house?.trim()) {
+    return (
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="w-full pb-24"
+      >
+        <div className="relative overflow-hidden rounded-3xl border border-violet-300/20 bg-[#100923] shadow-2xl">
+          <GlbModelStage
+            src={config.customGlbModels.house.trim()}
+            label="Casa"
+            className="h-[min(78vh,760px)] min-h-[420px] rounded-none"
+          />
+          <button
+            type="button"
+            onClick={() => captureVirtualPhoto(stageRef.current, 'Nossa Casa', 'Nosso Mundo ♡')}
+            className="absolute right-3 top-3 z-20 rounded-full border border-white/15 bg-black/55 px-3 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-md"
+          >
+            <Camera className="mr-1.5 inline h-3.5 w-3.5" /> Foto
+          </button>
+        </div>
+      </motion.div>
+    );
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
