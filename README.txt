@@ -2139,3 +2139,20 @@ Limites mantidos:
 - Cenários de sala, cozinha, banheiro e quarto estão em produção visual; a geração Picsart foi recusada por saldo de API insuficiente. Não foi criada nem publicada imagem de fundo a partir desse pedido ainda.
 - Física real de colisão/gravidade ainda não foi implementada nesta alteração; não declarar concluída.
 - Branch de trabalho: redesign/nosso-mundo-evolucao. Nenhuma alteração em produção.
+
+
+============================================================
+66. CENÁRIOS 3D E INTERAÇÕES LIVRES DO MASCOTE (05/12/2026)
+============================================================
+
+- Substituídos os desenhos CSS planos dos quatro cômodos por um componente Three.js dedicado: sala, cozinha, banheiro e quarto têm geometria 3D, paredes, piso, móveis, materiais, iluminação hemisférica/direcional, sombras e câmera fixa.
+- O cenário é renderizado em uma camada atrás do GLB do mascote; o modelo do gato continua sendo o GLB existente e não foi substituído por imagem.
+- Os cenários têm luz ambiente suave e variação discreta de iluminação. O centro do piso fica livre para manter o pet legível.
+- A geração de fundos no Picsart foi tentada em lote de quatro ambientes, mas a execução foi recusada por saldo de API insuficiente. Não houve cobrança nem assets gerados; por isso a solução implementada é geometria 3D local, sem dependência paga.
+- Removidos cooldowns de carinho, alimentação, água, banho, sono e brincadeiras/danças. As ações continuam respeitando espectador, estado de sono, pet ativo/morto, disponibilidade de cômodos e requisitos de pote/cozinha/banheiro.
+- O GLB não recebe autoplay; os clips só são acionados por ação explícita e a reprodução força loop=false.
+- Estatísticas agora aparecem em pequenas bolhas com ícone, valor numérico e contorno verde. O painel detalhado de cuidados continua acessível pelo botão de status.
+- A identidade global foi ajustada para oliva profundo, linho, areia e madeira clara, com login claro e confortável. O PIN e a autenticação não foram alterados.
+- Física real do corpo do pet (gravidade, colisão com móveis, empurrar/brincar com objetos e resposta física ao chão) ainda precisa ser implementada e testada. As sombras e a cena 3D não devem ser confundidas com um motor de física.
+- Próxima etapa: revisar visualmente os quatro cenários no Android, completar o sistema de física e continuar o refinamento do mascote e das animações individuais sem loop.
+- Branch: redesign/nosso-mundo-evolucao. Nenhuma alteração em produção.
