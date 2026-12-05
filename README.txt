@@ -1171,3 +1171,48 @@ Status desta seção:
 - Diagnóstico de arquitetura concluído.
 - Nenhuma alteração visual foi feita nesta etapa, pois ainda não foi localizado o binário GLB real do pet/casa/aquário na branch. Evitar um novo fallback visual que apenas repita o problema relatado.
 - Integração real e validação visual continuam pendentes.
+
+
+============================================================
+43. PET GLB REAL LOCALIZADO E CONECTADO À BRANCH (04/12/2026)
+============================================================
+
+Descoberta que corrige a pendência descrita na seção 42:
+- O arquivo do gatinho estava no projeto Supabase separado chamado "Cat.gls", ref nigimqjplcczxcbygjba, e não no bucket pet-assets do projeto principal.
+- Bucket público: Cat.
+- Objeto confirmado em storage.objects: cat__toon_animated.glb.
+- Tipo MIME: model/gltf-binary.
+- Tamanho registrado no Storage: 1.005.628 bytes (aprox. 0,96 MiB).
+- URL pública direta usada no app:
+  https://nigimqjplcczxcbygjba.supabase.co/storage/v1/object/public/Cat/cat__toon_animated.glb
+
+Arquivos alterados na branch redesign/nosso-mundo-evolucao:
+1. src/data/initialData.ts
+- DEFAULT_PET_GLB_URLS.cat agora aponta para o arquivo GLB direto no Supabase Storage.
+- INITIAL_COUPLE_CONFIG.customGlbModels.pets.cat também passa a usar a URL direta.
+- resolvePetGlbUrl valida fontes remotas como .glb/.gltf ou uploads locais idb://.
+- Se uma configuração antiga salva ainda contiver o link curto skfb.ly do Sketchfab, ela deixa de bloquear o modelo padrão válido: o resolver ignora a URL que não é arquivo GLB direto e usa o fallback oficial.
+
+2. src/components/pets/ModelViewerPetStage.tsx
+- O fallback padrão do visualizador foi trocado do link Sketchfab para o GLB público direto.
+- Nome da constante atualizado para DEFAULT_CAT_GLB_URL.
+- O visualizador nativo <model-viewer> continua sendo o renderer; não foi adicionado iframe, branding ou controles externos do Sketchfab.
+
+Commits:
+- f79c30d6b829fe60ae9b04a1af98d3cb30229554 — conectar URL GLB e validar fontes antigas.
+- 7640d4ca7e690efe2fa129810e32abc5fede7aea — atualizar a fonte padrão do visualizador.
+
+Validação disponível:
+- Confirmado via metadados do Supabase Storage que o objeto existe, é público, tem MIME model/gltf-binary e tamanho aproximado de 0,96 MiB.
+- A URL é um endpoint público direto de arquivo GLB e não um link de página Sketchfab.
+
+Validação ainda pendente:
+- O binário não foi inspecionado localmente nesta etapa; não afirmar ainda que todas as animações, materiais e enquadramento foram visualmente aprovados.
+- Conferir carregamento real no browser e nomes dos clips disponíveis no modelo.
+- Conferir a prévia Vercel após nova implantação. O limite diário de criação de deployments já havia bloqueado a atualização anterior; commits GitHub não equivalem a deployment publicado.
+
+Importante:
+- O menu do pet por categorias continua aprovado e não foi alterado nesta integração.
+- Nenhum item, preço, saldo, compra, progresso, estado de cuidado ou cor foi modificado.
+- Acessórios ainda não foram anexados geometricamente ao GLB; o armário mantém as artes de catálogo existentes até a inspeção da hierarquia e dos pontos de encaixe do modelo.
+- Esta integração não conclui ainda casa, aquário ou árvore. Eles continuam pendentes de localizar e conectar seus GLBs centrais.
