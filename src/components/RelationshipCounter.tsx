@@ -192,7 +192,7 @@ export const RelationshipCounter: React.FC = () => {
               <Heart className="w-4 h-4 text-pink-400 stroke-[2.2]" />
             )}
             <h3 className="text-sm font-semibold text-white tracking-wide">
-              Quanto tempo estamos juntos
+              Nosso tempo juntos
             </h3>
           </div>
 
@@ -201,10 +201,12 @@ export const RelationshipCounter: React.FC = () => {
               activeSeasonalEvent === 'natal' ? 'pr-16 sm:pr-20' : ''
             }`}
           >
-            <span className="px-2 py-0.5 rounded-full bg-pink-500/15 border border-pink-400/30 text-[10px] font-bold text-pink-200 tabular-nums">
-              {timeDiff.totalDays} dias no total
+            <span className="whitespace-nowrap text-[10px] font-semibold text-amber-100/75 tabular-nums">
+              {timeDiff.totalDays.toLocaleString('pt-BR')} dias de nós
             </span>
             <button
+              type="button"
+              aria-label="Enviar carinho ao contador"
               onClick={handleHeartClick}
               className="text-pink-400/70 hover:text-pink-300 transition-colors cursor-pointer"
               title="Surpresa do coração"
@@ -215,36 +217,33 @@ export const RelationshipCounter: React.FC = () => {
         </div>
 
       {/* Detailed Chronometer: Years / Months / Days + Hours / Minutes / Seconds */}
-      <div className="space-y-2 my-1">
-        <div className="grid grid-cols-3 gap-2">
+      <div className="space-y-3 my-2">
+        <div className="grid grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-white/[0.025]">
           {topUnits.map((unit) => (
-            <div
-              key={unit.label}
-              className="rounded-2xl py-2 px-1 bg-purple-950/55 border border-purple-500/25 text-center shadow-inner"
-            >
-              <span className={`text-xl sm:text-2xl font-bold tracking-tight font-display block tabular-nums ${unit.accent}`}>
+            <div key={unit.label} className="px-1 py-3 text-center">
+              <span className={`block font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums ${unit.accent}`}>
                 {unit.value}
               </span>
-              <span className="text-[11px] text-purple-200/75 font-medium">
+              <span className="mt-0.5 block text-[9px] sm:text-[10px] uppercase tracking-[0.14em] text-purple-200/70">
                 {unit.label}
               </span>
             </div>
           ))}
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
-          {liveUnits.map((unit) => (
-            <div
-              key={unit.label}
-              className="rounded-2xl py-2 px-1 bg-black/35 border border-pink-500/20 text-center"
-            >
-              <span className="text-lg sm:text-xl font-bold text-white tracking-tight font-mono block tabular-nums">
-                {unit.value}
-              </span>
-              <span className="text-[10px] text-pink-300/80 font-medium">
-                {unit.label}
-              </span>
-            </div>
+        <div aria-live="off" className="flex items-center justify-center gap-1.5 sm:gap-2.5 rounded-full border border-pink-300/15 bg-black/25 px-2.5 py-2">
+          {liveUnits.map((unit, index) => (
+            <React.Fragment key={unit.label}>
+              {index > 0 && <span aria-hidden="true" className="text-sm text-pink-200/40">:</span>}
+              <div className="flex items-baseline gap-1">
+                <span className="font-mono text-base sm:text-lg font-semibold tracking-tight text-white tabular-nums">
+                  {unit.value}
+                </span>
+                <span className="text-[9px] sm:text-[10px] text-purple-200/65">
+                  {unit.label}
+                </span>
+              </div>
+            </React.Fragment>
           ))}
         </div>
       </div>

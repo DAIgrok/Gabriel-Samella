@@ -697,7 +697,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
         onPointerDown={handleStagePointerDown}
         onPointerMove={handleStagePointerMove}
         onPointerUp={handleStagePointerUp}
-        className={`relative w-full h-full min-h-[100svh] rounded-none overflow-hidden select-none ${
+        className={`relative w-full h-full ${embedded ? 'min-h-[156px]' : 'min-h-[100svh]'} rounded-none overflow-hidden select-none ${
           embedded
             ? 'bg-transparent'
             : 'border border-sky-300/30 shadow-[0_14px_38px_rgba(96,165,250,0.22)]'

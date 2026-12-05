@@ -9,9 +9,9 @@ import { HomePhotoLoopCard } from './HomePhotoLoopCard';
 import { DailyWheelModal, formatWheelRemaining } from './DailyWheelModal';
 import { SmartPhoto } from './SmartPhoto';
 import { useApp } from '../context/AppContext';
+import { ModelViewerPetStage } from './pets/ModelViewerPetStage';
 import { motion, useReducedMotion } from 'motion/react';
 import {
-  Mail,
   Gamepad2,
   ShoppingBag,
   Trees,
@@ -32,8 +32,9 @@ import {
   Clock,
   MapPin,
   Sparkles,
+  Music,
 } from 'lucide-react';
-import { COOLDOWN_MS, INTEGRATED_MISSIONS_CATALOG, PET_SPECIES_CATALOG } from '../data/initialData';
+import { COOLDOWN_MS, INTEGRATED_MISSIONS_CATALOG, PET_SPECIES_CATALOG, resolvePetGlbUrl } from '../data/initialData';
 import { VISUAL_ASSETS } from '../data/visualAssets';
 import {
   AquariumCoralIcon,
@@ -49,9 +50,18 @@ import {
   getUpcomingCalendarEvents,
 } from '../utils/calendarHelpers';
 
+const HOME_MASCOT_LINES = [
+  'Miau! Que bom ver vocês por aqui.',
+  'Guardei um carinho para cada um.',
+  'Quando a nossa música toca, eu danço!',
+  'Vocês são meu lugar favorito.',
+];
+
 export const HomeView: React.FC = () => {
   const {
     setExtendedView,
+    config,
+    isPlaying,
     triggerEasterEgg,
     treeState,
     loveTree,
@@ -74,6 +84,7 @@ export const HomeView: React.FC = () => {
 
   const [isCapsuleOpen, setIsCapsuleOpen] = useState(false);
   const [isWheelOpen, setIsWheelOpen] = useState(false);
+  const [mascotLineIndex, setMascotLineIndex] = useState(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -343,23 +354,8 @@ export const HomeView: React.FC = () => {
         <MemoriesHomeCard />
       </section>
 
-      {/* 6. 4 Action Cards (Cartas, Jogos, Loja, Árvore) */}
-      <section className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <motion.div
-          whileHover={prefersReducedMotion ? undefined : { y: -3, scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => setExtendedView('cartas')}
-          className="rounded-3xl p-5 bg-gradient-to-b from-[#18082f]/90 to-[#0e041c]/95 border border-purple-500/25 shadow-lg flex flex-col items-center text-center cursor-pointer group hover:border-pink-400/40 transition-all"
-        >
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-800 to-pink-600 flex items-center justify-center text-white mb-3 shadow-[0_0_15px_rgba(236,72,153,0.35)]">
-            <Mail className="w-5 h-5 text-pink-100" />
-          </div>
-          <h4 className="text-sm font-bold text-white tracking-wide mb-1">Cartas</h4>
-          <p className="text-[11px] text-purple-300/70 leading-snug">
-            Pergaminhos antigos, selos e declarações
-          </p>
-        </motion.div>
-
+      {/* 6. Atalhos principais */}
+      <section className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
         <motion.div
           whileHover={prefersReducedMotion ? undefined : { y: -3, scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
@@ -536,24 +532,52 @@ export const HomeView: React.FC = () => {
           const currentPetSpecies =
             PET_SPECIES_CATALOG.find((s) => s.type === currentPetType) || PET_SPECIES_CATALOG[0];
           const petName = kitten?.name?.trim() || currentPetSpecies.name;
+          const petGlbSrc = resolvePetGlbUrl(currentPetType, config) || '';
+          const mascotLine =
+            activeSeasonalMeta?.particleMode === 'snow'
+              ? 'A neve deixou nosso cantinho mágico!'
+              : isPlaying
+                ? 'Essa música me dá vontade de dançar!'
+                : HOME_MASCOT_LINES[mascotLineIndex];
 
           return (
-            <div className="rounded-3xl p-4 bg-gradient-to-br from-[#160a2c]/90 to-[#070210]/95 border border-purple-500/25 shadow-lg flex flex-col items-center justify-between text-center">
+            <div className="rounded-3xl p-4 bg-gradient-to-br from-[#160a2c]/95 via-[#10051f]/95 to-[#070210]/98 border border-pink-400/25 shadow-[0_12px_36px_rgba(0,0,0,0.35)] flex flex-col items-center justify-between text-center">
               <div className="w-full flex items-center justify-between text-xs text-white font-semibold mb-2">
                 <div className="flex items-center gap-1.5">
-                  <Cat className="w-3.5 h-3.5 text-pink-400" />
+                  <Cat className="w-3.5 h-3.5 text-pink-300" />
                   <span>Mascote Ativo</span>
                 </div>
-                <span className="text-[11px] text-pink-300 font-mono tabular-nums">Nv. {kitten?.level || 1}</span>
+                <span className="inline-flex items-center gap-1 text-[11px] text-pink-200 font-mono tabular-nums">
+                  {isPlaying && <Music className="w-3 h-3 text-amber-200" />}
+                  Nv. {kitten?.level || 1}
+                </span>
               </div>
 
-              <div className="w-20 h-20 rounded-2xl overflow-hidden border border-pink-400/35 shadow-[0_0_20px_rgba(244,114,182,0.22)] bg-purple-950/60 my-1">
-                <img
-                  src={VISUAL_ASSETS.homePetBanner}
+              <motion.div
+                className="relative w-full max-w-[184px] h-44 mx-auto my-1 overflow-hidden rounded-3xl border border-pink-300/20 bg-[radial-gradient(ellipse_at_50%_35%,rgba(168,85,247,0.22),rgba(15,5,30,0.2)_68%)] shadow-[0_0_28px_rgba(192,132,252,0.12)]"
+                animate={prefersReducedMotion ? undefined : { y: [0, -4, 0], rotate: [0, 0.5, 0, -0.5, 0] }}
+                transition={prefersReducedMotion ? undefined : { duration: 5.4, repeat: Infinity, ease: 'easeInOut' }}
+              >
+                <ModelViewerPetStage
+                  src={petGlbSrc}
                   alt={petName}
-                  className="w-full h-full object-cover"
+                  embedded
+                  isSpectator={isSpectator}
+                  danceMove={isPlaying ? 'dance' : 'idle'}
+                  onPetTap={() => setMascotLineIndex((index) => (index + 1) % HOME_MASCOT_LINES.length)}
+                  fallback={
+                    <div className="flex min-h-[156px] w-full items-center justify-center px-4 text-center text-[10px] text-amber-100/85">
+                      Meu modelo 3D não carregou desta vez.
+                    </div>
+                  }
                 />
-              </div>
+                {isPlaying && (
+                  <span className="pointer-events-none absolute right-2 top-2 z-20 inline-flex items-center gap-1 rounded-full border border-amber-200/25 bg-black/55 px-2 py-1 text-[9px] font-semibold text-amber-100 backdrop-blur-md">
+                    <Music className="h-3 w-3" />
+                    No ritmo
+                  </span>
+                )}
+              </motion.div>
 
               <div className="space-y-0.5 my-1.5">
                 <h4 className="text-xs font-bold text-white leading-tight">
@@ -564,18 +588,21 @@ export const HomeView: React.FC = () => {
                 </p>
               </div>
 
+              <p aria-live="polite" className="min-h-[28px] text-[10px] leading-snug text-pink-100/85 px-1">
+                {mascotLine}
+              </p>
+
               <button
                 type="button"
                 onClick={() => setExtendedView('gatinho')}
-                className="w-full min-h-[44px] py-2 rounded-full bg-[#200c3e]/80 hover:bg-[#321262] border border-purple-500/30 text-xs text-purple-200 hover:text-white flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                className="w-full min-h-[44px] py-2 rounded-full bg-[#200c3e]/80 hover:bg-[#321262] border border-purple-500/30 text-xs text-purple-100 hover:text-white flex items-center justify-center gap-1.5 transition-all cursor-pointer"
               >
                 <span>Cuidar de {petName}</span>
-                <ArrowRight className="w-3 h-3 text-purple-300" />
+                <ArrowRight className="w-3 h-3 text-purple-200" />
               </button>
             </div>
           );
         })()}
-
         {/* Card 3: Baú Misterioso 24h */}
         <div className="rounded-3xl p-4 bg-gradient-to-br from-[#160a2c]/90 to-[#070210]/95 border border-purple-500/25 shadow-lg flex flex-col items-center justify-between text-center">
           <div className="w-full flex items-center justify-between text-xs text-white font-semibold mb-2">

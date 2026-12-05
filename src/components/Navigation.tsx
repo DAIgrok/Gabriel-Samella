@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   Home,
-  Mail,
   Image as ImageIcon,
   Music,
   User,
@@ -57,7 +56,6 @@ export const Navigation: React.FC = () => {
 
   const navItems: { id: ActiveTab; label: string; icon: React.ElementType; badge?: number }[] = [
     { id: 'inicio', label: 'Início', icon: Home },
-    { id: 'cartas', label: 'Cartas', icon: Mail },
     { id: 'fotos', label: 'Fotos', icon: ImageIcon },
     { id: 'conversas', label: 'Chat', icon: MessageCircle, badge: unreadChatCount },
     { id: 'musica', label: 'Música', icon: Music },
@@ -70,7 +68,6 @@ export const Navigation: React.FC = () => {
     { id: 'casa', label: 'Casa', icon: DreamHouseCrestIcon, color: 'text-violet-300' },
     { id: 'aquario', label: 'Aquário', icon: AquariumCoralIcon, color: 'text-sky-300' },
     { id: 'missoes', label: 'Missões', icon: MissionCompassIcon, color: 'text-amber-200' },
-    { id: 'cartas', label: 'Cartas', icon: Mail, color: 'text-sky-300' },
     { id: 'fotos', label: 'Fotos', icon: ImageIcon, color: 'text-violet-300' },
     { id: 'musica', label: 'Música', icon: Music, color: 'text-indigo-300' },
     { id: 'arvore', label: 'Árvore', icon: Trees, color: 'text-sky-200' },
@@ -86,7 +83,7 @@ export const Navigation: React.FC = () => {
 
   const drawerItems = allDrawerItems.filter((item) => item.id !== 'config' || !isSpectator);
   const drawerGroups = [
-    { title: 'NOSSA HISTÓRIA', ids: ['inicio','cartas','fotos','conversas','musica','frases'] },
+    { title: 'NOSSA HISTÓRIA', ids: ['inicio','fotos','conversas','musica','frases'] },
     { title: 'NOSSO LAR', ids: ['casa','aquario','arvore','gatinho'] },
     { title: 'NOSSAS CONQUISTAS', ids: ['missoes','conquistas','metas','calendario','jogos'] },
     { title: 'CONTA E LOJA', ids: ['loja','config'] },
@@ -118,13 +115,16 @@ export const Navigation: React.FC = () => {
                 const Icon = item.icon;
                 const isActive =
                   activeTab === item.id &&
-                  ['inicio', 'cartas', 'fotos', 'conversas', 'musica', 'perfil'].includes(extendedView);
+                  ['inicio', 'fotos', 'conversas', 'musica', 'perfil'].includes(extendedView);
 
                 return (
                   <button
+                    type="button"
                     key={item.id}
                     id={`nav-tab-${item.id}`}
-                    onClick={() => setActiveTab(item.id)}
+                    aria-label={item.label}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => setActiveTab(item.id)
                     className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition-all duration-300 relative cursor-pointer ${
                       isActive
                         ? 'text-purple-300 scale-105'
@@ -154,7 +154,7 @@ export const Navigation: React.FC = () => {
 
                     <span
                       className={`text-[10px] font-medium tracking-tight relative z-10 ${
-                        isActive ? 'text-white font-semibold' : 'text-white/50'
+                        isActive ? 'text-white font-semibold' : 'text-white/70'
                       }`}
                     >
                       {item.label}

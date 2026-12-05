@@ -2324,3 +2324,30 @@ LIMITES E PRESERVAÇÃO
 - O GLB principal cat__toon_animated.glb continua inalterado.
 - Nenhuma senha, autenticação, PIN, permissão, rota, banco de dados, moeda, compra, inventário, foto, chat ou progresso foi alterado.
 - Nenhuma mudança em main/produção. Preview Vercel permanece bloqueado por quota, sem tentativa manual.
+
+
+============================================================
+70. REFINAMENTO INTERATIVO DA HOME E NAVEGAÇÃO (05/12/2026)
+============================================================
+
+ALTERAÇÕES APLICADAS
+- HomeView:
+  - O card "Mascote Ativo" deixa de usar a imagem estática homePetBanner e passa a usar ModelViewerPetStage com o GLB do pet atual resolvido pela arquitetura existente.
+  - O modelo reage ao toque com as animações de alegria já presentes no visualizador e alterna falas locais; não altera moedas, fome, experiência, inventário ou progresso.
+  - Quando a música está tocando, o visualizador recebe danceMove="dance"; a fala acompanha a música. No ambiente sazonal de neve, a fala muda para o tema de inverno.
+  - Movimento flutuante do enquadramento respeita prefers-reduced-motion. Se o GLB não carregar, a mensagem deixa explícito que o modelo 3D falhou; não substitui silenciosamente por gato procedural.
+  - A rota de Cartas foi removida apenas dos atalhos da Home; dados e rota continuam no código.
+- ModelViewerPetStage:
+  - O modo embedded deixa de impor min-h-[100svh] e passa a usar altura compacta de 156px; o modo de tela cheia permanece com min-h-[100svh].
+- RelationshipCounter:
+  - Os seis blocos numéricos separados foram reorganizados em uma composição única: anos/meses/dias com divisórias discretas e relógio ao vivo compacto.
+  - Cálculo do tempo de relacionamento, data inicial, total de dias, progresso para o próximo aniversário e recompensas sazonais permanecem intactos.
+  - Adicionadas semântica de botão e região de tempo sem anúncios de segundo a segundo para leitores de tela.
+- Navigation:
+  - Cartas removida apenas dos itens visíveis da barra inferior, menu lateral e agrupamento de navegação; a rota e os dados não foram apagados.
+  - Contraste dos ícones/labels inativos aumentado e botões de navegação receberam aria-label/aria-current.
+- Login, autenticação, PIN, permissões, chat, fotos, compras, moedas, inventário, árvore, aquário e progresso persistente não foram alterados.
+
+VALIDAÇÃO
+- Alterações de Home/contador/navegação registradas nesta revisão; TypeScript, build de produção e inspeção visual ficam pendentes do próximo run.
+- O deployment Vercel mais recente disponível continua sendo o anterior à integração GLB; commits recentes permanecem sem preview atualizado devido ao build-rate-limit. Não houve tentativa manual de deploy.
