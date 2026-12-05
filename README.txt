@@ -1338,3 +1338,41 @@ Status:
 - Busca GitHub por GLBs não encontrou os arquivos de casa/árvore.
 - Inspeção do binário e validação visual do pet continuam pendentes.
 - Nenhuma alteração de código ou produção foi feita nesta retomada.
+
+
+============================================================
+47. INSPEÇÃO DIRETA DO STORAGE SUPABASE — CAT / PET-ASSETS (04/12/2026)
+============================================================
+
+Consulta somente de leitura realizada diretamente em storage.objects e storage.buckets nos dois projetos Supabase acessíveis.
+
+Projeto separado:
+- Nome: Cat.gls
+- Ref: nigimqjplcczxcbygjba
+- Bucket Cat: público (public=true).
+- Limite de tamanho do bucket: não definido (file_size_limit=null).
+- Lista de MIME permitidos: não definida (allowed_mime_types=null).
+- Objeto GLB localizado: Cat/cat__toon_animated.glb.
+- MIME registrado: model/gltf-binary.
+- Tamanho: 1.005.628 bytes.
+- Os outros objetos desse projeto são arquivos de chat no bucket chat-media; não há GLBs adicionais listados.
+
+Projeto principal:
+- Nome: Gabriel-samella
+- Ref: nwwvqudztjhxwxovhsjt
+- Bucket pet-assets: público (public=true).
+- Limite: 5.242.880 bytes (5 MiB).
+- MIME permitidos: model/gltf-binary e application/octet-stream.
+- Não há objetos armazenados em nenhum bucket deste projeto no momento da consulta (storage.objects retornou lista vazia).
+
+Conclusão prática:
+- SIM: tecnicamente o bucket público Cat pode armazenar também os GLBs da casa e da árvore, pois é um bucket de objetos e não está limitado ao nome do gato; o bucket não declara limite de tamanho nem lista restritiva de MIME.
+- Cada modelo deve receber um nome de objeto próprio, por exemplo house/<nome-real>.glb e tree/<nome-real>.glb, sem sobrescrever cat__toon_animated.glb.
+- Isso é uma possibilidade técnica confirmada pela configuração atual, não significa que casa e árvore já estejam armazenadas ou que os arquivos tenham sido encontrados.
+- Como o projeto Cat.gls é separado do projeto principal, antes de upload é necessário decidir se manteremos os assets 3D nesse projeto separado ou se os colocaremos no bucket pet-assets do projeto principal após conferir o limite de 5 MiB. Não mover nem duplicar dados sem localizar os arquivos e validar tamanho/compatibilidade.
+- Não foram feitas gravações, alterações de buckets, policies, tabelas ou configurações. A consulta foi somente leitura.
+
+Próximo passo:
+- Localizar os binários reais de casa e árvore no Drive/branches/arquivos anteriores. Depois verificar tamanho e integridade. Se forem maiores que 5 MiB, o bucket Cat é tecnicamente mais adequado entre os dois buckets inspecionados, sujeito à confirmação de acesso de upload e à decisão de manter o projeto separado.
+- Validar o GLB do gato no navegador quando houver contexto de browser disponível. A existência e os metadados estão confirmados; animações e aparência continuam sem validação visual.
+
