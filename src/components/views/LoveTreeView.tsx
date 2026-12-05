@@ -463,38 +463,7 @@ export const LoveTreeView: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center bg-black/50 border border-teal-400/30 rounded-full p-0.5 text-[10px] font-bold shrink-0">
-            <button
-              type="button"
-              onClick={() => setTreeViewMode('design')}
-              className="px-2.5 py-1 rounded-full text-purple-200/75 hover:text-white transition cursor-pointer"
-            >
-              Novo ♡
-            </button>
-            <button
-              type="button"
-              onClick={() => setTreeViewMode('3d')}
-              className={`px-2.5 py-1 rounded-full flex items-center gap-1 transition cursor-pointer ${
-                treeViewMode === '3d'
-                  ? 'bg-gradient-to-r from-teal-500 to-sky-500 text-white shadow'
-                  : 'text-purple-200/75 hover:text-white'
-              }`}
-            >
-              <Orbit className="w-3 h-3" />
-              <span>3D</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTreeViewMode('2d')}
-              className={`px-2.5 py-1 rounded-full transition cursor-pointer ${
-                treeViewMode === '2d'
-                  ? 'bg-gradient-to-r from-teal-500 to-sky-500 text-white shadow'
-                  : 'text-purple-200/75 hover:text-white'
-              }`}
-            >
-              2D
-            </button>
-          </div>
+          <p className="text-[10px] text-teal-100/70">Modelo 3D da árvore · visualização em 360°</p>
         </div>
 
         {/* Clean Unobstructed Tree Stage */}
@@ -504,29 +473,11 @@ export const LoveTreeView: React.FC = () => {
               {config.customGlbModels?.tree?.trim() ? (
                 <GlbModelStage src={config.customGlbModels.tree.trim()} label="Árvore do Amor" />
               ) : (
-              <FantasyTreeCanvas
-                level={currentLevel}
-                seasonalEvent={activeSeasonalEvent}
-                isWatering={isWatering}
-                isSunbathing={isSunbathing}
-                isPruning={isPruning}
-                hasSakuraTheme={hasSakuraTheme}
-                hasGoldenApples={hasGoldenApples}
-                hasFairyLights={hasFairyLights}
-                hasSwing={hasSwing}
-                hasLanterns={hasLanterns}
-                hasCrystals={hasCrystals}
-                hasButterfly={hasButterfly}
-                hasSongbird={hasSongbird}
-                ribbons={allRibbons}
-                harvestedFruits={harvestedFruits}
-                onHarvestFruit={handleHarvestFruit}
-                onTreeInteract={() => {
-                  soundEngine.playSparkle();
-                  triggerHeartExplosion();
-                  showToast('A Árvore do Amor vibra com o carinho de vocês! ♡', 'sparkles');
-                }}
-              />
+                <div className="flex min-h-[min(64vh,520px)] w-full flex-col items-center justify-center gap-4 rounded-3xl border border-teal-200/15 bg-[radial-gradient(ellipse_at_50%_35%,rgba(45,212,191,.16),transparent_58%),linear-gradient(160deg,#10252d,#0b1023_70%)] px-6 text-center">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full border border-teal-100/20 bg-teal-200/10 text-teal-100 shadow-[0_0_50px_rgba(45,212,191,.14)]"><Trees className="h-9 w-9" /></div>
+                  <div className="max-w-xs space-y-2"><p className="text-base font-extrabold text-white">A Árvore do Amor está esperando seu modelo 3D</p><p className="text-xs leading-relaxed text-teal-100/65">O arquivo GLB ainda não foi conectado ao site. Não vamos substituir sua árvore por um desenho 2D ou cenário genérico.</p></div>
+                  <span className="rounded-full border border-teal-100/15 bg-black/20 px-3 py-1.5 text-[10px] font-bold text-teal-100/70">Nível {currentLevel} · {currentXp} XP preservados</span>
+                </div>
               )}
               <button
                 type="button"
