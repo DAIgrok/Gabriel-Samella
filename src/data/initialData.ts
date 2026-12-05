@@ -47,6 +47,31 @@ export {
 export const DEFAULT_PET_GLB_URLS: Partial<Record<PetType, string>> = {
   cat: '/glbbiel/cat_toon_animated_pbr.glb',
 };
+
+export const DEFAULT_TREE_GLB_URL = '/glbbiel/tree-love.glb';
+export const DEFAULT_HOUSE_GLB_URL = '/glbbiel/cozy-home-exterior.glb';
+export const DEFAULT_GOLDEN_CARP_GLB_URL = '/glbbiel/golden-carp.glb';
+
+function isDirectModelSource(value?: string): boolean {
+  const source = value?.trim();
+  if (!source) return false;
+  if (source.startsWith('/') || source.startsWith('./')) {
+    return /\.(glb|gltf)(?:[?#]|$)/i.test(source);
+  }
+  if (!source.startsWith('https://') && !source.startsWith('http://')) return false;
+  const path = source.split(/[?#]/, 1)[0].toLowerCase();
+  return path.endsWith('.glb') || path.endsWith('.gltf') || path.includes('/raw/upload/');
+}
+
+export function resolveTreeGlbUrl(config?: CoupleConfig): string | undefined {
+  const custom = config?.customGlbModels?.tree?.trim();
+  return isDirectModelSource(custom) ? custom : DEFAULT_TREE_GLB_URL;
+}
+
+export function resolveHouseGlbUrl(config?: CoupleConfig): string | undefined {
+  const custom = config?.customGlbModels?.house?.trim();
+  return isDirectModelSource(custom) ? custom : DEFAULT_HOUSE_GLB_URL;
+}
 export const DEFAULT_FURNITURE_GLB_URLS: Record<string, string> = {};
 
 function isDirectPetGlbSource(value?: string): boolean {
@@ -87,6 +112,8 @@ export const INITIAL_COUPLE_CONFIG: CoupleConfig = {
   themeGlowColor: '#a78bfa',
   customGlbModels: {
     pets: { cat: '/glbbiel/cat_toon_animated_pbr.glb' },
+    tree: DEFAULT_TREE_GLB_URL,
+    house: DEFAULT_HOUSE_GLB_URL,
     furniture: {},
   },
 };

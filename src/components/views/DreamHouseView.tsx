@@ -35,6 +35,7 @@ import {
   HOUSE_WALL_THEMES,
   resolveFurnitureGlbUrl,
   resolvePetGlbUrl,
+  resolveHouseGlbUrl,
 } from '../../data/initialData';
 import { HOUSE_CATEGORY_META, HOUSE_ROOM_PRICES } from '../../data/houseFurnitureCatalog';
 import { HouseFurnitureCategory, HouseRoomId } from '../../types';
@@ -94,6 +95,7 @@ export const DreamHouseView: React.FC = () => {
     setExtendedView,
     storeItems,
   } = useApp();
+  const houseGlbUrl = resolveHouseGlbUrl(config);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const [dockTab, setDockTab] = useState<'moveis' | 'paredes' | 'pisos'>('moveis');
@@ -166,7 +168,7 @@ export const DreamHouseView: React.FC = () => {
     });
   };
 
-  if (config.customGlbModels?.house?.trim()) {
+  if (houseGlbUrl) {
     return (
       <motion.div
         initial={{ opacity: 0 }}
@@ -176,32 +178,28 @@ export const DreamHouseView: React.FC = () => {
       >
         <div ref={stageRef} className={isHouseGlbFullscreen ? "relative h-[100dvh] w-full overflow-hidden bg-[#100923]" : "relative overflow-hidden rounded-3xl border border-violet-300/20 bg-[#100923] shadow-2xl"}>
           <GlbModelStage
-            src={config.customGlbModels.house.trim()}
-            label="Casa"
+            src={houseGlbUrl}
+            label="Exterior da casa"
             seasonalEvent={activeSeasonalEvent}
             className={isHouseGlbFullscreen ? "h-[100dvh] min-h-0 rounded-none" : "h-[min(78vh,760px)] min-h-[420px] rounded-none"}
           />
           <div className="absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-[#090414]/80 to-transparent px-4 pb-8 pt-[max(env(safe-area-inset-top),1rem)]">
             <div className="min-w-0">
               <p className="truncate text-sm font-extrabold text-white">Nossa Casa ♡</p>
-              <p className="text-[10px] text-violet-100/65">Explore o modelo em 360°</p>
+              <p className="text-[10px] text-violet-100/65">Exterior em 3D · visualização 360°</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <button type="button" onClick={() => captureVirtualPhoto(stageRef.current, 'Nossa Casa', 'Nosso Mundo ♡')} aria-label="Fotografar casa" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white shadow-lg backdrop-blur-xl"><Camera className="h-4 w-4" /></button>
+              <button type="button" onClick={() => captureVirtualPhoto(stageRef.current, 'Exterior da Nossa Casa', 'Nosso Mundo ♡')} aria-label="Fotografar casa" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white shadow-lg backdrop-blur-xl"><Camera className="h-4 w-4" /></button>
               <button type="button" onClick={() => setIsHouseGlbFullscreen((value) => !value)} aria-label={isHouseGlbFullscreen ? "Sair da tela cheia" : "Expandir para tela cheia"} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white shadow-lg backdrop-blur-xl">{isHouseGlbFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
             </div>
           </div>
-          {isHouseGlbFullscreen && (
-            <div className="pointer-events-none absolute bottom-5 inset-x-0 z-20 flex justify-center">
-              <div className="rounded-full border border-white/10 bg-black/40 px-4 py-2 text-[10px] font-medium text-white/75 backdrop-blur-xl">Arraste para girar · Dois dedos para mover · Pinça para aproximar</div>
-            </div>
-          )}
+}
         </div>
       </motion.div>
     );
   }
 
-  if (!config.customGlbModels?.house?.trim()) {
+  if (!houseGlbUrl) {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-[72dvh] w-full px-4 py-8 flex items-center justify-center">
         <div className="relative w-full max-w-xl overflow-hidden rounded-[32px] border border-violet-200/15 bg-[radial-gradient(ellipse_at_50%_25%,rgba(168,85,247,.2),transparent_55%),linear-gradient(160deg,#1a1030,#0b1021_72%)] p-7 text-center shadow-2xl">

@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DEFAULT_GOLDEN_CARP_GLB_URL } from '../../data/initialData';
 import { AQUARIUM_SPECIES_CATALOG } from '../../data/initialData';
 import { AquariumLightMode } from '../../types';
 import {
@@ -23,7 +25,7 @@ interface AquariumCanvas3DProps {
 
 interface SwimActor {
   group: THREE.Group;
-  tailObj: THREE.Object3D;
+  tailObj?: THREE.Object3D;
   finL?: THREE.Object3D;
   finR?: THREE.Object3D;
   fishName: string;
@@ -303,6 +305,34 @@ function buildFishMesh(fishId: string): {
   return { group: g, tailObj, finL, finR, fishName: spec.name };
 }
 
+function buildGlbFishMesh(template: THREE.Object3D, fishId: string): {
+  group: THREE.Group;
+  tailObj?: THREE.Object3D;
+  fishName: string;
+} {
+  const spec = AQUARIUM_SPECIES_CATALOG.find((f) => f.id === fishId) || AQUARIUM_SPECIES_CATALOG[0];
+  const group = new THREE.Group();
+  const model = template.clone(true);
+  const bounds = new THREE.Box3().setFromObject(model);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const scale = 0.72 / Math.max(size.x, size.y, size.z, 0.001);
+  model.scale.setScalar(scale);
+  model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+  model.traverse((obj) => {
+    obj.userData.fishName = spec.name;
+    const mesh = obj as THREE.Mesh;
+    if (mesh.isMesh) {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+    }
+  });
+  group.userData.fishName = spec.name;
+  group.userData.sharedGlbFish = true;
+  group.add(model);
+  return { group, fishName: spec.name };
+}
+
 function buildDecorMesh(decorId: string): THREE.Group {
   const g = new THREE.Group();
   if (decorId === 'coral') {
@@ -414,12 +444,15 @@ export const AquariumCanvas3D: React.FC<AquariumCanvas3DProps> = ({
     onTapFish,
   };
 
+  const koiTemplateRef = useRef<THREE.Object3D | null>(null);
+  const [goldenCarpFailed, setGoldenCarpFailed] = useState(false);
   const rebuildFnRef = useRef<(() => void) | null>(null);
   const spawnFoodFnRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    let disposed = false;
 
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
@@ -632,7 +665,7 @@ export const AquariumCanvas3D: React.FC<AquariumCanvas3DProps> = ({
       while (dynamicGroup.children.length > 0) {
         const ch = dynamicGroup.children[0];
         dynamicGroup.remove(ch);
-        disposeObject3D(ch);
+        if (!ch.userData.sharedGlbFish) disposeObject3D(ch);
       }
       swimActors.length = 0;
 
@@ -659,9 +692,12 @@ export const AquariumCanvas3D: React.FC<AquariumCanvas3DProps> = ({
         dynamicGroup.add(dec);
       });
 
-      // Fish with articulated pectoral & caudal fins
+      // A carpa dourada usa o GLB real; outras espécies mantêm seus modelos próprios.
       fishes.forEach((fId, idx) => {
-        const built = buildFishMesh(fId);
+        if (fId === 'koifish' && !koiTemplateRef.current) return;
+        const built = fId === 'koifish' && koiTemplateRef.current
+          ? buildGlbFishMesh(koiTemplateRef.current, fId)
+          : buildFishMesh(fId);
         dynamicGroup.add(built.group);
         swimActors.push({
           group: built.group,
@@ -681,6 +717,23 @@ export const AquariumCanvas3D: React.FC<AquariumCanvas3DProps> = ({
 
     rebuildFnRef.current = rebuildAquarium;
     rebuildAquarium();
+    const koiLoader = new GLTFLoader();
+    koiLoader.load(
+      DEFAULT_GOLDEN_CARP_GLB_URL,
+      (gltf) => {
+        if (disposed) {
+          disposeObject3D(gltf.scene);
+          return;
+        }
+        koiTemplateRef.current = gltf.scene;
+        setGoldenCarpFailed(false);
+        rebuildAquarium();
+      },
+      undefined,
+      () => {
+        if (!disposed) setGoldenCarpFailed(true);
+      }
+    );
 
     // Pointer raycasting for tapping fish
     const raycaster = new THREE.Raycaster();
@@ -775,7 +828,7 @@ export const AquariumCanvas3D: React.FC<AquariumCanvas3DProps> = ({
           a.group.rotation.x = Math.sin(ang * 1.6) * 0.08;
           a.group.rotation.z = Math.max(-0.22, Math.min(0.22, dy * 0.45));
 
-          a.tailObj.rotation.y = Math.sin(t * 10.2 * boostMult + a.phase) * 0.44;
+          if (a.tailObj) a.tailObj.rotation.y = Math.sin(t * 10.2 * boostMult + a.phase) * 0.44;
           const finFlutter = Math.sin(t * 8.5 * boostMult + a.phase) * 0.36;
           if (a.finL) a.finL.rotation.y = 0.35 + finFlutter;
           if (a.finR) a.finR.rotation.y = -0.35 - finFlutter;
@@ -836,9 +889,17 @@ export const AquariumCanvas3D: React.FC<AquariumCanvas3DProps> = ({
       renderer.domElement.removeEventListener('pointerup', handlePointerUp);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
+      disposed = true;
       controls.dispose();
       disposeObject3D(tankStaticGroup);
-      disposeObject3D(dynamicGroup);
+      for (const child of [...dynamicGroup.children]) {
+        dynamicGroup.remove(child);
+        if (!child.userData.sharedGlbFish) disposeObject3D(child);
+      }
+      if (koiTemplateRef.current) {
+        disposeObject3D(koiTemplateRef.current);
+        koiTemplateRef.current = null;
+      }
       bubbleGeo.dispose();
       bubbleMat.dispose();
       pelletGeo.dispose();
@@ -870,6 +931,11 @@ export const AquariumCanvas3D: React.FC<AquariumCanvas3DProps> = ({
       {contextLost && (
         <div className="absolute inset-0 flex items-center justify-center bg-[#0c1f42]/90 text-xs text-cyan-200 font-semibold p-4 text-center">
           Restaurando Aquário Mágico 3D...
+        </div>
+      )}
+      {goldenCarpFailed && activeFishIds.includes('koifish') && (
+        <div className="absolute bottom-3 right-3 rounded-full border border-amber-200/20 bg-slate-950/75 px-3 py-1.5 text-[10px] font-semibold text-amber-100 backdrop-blur-xl">
+          A carpa dourada não conseguiu carregar.
         </div>
       )}
     </div>
