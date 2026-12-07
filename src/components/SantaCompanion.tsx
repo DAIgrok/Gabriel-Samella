@@ -101,7 +101,7 @@ export const SantaCompanion: React.FC = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 5, scale: 0.96 }}
             transition={{ duration: 0.22 }}
-            className="nm-santa-bubble absolute bottom-[calc(100%+10px)] right-0 w-[min(220px,calc(100vw-32px))] rounded-2xl px-3.5 py-2.5 text-[11px] leading-relaxed text-white"
+            className={`nm-santa-bubble absolute bottom-[calc(100%+10px)] ${anchor.left === '12px' ? 'left-0' : 'right-0'} w-[min(220px,calc(100vw-32px))] rounded-2xl px-3.5 py-2.5 text-[11px] leading-relaxed text-white`}
             role="status"
           >
             <span>{bubble}</span>
