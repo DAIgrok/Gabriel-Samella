@@ -4,6 +4,7 @@ import { BackgroundSlideshow } from './components/BackgroundSlideshow';
 import { LoadingScreen } from './components/LoadingScreen';
 import { LoginScreen } from './components/LoginScreen';
 import { Navigation } from './components/Navigation';
+import { SantaCompanion } from './components/SantaCompanion';
 import { FloatingCoupleChat } from './components/FloatingCoupleChat';
 import { HomeView } from './components/HomeView';
 import { LettersView } from './components/views/LettersView';
@@ -135,6 +136,16 @@ const MainAppContent: React.FC = () => {
       {/* Dynamic Romantic Memory Slideshow Background */}
       <BackgroundSlideshow />
 
+      {/* Cinematic post-login reveal */}
+      <motion.div
+        className="nm-login-opening pointer-events-none fixed inset-0 z-[150]"
+        initial={{ opacity: 0, scale: 1.025 }}
+        animate={{ opacity: [0, 1, 0], scale: [1.025, 1, 1] }}
+        transition={{ duration: 1.35, ease: 'easeInOut' }}
+        key={isLocked ? 'locked' : 'unlocked'}
+        aria-hidden="true"
+      />
+
       {/* Persistent Left Sidebar on Desktop matching reference screenshot */}
       {extendedView !== 'gatinho' && <Sidebar />}
 
@@ -190,6 +201,7 @@ const MainAppContent: React.FC = () => {
 
       {/* Persistent Bottom Floating Navigation & Side Drawer */}
       {extendedView !== 'gatinho' && <Navigation />}
+      <SantaCompanion />
 
       {/* Floating Couple Chat (hidden when already in full ChatView) */}
       {extendedView !== 'conversas' && extendedView !== 'gatinho' && <FloatingCoupleChat />}
