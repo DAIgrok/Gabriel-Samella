@@ -187,10 +187,15 @@ export const KittenView: React.FC = () => {
     }
   };
 
+  const triggerCue = (type: PetActionCueType) => {
+    setActionCue((previous) => ({ type, tick: Math.max(Date.now(), previous.tick + 1) }));
+  };
+
   const handleRoomCycle = (dir: -1 | 1) => {
     const idx = ROOM_ORDER.indexOf(currentRoom);
     const nextIdx = (idx + dir + ROOM_ORDER.length) % ROOM_ORDER.length;
     setCurrentRoom(ROOM_ORDER[nextIdx]);
+    triggerCue('room');
     setSpongeMode(false);
     soundEngine.playHeartPop();
   };
@@ -205,10 +210,6 @@ export const KittenView: React.FC = () => {
   useEffect(() => {
     setPetReaction(getPetDialogue(currentPetType, displayName, 'idle', petDialogueStats));
   }, [currentPetType]);
-
-  const triggerCue = (type: PetActionCueType) => {
-    setActionCue({ type, tick: Date.now() });
-  };
 
   const handlePaintPart = (partKey: string, label?: string) => {
     if (isSpectator || isPetDead) return;
@@ -246,16 +247,18 @@ export const KittenView: React.FC = () => {
     }
     if (currentRoom === 'banheiro' && spongeMode) return;
 
-    triggerCue('pet');
     if (part === 'head') {
+      triggerCue('petHead');
       playSpeciesSound();
       setPetReaction(getPetDialogue(currentPetType, displayName, 'pet_head', petDialogueStats));
       petKitten('head');
     } else if (part === 'belly') {
+      triggerCue('petBelly');
       soundEngine.playPurr();
       setPetReaction(getPetDialogue(currentPetType, displayName, 'pet_belly', petDialogueStats));
       petKitten('belly');
     } else {
+      triggerCue('highFive');
       soundEngine.playToyBoing();
       setPetReaction(getPetDialogue(currentPetType, displayName, 'pet_paw', petDialogueStats));
       petKitten('paw');
@@ -1125,7 +1128,7 @@ export const KittenView: React.FC = () => {
               onClick={(e) => {
                 e.stopPropagation();
                 toggleSleepKitten();
-                triggerCue(kitten.isSleeping ? 'idle' : 'sleep');
+                triggerCue(kitten.isSleeping ? 'wake' : 'sleep');
               }}
               className={`absolute left-2 bottom-2 z-30 min-w-[52px] min-h-[52px] p-2 rounded-2xl border flex flex-col items-center gap-0.5 transition-all cursor-pointer shadow-lg ${
                 kitten.isSleeping
@@ -1229,7 +1232,7 @@ export const KittenView: React.FC = () => {
         </div>
 
         {/* Menu radial de ações rápidas do pet */}
-        <div className="fixed bottom-[5.7rem] left-1/2 z-[92] flex -translate-x-1/2 justify-center py-1">
+        <div className="nm-pet-action-wheel fixed bottom-[5.7rem] left-1/2 z-[92] flex -translate-x-1/2 justify-center py-1">
           <div className="relative h-44 w-64 max-w-full">
             <AnimatePresence>
               {isActionWheelOpen && (
@@ -1289,7 +1292,7 @@ export const KittenView: React.FC = () => {
           </div>
         </div>
         {/* Room Action Tray */}
-        <div className="fixed bottom-[5.6rem] left-3 right-3 z-[92] pt-2">
+        <div className="nm-pet-room-tray fixed bottom-[5.6rem] left-3 right-3 z-[92] pt-2">
           {currentRoom === 'sala' && (
             <div className="grid grid-cols-4 gap-2">
               <button
@@ -1393,7 +1396,7 @@ export const KittenView: React.FC = () => {
               <button
                 onClick={() => {
                   toggleSleepKitten();
-                  triggerCue(kitten.isSleeping ? 'idle' : 'sleep');
+                  triggerCue(kitten.isSleeping ? 'wake' : 'sleep');
                 }}
                 disabled={isSpectator}
                 className={`min-h-[42px] px-4 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50 ${
@@ -1437,14 +1440,14 @@ export const KittenView: React.FC = () => {
       </div>
 
       {/* Barra de jogo inferior inspirada no fluxo de cuidados do My Talking Tom */}
-      <div className="fixed inset-x-0 bottom-0 z-[115] px-2 pb-[max(env(safe-area-inset-bottom),.45rem)] pt-2">
-        <div className="mx-auto grid max-w-md grid-cols-5 gap-1.5 rounded-[26px] border border-white/15 bg-[#100a20]/95 p-1.5 shadow-[0_-8px_36px_rgba(8,5,20,.55)] backdrop-blur-2xl">
+      <div className="nm-pet-controls fixed inset-x-0 bottom-0 z-[115] px-2 pb-[max(env(safe-area-inset-bottom),.45rem)] pt-2">
+        <div className="nm-pet-dock mx-auto grid max-w-md grid-cols-5 gap-1.5 rounded-[26px] border border-white/15 bg-[#100a20]/95 p-1.5 shadow-[0_-8px_36px_rgba(8,5,20,.55)] backdrop-blur-2xl">
           {[
             { key: 'loja', label: 'Loja', icon: ShoppingBag, active: false, run: () => setExtendedView('loja'), tone: 'text-amber-200' },
             { key: 'brincar', label: 'Brincar', icon: Gamepad2, active: currentRoom === 'sala', run: () => { setCurrentRoom('sala'); setIsFoodMenuOpen(false); setIsActionWheelOpen(true); }, tone: 'text-violet-200' },
             { key: 'comida', label: 'Comida', icon: Utensils, active: currentRoom === 'cozinha' || isFoodMenuOpen, run: () => { setCurrentRoom('cozinha'); setIsFoodMenuOpen((open) => !open); setSpongeMode(false); setIsActionWheelOpen(false); }, tone: 'text-amber-200' },
             { key: 'banho', label: 'Banho', icon: Bath, active: currentRoom === 'banheiro', run: () => { setCurrentRoom('banheiro'); setIsFoodMenuOpen(false); setSpongeMode(false); setIsActionWheelOpen(false); }, tone: 'text-cyan-200' },
-            { key: 'dormir', label: kitten.isSleeping ? 'Acordar' : 'Dormir', icon: Moon, active: currentRoom === 'quarto', run: () => { setCurrentRoom('quarto'); setIsFoodMenuOpen(false); setIsActionWheelOpen(false); if (!isSpectator) { toggleSleepKitten(); triggerCue(kitten.isSleeping ? 'idle' : 'sleep'); } }, tone: 'text-indigo-200' },
+            { key: 'dormir', label: kitten.isSleeping ? 'Acordar' : 'Dormir', icon: Moon, active: currentRoom === 'quarto', run: () => { setCurrentRoom('quarto'); setIsFoodMenuOpen(false); setIsActionWheelOpen(false); if (!isSpectator) { toggleSleepKitten(); triggerCue(kitten.isSleeping ? 'wake' : 'sleep'); } }, tone: 'text-indigo-200' },
           ].map((item) => {
             const Icon = item.icon;
             return <button key={item.key} type="button" onClick={item.run} aria-label={item.label} className={`flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-[19px] px-1 text-[9px] font-extrabold transition-all active:scale-95 ${item.active ? 'bg-gradient-to-b from-violet-500/35 to-sky-500/25 text-white ring-1 ring-white/20 shadow-inner' : 'text-white/70 hover:bg-white/5 hover:text-white'}`}><Icon className={`h-5 w-5 ${item.tone}`} /><span>{item.label}</span></button>;
