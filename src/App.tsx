@@ -64,6 +64,7 @@ const MainAppContent: React.FC = () => {
       '/glbbiel/tree-love.glb',
       '/glbbiel/cozy-home-exterior.glb',
       '/glbbiel/golden-carp.glb',
+      '/glbbiel/santa-claus.glb',
     ];
     const revealTimer = window.setTimeout(() => {
       if (!cancelled) setCriticalAssetsReady(true);
