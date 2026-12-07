@@ -228,7 +228,8 @@ export const GlbModelStage: React.FC<GlbModelStageProps> = ({
     const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 28, 18), skyMaterial);
     sky.frustumCulled = false;
     scene.add(sky);
-    scene.fog = new THREE.Fog(0xa7bdc9, 80, 420);
+    const worldFog = new THREE.Fog(0xa7bdc9, 80, 420);
+    scene.fog = worldFog;
 
     const hemi = new THREE.HemisphereLight(0xf0e8dc, 0x455a46, 1.7);
     scene.add(hemi);
@@ -304,7 +305,9 @@ export const GlbModelStage: React.FC<GlbModelStageProps> = ({
       skyMaterial.uniforms.uHorizon.value.copy(horizon);
       skyMaterial.uniforms.uBottom.value.copy(bottom);
       skyMaterial.uniforms.uNight.value = night;
-      scene.fog.color.copy(horizon);
+      worldFog.color.copy(horizon);
+      const sunAngle = ((hour - 6) / 12) * Math.PI;
+      sun.position.set(Math.cos(sunAngle) * 70, 12 + daylight * 58, Math.sin(sunAngle) * 70);
       hemi.intensity = 0.62 + daylight * 1.35;
       sun.intensity = 0.25 + daylight * 2.25 + warm * 0.35;
       sun.color.set(warm > 0.2 ? '#ffd2a0' : '#fff0d8');
