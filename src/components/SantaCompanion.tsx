@@ -1,160 +1,238 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { ArrowUp, BookOpen, Sparkles, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { SantaCharacter3D } from './SantaCharacter3D';
 
 type Anchor = { left: string; top: string };
+type ChatMessage = { id: string; role: 'user' | 'santa'; text: string };
+type Memory = { id: string; text: string };
+const STORAGE_KEY = 'nosso-mundo-santa-v3';
 const ANCHORS: Record<string, Anchor> = {
-  inicio: { left: 'calc(100vw - 88px)', top: '48vh' },
-  arvore: { left: '12px', top: '38vh' },
-  gatinho: { left: 'calc(100vw - 88px)', top: '34vh' },
-  aquario: { left: '12px', top: '31vh' },
-  casa: { left: 'calc(100vw - 88px)', top: '42vh' },
-  default: { left: 'calc(100vw - 88px)', top: '52vh' },
+  inicio: { left: 'calc(100vw - 86px)', top: '48vh' },
+  arvore: { left: '12px', top: '34vh' },
+  gatinho: { left: 'calc(100vw - 86px)', top: '25vh' },
+  aquario: { left: '12px', top: '30vh' },
+  casa: { left: 'calc(100vw - 86px)', top: '28vh' },
+  default: { left: 'calc(100vw - 86px)', top: '50vh' },
 };
 const DIALOGUES: Record<string, string[]> = {
-  inicio: ['Olá! Vamos descobrir algo especial por aqui?', 'Posso guiar vocês pelas memórias e surpresas.'],
-  arvore: ['Cada cuidado faz nossa árvore florescer.', 'Olhe os detalhes: ela guarda a história de vocês.'],
-  gatinho: ['Acho que alguém está esperando carinho!', 'Que tal alimentar, brincar ou fazer cafuné?'],
-  aquario: ['Os peixinhos adoram uma visita tranquila.', 'Vamos observar os pequenos detalhes do aquário?'],
-  casa: ['Esta casa é cheia de pequenos mundos.', 'Vamos explorar um cômodo de cada vez?'],
-  default: ['Estou por aqui para ajudar.', 'Toque em mim quando quiser uma dica.'],
+  inicio: ['Posso guiar vocês pelas memórias e surpresas.', 'Quer descobrir algum cantinho especial do Nosso Mundo?'],
+  arvore: ['Cada cuidado aparece na evolução da árvore.', 'Regar, oferecer sol e podar agora têm efeitos visuais.'],
+  gatinho: ['O gatinho está por aqui. Posso explicar as interações.', 'Quer uma dica de cuidado ou brincadeira?'],
+  aquario: ['Vamos observar o aquário com calma?', 'Posso ajudar a encontrar os controles dos peixinhos.'],
+  casa: ['A casa tem jardim e interior. A entrada fica no botão da casinha.', 'Posso mostrar como explorar os cômodos.'],
+  default: ['Estou por aqui para ajudar.', 'Toque em mim para abrir o pequeno guia.'],
 };
+function stored<T>(key: string, fallback: T): T {
+  try { const value = localStorage.getItem(key); return value ? JSON.parse(value) as T : fallback; }
+  catch { return fallback; }
+}
+function freshLine(lines: string[], recent: string[], seed: number): string {
+  const filtered = lines.filter((line) => !recent.slice(-4).includes(line));
+  const source = filtered.length ? filtered : lines;
+  return source[seed % Math.max(1, source.length)] || lines[0];
+}
+function answerFor(question: string, view: string, memories: Memory[], recent: string[]): string {
+  const text = question.toLowerCase();
+  if (/^(lembre que|guarde que|anote que|salve que)\s+/i.test(question.trim())) {
+    return 'Anotei essa lembrança. Ela ficará salva neste aparelho e poderá me ajudar nas próximas conversas.';
+  }
+  if (/(o que você lembra|o que sabe de mim|minhas lembranças|o que você guardou)/i.test(text)) {
+    return memories.length
+      ? 'Estas são algumas coisas que você me ensinou: ' + memories.slice(-5).map((item) => item.text).join('; ') + '.'
+      : 'Ainda não tenho lembranças guardadas. Escreva “lembre que...” para me ensinar algo importante.';
+  }
+  const topics: Array<{ match: RegExp; lines: string[] }> = [
+    { match: /(casa|jardim|interior|cômodo|comodo|sofá|sofa|móvel|moveis|móveis)/i, lines: ['Na opção Casa, observe o exterior em 3D e toque em “Entrar na casa”. O interior abre os cômodos e mantém o espaço dos pets.', 'A casinha leva do jardim para dentro. Lá, a planta dos cômodos, os móveis e as interações ficam no mesmo módulo.', 'Para voltar ao jardim, use o botão “Jardim” no alto da tela. Os dados da casa continuam guardados.'] },
+    { match: /(árvore|arvore|regar|podar|sol|folha|fruto)/i, lines: ['Na Árvore do Amor, Regar, Sol e Podar atualizam o cuidado e disparam água, luz e folhas no cenário 3D.', 'A árvore fica ligada visualmente à casa. Os controles de cuidado aparecem na própria visualização.', 'Você pode girar a árvore e aproximar a câmera sem deixar o zoom entrar dentro do modelo.'] },
+    { match: /(gato|gatinho|pet|comida|ração|racao|banho|brincar|dormir)/i, lines: ['Na área Pet, a bandeja inferior troca entre brincar, comida, banho e quarto. O menu de ações abre os gestos rápidos.', 'O gato responde às ações de carinho, alimentação, água, banho e brincadeira. O sono impede ações incompatíveis.', 'Posso ajudar a cuidar do pet. Diga se você quer brincar, alimentar, dar água, dar banho ou colocá-lo para dormir.'] },
+    { match: /(aquário|aquario|peixe|peixes)/i, lines: ['O Aquário tem uma visualização própria. Dentro da casa, ele também pode ser encontrado na sala.', 'Abra Aquário pelo menu lateral ou pela sala da casa. A experiência é a mesma, em uma opção separada.'] },
+    { match: /(foto|galeria|imagem|memória|memoria)/i, lines: ['A galeria guarda apenas fotos reais do casal. Ilustrações e ícones dos menus ficam separados dela.', 'As fotos do casal ficam na aba Fotos. O conteúdo decorativo do site não entra na galeria.'] },
+  ];
+  const topic = topics.find((item) => item.match.test(text));
+  if (topic) return freshLine(topic.lines, recent, memories.length + question.length);
+  const fallback = DIALOGUES[view]?.[0] || DIALOGUES.default[0];
+  return freshLine([
+    'Entendi. ' + fallback + ' Pode me perguntar sobre a casa, a árvore, o gato, o aquário ou a galeria.',
+    'Ainda estou aprendendo a ajudar por aqui. Diga qual parte do site você está explorando e vou orientar com o que já existe.',
+    'Posso orientar sobre as funções atuais do Nosso Mundo. Também posso guardar algo quando você escrever “lembre que...”.',
+  ], recent, question.length + memories.length);
+}
 
 export const SantaCompanion: React.FC = () => {
   const { extendedView, isLocked, isDrawerOpen, isSettingsOpen, selectedPhoto } = useApp();
-  const reduceMotion = useReducedMotion();
+  const reducedMotion = useReducedMotion();
   const [bubble, setBubble] = useState<string | null>(null);
   const [walking, setWalking] = useState(false);
-  const [typing, setTyping] = useState(false);
-  const lineIndex = useRef(0);
+  const [typingOutside, setTypingOutside] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [memories, setMemories] = useState<Memory[]>(() => stored<Memory[]>(STORAGE_KEY + ':memory', []));
+  const [messages, setMessages] = useState<ChatMessage[]>(() => stored<ChatMessage[]>(STORAGE_KEY + ':messages', []));
   const moveTimer = useRef<number | null>(null);
   const bubbleTimer = useRef<number | null>(null);
+  const chatEnd = useRef<HTMLDivElement>(null);
   const key = ANCHORS[extendedView] ? extendedView : 'default';
   const anchor = ANCHORS[key];
   const lines = useMemo(() => DIALOGUES[key] || DIALOGUES.default, [key]);
-  const paused = isLocked || isDrawerOpen || isSettingsOpen || Boolean(selectedPhoto) || typing;
+  const paused = isLocked || isDrawerOpen || isSettingsOpen || Boolean(selectedPhoto) || (typingOutside && !chatOpen);
 
   useEffect(() => {
-    const onFocusIn = (event: FocusEvent) => {
+    try { localStorage.setItem(STORAGE_KEY + ':memory', JSON.stringify(memories.slice(-60))); } catch { /* storage unavailable */ }
+  }, [memories]);
+  useEffect(() => {
+    try { localStorage.setItem(STORAGE_KEY + ':messages', JSON.stringify(messages.slice(-40))); } catch { /* storage unavailable */ }
+  }, [messages]);
+  useEffect(() => {
+    const focusIn = (event: FocusEvent) => {
       const target = event.target as HTMLElement | null;
-      setTyping(Boolean(target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)));
+      setTypingOutside(Boolean(target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)));
     };
-    const onFocusOut = () => {
-      window.setTimeout(() => {
-        const active = document.activeElement as HTMLElement | null;
-        setTyping(Boolean(active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)));
-      }, 0);
-    };
-    document.addEventListener('focusin', onFocusIn);
-    document.addEventListener('focusout', onFocusOut);
-    return () => {
-      document.removeEventListener('focusin', onFocusIn);
-      document.removeEventListener('focusout', onFocusOut);
-    };
+    const focusOut = () => window.setTimeout(() => {
+      const active = document.activeElement as HTMLElement | null;
+      setTypingOutside(Boolean(active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)));
+    }, 0);
+    document.addEventListener('focusin', focusIn);
+    document.addEventListener('focusout', focusOut);
+    return () => { document.removeEventListener('focusin', focusIn); document.removeEventListener('focusout', focusOut); };
   }, []);
-
   useEffect(() => {
     if (moveTimer.current) window.clearTimeout(moveTimer.current);
     if (bubbleTimer.current) window.clearTimeout(bubbleTimer.current);
-    if (paused) {
-      setWalking(false);
-      setBubble(null);
-      return;
-    }
-    setWalking(!reduceMotion);
-    setBubble(lines[0] || null);
-    lineIndex.current = 0;
-    moveTimer.current = window.setTimeout(() => setWalking(false), reduceMotion ? 0 : 2200);
+    if (paused || chatOpen) { setWalking(false); if (paused) setBubble(null); return; }
+    setWalking(!reducedMotion);
+    setBubble(freshLine(lines, messages.filter((item) => item.role === 'santa').map((item) => item.text), messages.length));
+    moveTimer.current = window.setTimeout(() => setWalking(false), reducedMotion ? 0 : 2200);
     bubbleTimer.current = window.setTimeout(() => setBubble(null), 4800);
     return () => {
       if (moveTimer.current) window.clearTimeout(moveTimer.current);
       if (bubbleTimer.current) window.clearTimeout(bubbleTimer.current);
     };
-  }, [key, paused, reduceMotion, lines]);
-
+  }, [key, paused, chatOpen, reducedMotion, lines, messages.length]);
   useEffect(() => () => {
     if (moveTimer.current) window.clearTimeout(moveTimer.current);
     if (bubbleTimer.current) window.clearTimeout(bubbleTimer.current);
   }, []);
+  useEffect(() => {
+    if (chatOpen) chatEnd.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'end' });
+  }, [chatOpen, messages, reducedMotion]);
 
-  const speak = () => {
-    lineIndex.current = (lineIndex.current + 1) % lines.length;
-    setBubble(lines[lineIndex.current] || DIALOGUES.default[0]);
-    if (bubbleTimer.current) window.clearTimeout(bubbleTimer.current);
-    bubbleTimer.current = window.setTimeout(() => setBubble(null), 5200);
+  const send = (event: React.FormEvent) => {
+    event.preventDefault();
+    const question = draft.trim();
+    if (!question) return;
+    const now = Date.now();
+    const userMessage: ChatMessage = { id: 'u-' + now, role: 'user', text: question };
+    setMessages((previous) => [...previous.slice(-38), userMessage]);
+    setDraft('');
+    const match = question.match(/^(?:lembre que|guarde que|anote que|salve que)\s+(.+)$/i);
+    if (match?.[1]) {
+      const fact = match[1].trim().slice(0, 220);
+      setMemories((previous) => [...previous.filter((item) => item.text !== fact), { id: 'm-' + now, text: fact }].slice(-60));
+    }
+    const reply = answerFor(question, key, memories, messages.filter((item) => item.role === 'santa').map((item) => item.text));
+    const botMessage: ChatMessage = { id: 's-' + (now + 1), role: 'santa', text: reply };
+    window.setTimeout(() => setMessages((previous) => [...previous.slice(-38), botMessage]), 220);
   };
-
   if (paused) return null;
 
   return (
-    <motion.div
-      className="nm-santa-companion pointer-events-none fixed z-[38]"
-      initial={false}
-      animate={{ left: anchor.left, top: anchor.top }}
-      transition={reduceMotion ? { duration: 0 } : { type: 'tween', duration: 2.35, ease: [0.22, 1, 0.36, 1] }}
-      style={{ width: 76 }}
-    >
+    <>
+      <motion.div
+        className="nm-santa-companion pointer-events-none fixed z-[82]"
+        initial={false}
+        animate={{ left: anchor.left, top: anchor.top }}
+        transition={reducedMotion ? { duration: 0 } : { type: 'tween', duration: 2.35, ease: [0.22, 1, 0.36, 1] }}
+        style={{ width: 76 }}
+      >
+        <AnimatePresence>
+          {bubble && !chatOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: 8, scale: 0.92 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 5, scale: 0.96 }}
+              transition={{ duration: 0.22 }}
+              className={"nm-santa-bubble absolute bottom-[calc(100%+8px)] " + (anchor.left === '12px' ? 'left-0 ' : 'right-0 ') + "w-[min(220px,calc(100vw-32px))] rounded-2xl px-3.5 py-2.5 text-[11px] leading-relaxed text-white"}
+              role="status"
+            >
+              <span>{bubble}</span>
+              <span className="mt-1 block text-[9px] text-white/50">Toque para abrir meu guia</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <motion.button
+          type="button"
+          aria-label="Abrir o guia interativo do Papai Noel"
+          onClick={() => { setBubble(null); setChatOpen((open) => !open); }}
+          whileTap={{ scale: 0.94 }}
+          className="pointer-events-auto block h-[88px] w-[76px] rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+          animate={reducedMotion ? { y: 0 } : walking ? { y: [0, -2, 0, -1, 0] } : { y: [0, -1, 0] }}
+          transition={walking ? { duration: 0.48, repeat: 4, ease: 'easeInOut' } : { duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          <SantaCharacter3D walking={walking} reducedMotion={Boolean(reducedMotion)} />
+        </motion.button>
+      </motion.div>
+
       <AnimatePresence>
-        {bubble && (
-          <motion.div
-            initial={{ opacity: 0, y: 8, scale: 0.92 }}
+        {chatOpen && (
+          <motion.section
+            initial={{ opacity: 0, y: 14, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 5, scale: 0.96 }}
-            transition={{ duration: 0.22 }}
-            className={`nm-santa-bubble absolute bottom-[calc(100%+10px)] ${anchor.left === '12px' ? 'left-0' : 'right-0'} w-[min(220px,calc(100vw-32px))] rounded-2xl px-3.5 py-2.5 text-[11px] leading-relaxed text-white`}
-            role="status"
+            exit={{ opacity: 0, y: 12, scale: 0.98 }}
+            transition={{ duration: 0.2 }}
+            className="nm-santa-chat fixed bottom-[calc(env(safe-area-inset-bottom)+5.8rem)] right-3 z-[150] flex max-h-[min(72svh,560px)] w-[min(360px,calc(100vw-24px))] flex-col overflow-hidden rounded-[26px] border border-white/20 bg-[#0e1426]/92 text-white shadow-[0_24px_70px_rgba(0,0,0,.58)] backdrop-blur-2xl"
+            aria-label="Conversa com o Papai Noel"
           >
-            <span>{bubble}</span>
-            <span className="mt-1 block text-[9px] text-white/50">Toque no Papai Noel para conversar</span>
-          </motion.div>
+            <header className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
+              <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-amber-100/25 bg-red-500/10">
+                <SantaCharacter3D reducedMotion />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-extrabold">Papai Noel</p>
+                <p className="text-[10px] text-sky-100/60">Guia do Nosso Mundo · lembra do que você ensina</p>
+              </div>
+              <button type="button" onClick={() => setChatOpen(false)} aria-label="Fechar conversa" className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/70">
+                <X className="h-4 w-4" />
+              </button>
+            </header>
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-white/10 px-3 py-2">
+              <span className="inline-flex items-center gap-1 rounded-full border border-sky-200/15 bg-sky-300/10 px-2 py-1 text-[9px] text-sky-100/80"><BookOpen className="h-3 w-3" /> Guia do site</span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/15 bg-amber-200/10 px-2 py-1 text-[9px] text-amber-100/80"><Sparkles className="h-3 w-3" /> {memories.length} lembranças</span>
+              <button type="button" onClick={() => setDraft('O que você lembra de mim?')} className="rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[9px] text-white/75">Minhas lembranças</button>
+            </div>
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-3">
+              {messages.length === 0 && (
+                <div className="rounded-2xl border border-white/10 bg-white/[0.045] p-3 text-[11px] leading-relaxed text-white/70">
+                  Posso orientar sobre a casa, a árvore, o gato, o aquário e a galeria. Para guardar algo, escreva “lembre que...” no começo da frase.
+                </div>
+              )}
+              {messages.slice(-24).map((message) => (
+                <div key={message.id} className={"flex " + (message.role === 'user' ? 'justify-end' : 'justify-start')}>
+                  <p className={"max-w-[88%] rounded-2xl px-3 py-2 text-[11px] leading-relaxed " + (message.role === 'user' ? 'rounded-br-md bg-violet-400/20 text-violet-50' : 'rounded-bl-md border border-white/10 bg-white/[0.07] text-slate-100')}>
+                    {message.text}
+                  </p>
+                </div>
+              ))}
+              <div ref={chatEnd} />
+            </div>
+            <div className="space-y-2 border-t border-white/10 px-3 py-3">
+              <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                {['Como entro na casa?', 'Como cuido da árvore?', 'Como brinco com o gato?'].map((question) => (
+                  <button key={question} type="button" onClick={() => setDraft(question)} className="shrink-0 rounded-full border border-white/10 bg-white/5 px-2.5 py-1.5 text-[9px] text-white/70">{question}</button>
+                ))}
+              </div>
+              <form onSubmit={send} className="flex items-center gap-2">
+                <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Escreva para mim..." maxLength={500} className="min-w-0 flex-1 rounded-full border border-white/15 bg-black/25 px-3.5 py-2.5 text-[11px] text-white outline-none placeholder:text-white/35 focus:border-violet-200/50" />
+                <button type="submit" disabled={!draft.trim()} aria-label="Enviar mensagem" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-amber-100/30 bg-gradient-to-br from-violet-400/30 to-amber-200/20 text-amber-50 disabled:opacity-35">
+                  <ArrowUp className="h-4 w-4" />
+                </button>
+              </form>
+              <p className="text-[9px] text-white/35">As lembranças ficam salvas neste aparelho. Este guia ainda não está conectado a uma IA online.</p>
+            </div>
+          </motion.section>
         )}
       </AnimatePresence>
-      <motion.button
-        type="button"
-        aria-label="Conversar com o Papai Noel"
-        onClick={speak}
-        className="pointer-events-auto block w-[70px] h-[84px] rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
-        animate={reduceMotion ? { y: 0 } : walking ? { y: [0, -3, 0, -2, 0] } : { y: [0, -1.5, 0] }}
-        transition={walking ? { duration: 0.45, repeat: 4, ease: 'easeInOut' } : { duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-      >
-        <svg viewBox="0 0 72 86" className="h-full w-full overflow-visible" aria-hidden="true">
-          <defs>
-            <linearGradient id="santa-coat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f45c67"/><stop offset=".55" stopColor="#bd263f"/><stop offset="1" stopColor="#74182f"/></linearGradient>
-            <linearGradient id="santa-fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff"/><stop offset="1" stopColor="#dce5f6"/></linearGradient>
-            <linearGradient id="santa-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffe6a1"/><stop offset="1" stopColor="#b98539"/></linearGradient>
-            <filter id="santa-shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2"/></filter>
-          </defs>
-          <ellipse cx="36" cy="81" rx="21" ry="3.5" fill="#050814" opacity=".38" filter="url(#santa-shadow)"/>
-          <g>
-            <path d="M17 48 Q10 56 13 76 L27 77 Q30 67 29 57 Z" fill="#241f2b"/>
-            <path d="M43 57 Q42 67 47 77 L60 76 Q61 57 51 48 Z" fill="#241f2b"/>
-            <path d="M11 74 Q19 70 29 75 L29 81 Q17 84 8 80 Z" fill="#151521"/>
-            <path d="M44 75 Q53 70 62 75 L64 80 Q53 84 43 81 Z" fill="#151521"/>
-            <path d="M17 39 Q9 44 10 59 Q11 72 18 76 L53 76 Q62 68 61 56 Q60 43 51 39 Z" fill="url(#santa-coat)" stroke="#ffd6db" strokeOpacity=".5"/>
-            <path d="M18 48 Q36 55 54 48" fill="none" stroke="#fff4f0" strokeWidth="3.2" strokeLinecap="round"/>
-            <path d="M34 44 L34 74" stroke="#f7e7d2" strokeWidth="2.4" opacity=".9"/>
-            <rect x="18" y="60" width="36" height="5" rx="2.5" fill="#4b3428"/>
-            <rect x="32" y="58.5" width="9" height="8" rx="1.8" fill="url(#santa-gold)" stroke="#ffe9b8" strokeWidth=".8"/>
-            <path d="M16 49 Q10 50 8 57 Q7 62 11 63 Q17 61 19 55" fill="url(#santa-coat)" stroke="#eaa5ab"/>
-            <path d="M54 49 Q62 50 64 57 Q65 62 61 63 Q55 61 53 55" fill="url(#santa-coat)" stroke="#eaa5ab"/>
-            <circle cx="11" cy="64" r="3.5" fill="url(#santa-fur)"/><circle cx="61" cy="64" r="3.5" fill="url(#santa-fur)"/>
-            <ellipse cx="36" cy="31" rx="17" ry="18" fill="#f1c7a6"/>
-            <path d="M18 33 Q18 46 36 53 Q54 46 54 33 Q52 45 36 45 Q20 45 18 33Z" fill="url(#santa-fur)"/>
-            <path d="M24 34 Q36 40 48 34 Q47 50 36 51 Q25 49 24 34Z" fill="url(#santa-fur)"/>
-            <path d="M23 29 Q28 25 32 29 M40 29 Q44 25 49 29" fill="none" stroke="#6b3b2e" strokeWidth="2" strokeLinecap="round"/>
-            <circle cx="28" cy="32" r="1.7" fill="#243047"/><circle cx="44" cy="32" r="1.7" fill="#243047"/>
-            <ellipse cx="36" cy="37" rx="3" ry="2.2" fill="#d97872"/>
-            <path d="M29 42 Q36 46 43 42" fill="none" stroke="#9b5a4c" strokeWidth="1.4" strokeLinecap="round"/>
-            <path d="M17 25 Q14 12 29 8 Q43 3 54 15 Q59 21 53 27 Q37 22 17 25Z" fill="url(#santa-coat)" stroke="#9e2438" strokeWidth="1"/>
-            <path d="M18 24 Q34 19 54 25 L54 30 Q34 25 18 30Z" fill="url(#santa-fur)"/>
-            <circle cx="55" cy="13" r="6" fill="url(#santa-fur)" stroke="#d7e0ed"/>
-            <path d="M22 12 Q34 2 46 9" fill="none" stroke="#ffb0b8" strokeWidth="2" opacity=".6"/>
-            <path d="M24 37 Q36 44 48 37" fill="none" stroke="#fff" strokeWidth="1.5" opacity=".55"/>
-          </g>
-          <circle cx="58" cy="47" r="2" fill="#f5d28b" opacity=".9"/>
-          <circle cx="14" cy="42" r="1.5" fill="#b7c8ff" opacity=".9"/>
-        </svg>
-      </motion.button>
-    </motion.div>
+    </>
   );
 };
