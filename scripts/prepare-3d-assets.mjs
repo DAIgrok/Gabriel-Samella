@@ -24,6 +24,12 @@ const models = [
     source: 'https://res.cloudinary.com/r3vmqjwx/raw/upload/v1795515162/nosso-mundo/models/golden-carp',
     title: 'Carpa dourada — modelo 3D',
   },
+  {
+    key: 'santa',
+    filename: 'santa-claus.glb',
+    source: 'https://res.cloudinary.com/r3vmqjwx/raw/upload/v1796606048/santa-claus-mobile-rigged',
+    title: 'Papai Noel — mascote 3D rigado',
+  },
 ];
 
 const supportedRequiredExtensions = new Set([
@@ -107,4 +113,4 @@ await writeFile(
   JSON.stringify(manifest, null, 2) + String.fromCharCode(10),
   'utf8'
 );
-console.log('[3D] Modelos da árvore, exterior da casa e carpa preparados.');
+console.log('[3D] Árvore, exterior da casa, carpa e Papai Noel 3D preparados.');
