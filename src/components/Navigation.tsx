@@ -13,7 +13,6 @@ import {
   BookHeart,
   Settings,
   X,
-  Heart,
   ChevronRight,
   Target,
   CalendarDays,
@@ -96,20 +95,6 @@ export const Navigation: React.FC = () => {
       <div className="fixed bottom-0 left-0 right-0 z-30 pointer-events-auto select-none lg:hidden">
         <div className="max-w-lg mx-auto px-3 pb-safe pb-2 pt-1">
           <div className="nm-bottom-nav relative glass rounded-[28px] px-2 py-2 border border-white/10 shadow-[0_-8px_30px_rgba(0,0,0,0.8)] backdrop-blur-2xl">
-            {/* Top Floating Glow Heart indicator */}
-            <div className="nm-nav-orbit absolute -top-3.5 left-1/2 -translate-x-1/2 pointer-events-none">
-              <motion.div
-                animate={{
-                  y: [-2, 2, -2],
-                  scale: [1, 1.08, 1],
-                }}
-                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                className="w-7 h-7 rounded-full bg-gradient-to-tr from-purple-600 via-pink-500 to-rose-400 flex items-center justify-center shadow-[0_0_15px_rgba(168,85,247,0.8)] border border-white/60"
-              >
-                <Heart className="w-3.5 h-3.5 text-white fill-white" />
-              </motion.div>
-            </div>
-
             {/* Nav icons row */}
             <div className="flex items-center justify-around relative z-10 pt-1">
               {navItems.map((item) => {
@@ -129,6 +114,7 @@ export const Navigation: React.FC = () => {
                       soundEngine.playUiClick();
                       setActiveTab(item.id);
                     }}
+                    whileTap={{ scale: 0.91 }}
                     className={`flex flex-col items-center justify-center py-1 px-2 rounded-2xl transition-all duration-300 relative cursor-pointer ${
                       isActive
                         ? 'text-purple-200 scale-105'
@@ -144,11 +130,17 @@ export const Navigation: React.FC = () => {
                     )}
 
                     <div className="relative">
+                      <motion.span
+                        className="relative z-10"
+                        animate={isActive ? { y: -1, scale: 1.12 } : { y: 0, scale: 1 }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 19 }}
+                      >
                       <Icon
                         className={`w-5 h-5 mb-0.5 relative z-10 ${
                           isActive ? 'neon-glow-purple fill-purple-400/20 stroke-[2.2]' : 'stroke-[1.8]'
                         }`}
                       />
+                      </motion.span>
                       {item.badge !== undefined && item.badge > 0 && (
                         <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-pink-500 text-white text-[9px] font-bold flex items-center justify-center shadow-[0_0_8px_rgba(236,72,153,0.9)]">
                           {item.badge > 9 ? '9+' : item.badge}
