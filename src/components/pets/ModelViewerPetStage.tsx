@@ -763,10 +763,12 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
               shadow-intensity="2"
               shadow-softness="0.75"
               exposure="1.0"
+              camera-controls
               camera-orbit="0deg 75deg auto"
               camera-target="auto auto auto"
+              min-camera-orbit="auto 24deg auto"
+              max-camera-orbit="auto 156deg auto"
               interaction-prompt="none"
-              disable-zoom
               touch-action="pan-y"
               style={{
                 width: '100%',
