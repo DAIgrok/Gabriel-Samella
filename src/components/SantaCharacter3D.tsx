@@ -266,11 +266,18 @@ export const SantaCharacter3D: React.FC<SantaCharacter3DProps> = ({
         fallback.legs.forEach((leg, index) => {
           leg.rotation.x = activeWalking ? Math.sin(elapsed * 9 + index * Math.PI) * 0.28 : 0;
         });
-      } else if (activeWalking) {
-        const leftArm = Object.entries(rigBones).find(([name]) => name.includes('leftarm') || name.includes('leftupperarm'))?.[1];
-        const rightArm = Object.entries(rigBones).find(([name]) => name.includes('rightarm') || name.includes('rightupperarm'))?.[1];
-        if (leftArm) leftArm.rotation.x = Math.sin(elapsed * 9) * 0.32;
-        if (rightArm) rightArm.rotation.x = -Math.sin(elapsed * 9) * 0.32;
+      } else {
+        const leftArm = Object.entries(rigBones).find(([name]) => name.includes('leftarm'))?.[1];
+        const rightArm = Object.entries(rigBones).find(([name]) => name.includes('rightarm'))?.[1];
+        const leftLeg = Object.entries(rigBones).find(([name]) => name.includes('leftupleg'))?.[1];
+        const rightLeg = Object.entries(rigBones).find(([name]) => name.includes('rightupleg'))?.[1];
+        const headBone = Object.entries(rigBones).find(([name]) => name.endsWith('head'))?.[1];
+        const stride = activeWalking ? Math.sin(elapsed * 9) : 0;
+        if (leftArm) leftArm.rotation.x = activeWalking ? stride * 0.34 : Math.sin(elapsed * 1.1) * 0.018;
+        if (rightArm) rightArm.rotation.x = activeWalking ? -stride * 0.34 : Math.sin(elapsed * 1.1 + 0.6) * 0.018;
+        if (leftLeg) leftLeg.rotation.x = activeWalking ? -stride * 0.27 : 0;
+        if (rightLeg) rightLeg.rotation.x = activeWalking ? stride * 0.27 : 0;
+        if (headBone) headBone.rotation.z = Math.sin(elapsed * 1.25) * (activeWalking ? 0.045 : 0.025);
       }
       renderer.render(scene, camera);
     };
