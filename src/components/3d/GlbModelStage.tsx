@@ -640,7 +640,7 @@ export const GlbModelStage: React.FC<GlbModelStageProps> = ({
               const companionBox = new THREE.Box3().setFromObject(companionModel);
               const companionSize = companionBox.getSize(new THREE.Vector3());
               const companionMax = Math.max(companionSize.x, companionSize.y, companionSize.z, 0.1);
-              const targetHeight = sceneMode === 'house' ? size.y * 0.58 : size.y * 0.46;
+              const targetHeight = sceneMode === 'house' ? size.y * 0.84 : size.y * 0.46;
               companionModel.scale.setScalar(targetHeight / companionMax);
               const scaledBox = new THREE.Box3().setFromObject(companionModel);
               const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
