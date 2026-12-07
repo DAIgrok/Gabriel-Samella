@@ -806,3 +806,16 @@ body{background:#f3efe7;color:#2c342b}
   .nm-login-opening { animation: none !important; }
   .nm-app-shell .nm-pet-dock button { transition: none !important; }
 }
+
+
+/* Scroll-reactive glass: restrained softening, never hides content. */
+.nm-app-shell .nm-scroll-soft {
+  opacity: var(--nm-scroll-opacity, 1);
+  filter: blur(var(--nm-scroll-blur, 0px));
+  transform: translateY(var(--nm-scroll-shift, 0px));
+  transition: opacity .28s ease, filter .28s ease, transform .28s ease;
+  will-change: opacity, filter, transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nm-app-shell .nm-scroll-soft { opacity: 1 !important; filter: none !important; transform: none !important; transition: none !important; }
+}
