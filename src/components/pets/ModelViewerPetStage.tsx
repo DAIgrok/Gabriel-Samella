@@ -447,7 +447,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
       pauseBrainUntilRef.current = Date.now() + pauseBrainMs;
     }
     setActiveAnim(matched);
-    mv.loop = false;
+    mv.loop = pauseBrainMs <= 0;
     mv.animationCrossfadeDuration = 220;
     mv.animationName = matched;
     mv.play?.();
