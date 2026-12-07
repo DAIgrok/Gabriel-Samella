@@ -92,27 +92,54 @@ function addStylizedTree(
 ) {
   const tree = new THREE.Group();
   tree.position.set(x, 0, z);
+
   const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(height * 0.035, height * 0.055, height * 0.48, 7),
+    new THREE.CylinderGeometry(height * 0.025, height * 0.052, height * 0.62, 10, 2),
     trunkMaterial
   );
-  trunk.position.y = height * 0.24;
+  trunk.position.y = height * 0.31;
+  trunk.castShadow = true;
   tree.add(trunk);
 
-  const crownBase = height * 0.52;
-  const crown = new THREE.Group();
-  crown.position.y = crownBase;
-  const sphereGeometry = new THREE.IcosahedronGeometry(height * 0.26, 1);
-  const positions = [
-    [0, height * 0.12, 0],
-    [-height * 0.17, 0, 0.04],
-    [height * 0.16, height * 0.02, -height * 0.03],
-    [0.02, 0, height * 0.16],
+  // Branches split naturally instead of ending in a stack of round cartoon blobs.
+  const branchSpecs = [
+    [-0.16, 0.43, 0.02, -0.34, 0.12],
+    [0.15, 0.49, -0.04, 0.3, 0.08],
+    [-0.1, 0.58, -0.13, -0.22, 0.05],
+    [0.08, 0.61, 0.13, 0.25, 0.04],
   ];
-  positions.forEach((p, index) => {
-    const mesh = new THREE.Mesh(sphereGeometry, leafMaterials[(index + variation) % leafMaterials.length]);
-    mesh.position.set(p[0], p[1], p[2]);
-    mesh.scale.set(1 + (index % 2) * 0.08, 0.92 + (index % 3) * 0.07, 1);
+  branchSpecs.forEach(([dx, y, dz, angle, radius], index) => {
+    const length = height * (0.22 + (index % 2) * 0.035);
+    const branch = new THREE.Mesh(
+      new THREE.CylinderGeometry(height * 0.009, height * 0.021, length, 7),
+      trunkMaterial
+    );
+    branch.position.set(dx * height, y * height, dz * height);
+    branch.rotation.z = angle;
+    branch.rotation.x = (index % 2 ? 1 : -1) * 0.18;
+    branch.castShadow = true;
+    tree.add(branch);
+  });
+
+  const crown = new THREE.Group();
+  crown.position.y = height * 0.58;
+  const leafGeometry = new THREE.IcosahedronGeometry(height * 0.155, 2);
+  const crownClusters = [
+    [0, 0.1, 0, 1.2],
+    [-0.18, 0.0, 0.08, 0.92],
+    [0.17, 0.02, -0.06, 1.0],
+    [-0.06, 0.17, -0.16, 0.88],
+    [0.1, 0.18, 0.16, 0.9],
+    [-0.22, 0.14, -0.08, 0.78],
+    [0.22, 0.13, 0.06, 0.82],
+    [0.0, 0.29, 0.02, 0.72],
+  ];
+  crownClusters.forEach(([px, py, pz, scale], index) => {
+    const mesh = new THREE.Mesh(leafGeometry, leafMaterials[(index + variation) % leafMaterials.length]);
+    mesh.position.set(px * height, py * height, pz * height);
+    mesh.scale.set(scale * 1.04, scale * 0.86, scale);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     crown.add(mesh);
   });
   tree.add(crown);
