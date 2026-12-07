@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { VISUAL_ASSETS } from '../data/visualAssets';
-import { Gift, Heart, Snowflake, Sparkles, TreePine } from 'lucide-react';
+import { Gift, Heart, Snowflake, Sparkles } from 'lucide-react';
 import { DiamondGemIcon } from './icons/CustomIcons';
 
 export const SeasonalDecorOverlay: React.FC = () => {
@@ -22,15 +22,6 @@ export const SeasonalDecorOverlay: React.FC = () => {
       {/* Christmas: quiet winter ornament and one-time gift */}
       {activeSeasonalEvent === 'natal' && (
         <>
-          <div
-            aria-hidden="true"
-            className="fixed top-3 right-3 sm:top-5 sm:right-5 flex items-center gap-2 rounded-2xl border border-emerald-200/20 bg-[#071b1a]/80 px-3 py-2 text-emerald-100/90 shadow-[0_0_26px_rgba(16,185,129,0.16)] backdrop-blur-xl"
-          >
-            <TreePine className="h-4 w-4 text-emerald-300" />
-            <span className="text-[10px] font-semibold tracking-[0.16em] uppercase">Natal encantado</span>
-            <Snowflake className="h-3.5 w-3.5 text-sky-200" />
-          </div>
-
           <button
             type="button"
             disabled={isSpectator || christmasClaimed}
