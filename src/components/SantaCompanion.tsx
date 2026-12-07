@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowUp, BookOpen, Sparkles, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { SantaCharacter3D } from './SantaCharacter3D';
+
+const SantaCharacter3D = React.lazy(() => import('./SantaCharacter3D').then((module) => ({ default: module.SantaCharacter3D })));
 
 type Anchor = { left: string; top: string };
 type ChatMessage = { id: string; role: 'user' | 'santa'; text: string };
@@ -170,7 +171,9 @@ export const SantaCompanion: React.FC = () => {
           animate={reducedMotion ? { y: 0 } : walking ? { y: [0, -2, 0, -1, 0] } : { y: [0, -1, 0] }}
           transition={walking ? { duration: 0.48, repeat: 4, ease: 'easeInOut' } : { duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
         >
-          <SantaCharacter3D walking={walking} reducedMotion={Boolean(reducedMotion)} />
+          <React.Suspense fallback={<span className="block h-full w-full rounded-2xl bg-white/5" />}>
+            <SantaCharacter3D walking={walking} reducedMotion={Boolean(reducedMotion)} />
+          </React.Suspense>
         </motion.button>
       </motion.div>
 
@@ -186,7 +189,9 @@ export const SantaCompanion: React.FC = () => {
           >
             <header className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
               <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-amber-100/25 bg-red-500/10">
-                <SantaCharacter3D reducedMotion />
+                <React.Suspense fallback={<span className="block h-full w-full bg-white/5" />}>
+                  <SantaCharacter3D reducedMotion />
+                </React.Suspense>
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-extrabold">Papai Noel</p>
