@@ -632,7 +632,8 @@ export const HomeView: React.FC = () => {
 
           <button
             type="button"
-            disabled={isSpectator || chestRemMs  data-ui-sound="off"> 0}
+            disabled={isSpectator || chestRemMs > 0}
+            data-ui-sound="off"
             onClick={() => openMysteryChest()}
             className="w-full min-h-[44px] py-2 rounded-full bg-[#200c3e]/80 hover:bg-[#321262] border border-purple-500/30 text-xs text-purple-200 hover:text-white flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
           >
