@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { VISUAL_ASSETS } from '../data/visualAssets';
-import { Gift, Heart, Snowflake, Sparkles } from 'lucide-react';
+import { Gift, Heart, Sparkles } from 'lucide-react';
 import { DiamondGemIcon } from './icons/CustomIcons';
 
 export const SeasonalDecorOverlay: React.FC = () => {
