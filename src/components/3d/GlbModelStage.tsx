@@ -169,12 +169,15 @@ export const GlbModelStage: React.FC<GlbModelStageProps> = ({
 }) => {
   const hostRef = useRef<HTMLDivElement>(null);
   const effectsRef = useRef({ isWatering, isSunbathing, isPruning });
+  const onLoadedRef = useRef(onLoaded);
   effectsRef.current = { isWatering, isSunbathing, isPruning };
+  onLoadedRef.current = onLoaded;
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host || !src) return;
+    setStatus('loading');
 
     let disposed = false;
     let frame = 0;
@@ -412,7 +415,7 @@ export const GlbModelStage: React.FC<GlbModelStageProps> = ({
         environment.add(leaf);
       }
 
-      if (sceneMode === 'tree') {
+      if (sceneMode === 'tree' && !companionSrc) {
         // A small architectural landmark makes the tree world feel attached to the same home.
         const home = new THREE.Group();
         const wallMaterial = new THREE.MeshStandardMaterial({ color: '#d8d3c9', roughness: 0.88 });
@@ -455,8 +458,6 @@ export const GlbModelStage: React.FC<GlbModelStageProps> = ({
       controls.minDistance = Math.max(maxDim * 0.44, 0.35);
       controls.maxDistance = Math.max(fitDistance * 3.6, maxDim * 3.2);
       controls.update();
-      mainSize.copy(size);
-      worldCenter.copy(center);
     };
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -503,14 +504,20 @@ export const GlbModelStage: React.FC<GlbModelStageProps> = ({
 
         const mainBox = new THREE.Box3().setFromObject(mainModel);
         const size = mainBox.getSize(new THREE.Vector3());
+        mainSize.copy(size);
+        worldCenter.copy(mainBox.getCenter(new THREE.Vector3()));
         addEnvironment(size);
         updateSky();
+        if (gltf.animations.length > 0) {
+          mixer = new THREE.AnimationMixer(mainModel);
+          gltf.animations.forEach((clip) => mixer?.clipAction(clip).play());
+        }
 
         const finish = () => {
           if (disposed) return;
           frameObject();
           setStatus('ready');
-          onLoaded?.();
+          onLoadedRef.current?.();
         };
 
         if (companionSrc && companionSrc !== src) {
@@ -526,7 +533,6 @@ export const GlbModelStage: React.FC<GlbModelStageProps> = ({
               companionModel = companion.scene;
               const companionBox = new THREE.Box3().setFromObject(companionModel);
               const companionSize = companionBox.getSize(new THREE.Vector3());
-              const primaryMax = Math.max(size.x, size.y, size.z, 0.1);
               const companionMax = Math.max(companionSize.x, companionSize.y, companionSize.z, 0.1);
               const targetHeight = sceneMode === 'house' ? size.y * 0.58 : size.y * 0.46;
               companionModel.scale.setScalar(targetHeight / companionMax);
@@ -553,7 +559,6 @@ export const GlbModelStage: React.FC<GlbModelStageProps> = ({
 
     let tick = 0;
     let timeSinceSkyUpdate = 0;
-    const temp = new THREE.Vector3();
     const animate = (timestamp: number) => {
       if (disposed) return;
       frame = requestAnimationFrame(animate);
@@ -601,13 +606,10 @@ export const GlbModelStage: React.FC<GlbModelStageProps> = ({
       const effectState = effectsRef.current;
       const treeTop = mainSize.y * 0.86;
       if (effectState.isSunbathing) {
-        effectSun.visible = true;
-        effectSun.position.set(worldCenter.x + mainSize.x * 0.82, treeTop + mainSize.y * 0.54, worldCenter.z);
-        effectSun.scale.setScalar(Math.max(mainSize.y * 0.11, 0.24));
+        sunGlow.position.set(worldCenter.x, treeTop + mainSize.y * 0.42, worldCenter.z);
         sunGlow.intensity = 1.65;
         sunGlow.distance = mainSize.y * 3.3;
       } else {
-        effectSun.visible = false;
         sunGlow.intensity = 0;
       }
 
@@ -683,7 +685,7 @@ export const GlbModelStage: React.FC<GlbModelStageProps> = ({
       renderer.dispose();
       if (renderer.domElement.parentNode === host) host.removeChild(renderer.domElement);
     };
-  }, [src, companionSrc, sceneMode, seasonalEvent, onLoaded]);
+  }, [src, companionSrc, sceneMode]);
 
   return (
     <div className={`relative w-full h-[min(72vh,680px)] min-h-[340px] overflow-hidden rounded-3xl bg-[#17233b] ${className}`}>
