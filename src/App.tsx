@@ -11,10 +11,8 @@ import { LettersView } from './components/views/LettersView';
 import { PhotosView } from './components/views/PhotosView';
 import { MusicView } from './components/views/MusicView';
 import { PhrasesView } from './components/views/PhrasesView';
-import { LoveTreeView } from './components/views/LoveTreeView';
 import { AchievementsView } from './components/views/AchievementsView';
 import { GamesView } from './components/views/GamesView';
-import { KittenView } from './components/views/KittenView';
 import { StoreView } from './components/views/StoreView';
 import { ChatView } from './components/views/ChatView';
 import { ProfileView } from './components/views/ProfileView';
@@ -25,8 +23,6 @@ import { HeartRain } from './components/HeartRain';
 import { AmbientParticlesCanvas } from './components/AmbientParticlesCanvas';
 import { SeasonalDecorOverlay } from './components/SeasonalDecorOverlay';
 import { Sidebar } from './components/Sidebar';
-import { DreamHouseView } from './components/views/DreamHouseView';
-import { AquariumView } from './components/views/AquariumView';
 import { MissionsView } from './components/views/MissionsView';
 import { AdminSettingsModal } from './components/views/AdminSettingsModal';
 import { PhotoVisualizerModal } from './components/PhotoVisualizerModal';
@@ -34,6 +30,11 @@ import { PermissionsModal } from './components/PermissionsModal';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, MessageCircle, X } from 'lucide-react';
 import { DiamondGemIcon, VectorGlyphIcon } from './components/icons/CustomIcons';
+
+const LoveTreeView = React.lazy(() => import('./components/views/LoveTreeView').then((module) => ({ default: module.LoveTreeView })));
+const KittenView = React.lazy(() => import('./components/views/KittenView').then((module) => ({ default: module.KittenView })));
+const DreamHouseView = React.lazy(() => import('./components/views/DreamHouseView').then((module) => ({ default: module.DreamHouseView })));
+const AquariumView = React.lazy(() => import('./components/views/AquariumView').then((module) => ({ default: module.AquariumView })));
 
 const MainAppContent: React.FC = () => {
   const {
@@ -68,13 +69,20 @@ const MainAppContent: React.FC = () => {
       if (!cancelled) setCriticalAssetsReady(true);
     }, 2200);
 
-    Promise.allSettled(
-      criticalAssets.map(async (url) => {
-        const response = await fetch(url, { cache: 'force-cache' });
-        if (!response.ok) throw new Error(`Falha ao pré-carregar ${url}`);
-        return response.arrayBuffer();
-      })
-    ).then(() => {
+    const criticalAssetPromises = criticalAssets.map(async (url) => {
+      const response = await fetch(url, { cache: 'force-cache', signal: AbortSignal.timeout(9000) });
+      if (!response.ok) throw new Error(`Falha ao pré-carregar ${url}`);
+      return response.arrayBuffer();
+    });
+    const criticalModulePromises = [
+      import('./components/views/LoveTreeView'),
+      import('./components/views/KittenView'),
+      import('./components/views/DreamHouseView'),
+      import('./components/views/AquariumView'),
+      import('./components/SantaCharacter3D'),
+    ];
+
+    Promise.allSettled([...criticalAssetPromises, ...criticalModulePromises]).then(() => {
       if (!cancelled) {
         window.clearTimeout(revealTimer);
         setCriticalAssetsReady(true);
@@ -241,6 +249,15 @@ const MainAppContent: React.FC = () => {
             transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: 'easeOut' }}
             className="w-full h-full"
           >
+            <React.Suspense
+              fallback={
+                <div className="flex min-h-[48vh] items-center justify-center">
+                  <div className="rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-[11px] text-white/60 backdrop-blur-xl">
+                    Preparando este espaço…
+                  </div>
+                </div>
+              }
+            >
             {extendedView === 'inicio' && <HomeView />}
             {extendedView === 'cartas' && <LettersView />}
             {extendedView === 'fotos' && <PhotosView />}
@@ -259,7 +276,7 @@ const MainAppContent: React.FC = () => {
             {extendedView === 'conversas' && <ChatView />}
             {(extendedView === 'perfil' || extendedView === 'config') && (
               <ProfileView />
-            )}
+            )}            </React.Suspense>
           </motion.div>
         </AnimatePresence>
       </div>
