@@ -9,6 +9,7 @@ import {
   ArrowLeft,
   Droplets,
   Flame,
+  Home,
   Lightbulb,
   Lock,
   Maximize2,
@@ -37,6 +38,7 @@ import {
   resolveFurnitureGlbUrl,
   resolvePetGlbUrl,
   resolveHouseGlbUrl,
+  resolveTreeGlbUrl,
 } from '../../data/initialData';
 import { HOUSE_CATEGORY_META, HOUSE_ROOM_PRICES } from '../../data/houseFurnitureCatalog';
 import { HouseFurnitureCategory, HouseRoomId } from '../../types';
@@ -108,6 +110,8 @@ export const DreamHouseView: React.FC = () => {
   const [isBuildMenuOpen, setIsBuildMenuOpen] = useState(false);
   const [isWorldView, setIsWorldView] = useState(true);
   const [isHouseGlbFullscreen, setIsHouseGlbFullscreen] = useState(true);
+  const [isHouseInterior, setIsHouseInterior] = useState(false);
+  const [isOpeningHouse, setIsOpeningHouse] = useState(false);
 
   useEffect(() => {
     recordHouseVisit();
@@ -158,6 +162,30 @@ export const DreamHouseView: React.FC = () => {
     ? HOUSE_FURNITURE_CATALOG.find((f) => f.id === selectedFurnitureId)
     : null;
 
+  const handleEnterHouse = async () => {
+    if (isOpeningHouse) return;
+    setIsOpeningHouse(true);
+    const placedIds = Object.values(dreamHouse.placedFurniture || {}).flat();
+    const assetUrls = Array.from(new Set([
+      catGlbUrl,
+      '/glbbiel/golden-carp.glb',
+      ...placedIds.map((id) => resolveFurnitureGlbUrl(id, config)),
+    ].filter((url): url is string => Boolean(url) && (url!.startsWith('/') || url!.startsWith('https://')))));
+    try {
+      // Prepare the active home, pet and aquarium assets together before entering.
+      await Promise.allSettled(assetUrls.map(async (url) => {
+        const response = await fetch(url, { cache: 'force-cache' });
+        if (response.ok) await response.arrayBuffer();
+      }));
+    } finally {
+      setIsWorldView(false);
+      setIsEditMode(false);
+      setSelectedFurnitureId(null);
+      setIsHouseInterior(true);
+      setIsOpeningHouse(false);
+    }
+  };
+
   const handleRotateSelected = (deltaRad: number) => {
     if (!selectedFurnitureId || isSpectator) return;
     const base =
@@ -169,7 +197,7 @@ export const DreamHouseView: React.FC = () => {
     });
   };
 
-  if (houseGlbUrl) {
+  if (houseGlbUrl && !isHouseInterior) {
     return (
       <motion.div onClickCapture={(event) => playUiClickFromEvent(event.target)}
         initial={{ opacity: 0 }}
@@ -182,6 +210,8 @@ export const DreamHouseView: React.FC = () => {
             src={houseGlbUrl}
             label="Exterior da casa"
             seasonalEvent={activeSeasonalEvent}
+            sceneMode="house"
+            companionSrc={resolveTreeGlbUrl(config)}
             className={isHouseGlbFullscreen ? "h-[100dvh] min-h-0 rounded-none" : "h-[min(78vh,760px)] min-h-[420px] rounded-none"}
           />
           <div className="absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-[#090414]/80 to-transparent px-4 pb-8 pt-[max(env(safe-area-inset-top),1rem)]">
@@ -194,6 +224,43 @@ export const DreamHouseView: React.FC = () => {
               <button type="button" onClick={() => setIsHouseGlbFullscreen((value) => !value)} aria-label={isHouseGlbFullscreen ? "Sair da tela cheia" : "Expandir para tela cheia"} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white shadow-lg backdrop-blur-xl">{isHouseGlbFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
             </div>
           </div>
+
+          <motion.button
+            type="button"
+            onClick={() => void handleEnterHouse()}
+            whileTap={{ scale: 0.96 }}
+            className="absolute bottom-[calc(env(safe-area-inset-bottom)+6.8rem)] left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-amber-100/45 bg-gradient-to-r from-amber-100/95 via-[#d9bd8b]/95 to-violet-200/90 px-6 py-3 text-xs font-extrabold text-[#1d2432] shadow-[0_12px_36px_rgba(0,0,0,.42),0_0_28px_rgba(231,203,150,.22)] backdrop-blur-2xl"
+          >
+            <Home className="h-4 w-4" />
+            Entrar na casa
+            <span className="text-[9px] font-semibold opacity-65">INTERIOR 3D</span>
+          </motion.button>
+
+          <AnimatePresence>
+            {isOpeningHouse && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute inset-0 z-[60] flex items-center justify-center bg-[#0c1426]/90 px-6 backdrop-blur-xl"
+              >
+                <motion.div
+                  initial={{ opacity: 0, y: 12, scale: .96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  className="w-full max-w-xs rounded-[28px] border border-white/20 bg-white/[0.08] p-6 text-center shadow-2xl"
+                >
+                  <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-100/30 bg-amber-100/10 text-amber-100">
+                    <Sofa className="h-7 w-7" />
+                  </div>
+                  <p className="text-sm font-bold text-white">Preparando nossa casa</p>
+                  <p className="mt-2 text-xs leading-relaxed text-white/65">Carregando os cômodos, os móveis e os modelos do gatinho e do aquário em conjunto.</p>
+                  <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/10">
+                    <motion.div className="h-full w-1/3 rounded-full bg-gradient-to-r from-sky-300 via-violet-300 to-amber-200" animate={{ x: ['-100%', '300%'] }} transition={{ duration: 1.35, repeat: Infinity, ease: 'easeInOut' }} />
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </motion.div>
     );
@@ -262,8 +329,8 @@ export const DreamHouseView: React.FC = () => {
       {/* 3D Viewport Stage with Real-Time Climatic Sky Backdrop */}
       <div className="relative rounded-3xl border border-purple-500/30 shadow-2xl overflow-hidden">
         <div ref={stageRef} className="w-full">
-          {config.customGlbModels?.house?.trim() ? (
-            <GlbModelStage src={config.customGlbModels.house.trim()} label="Casa" />
+          {config.customGlbModels?.house?.trim() && !isHouseInterior ? (
+            <GlbModelStage src={config.customGlbModels.house.trim()} label="Casa" sceneMode="house" companionSrc={resolveTreeGlbUrl(config)} />
           ) : isWorldView ? (
             <DreamHouseWorld3D
               rooms={unlockedRooms}
@@ -344,6 +411,19 @@ export const DreamHouseView: React.FC = () => {
             </button>
           )}
         </div>
+
+        {/* Return to the same house exterior without leaving the home module. */}
+        {isHouseInterior && (
+          <button
+            type="button"
+            onClick={() => { setIsHouseInterior(false); setIsWorldView(true); setIsEditMode(false); setSelectedFurnitureId(null); }}
+            className="absolute top-3 right-[8.4rem] z-20 flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/20 bg-[#10182a]/85 px-3 text-[11px] font-bold text-amber-100 shadow-lg backdrop-blur-xl"
+            aria-label="Voltar ao exterior da casa"
+          >
+            <Home className="h-3.5 w-3.5" />
+            <span>Jardim</span>
+          </button>
+        )}
 
         {/* Snapshot Trigger Top-Right */}
         <button
