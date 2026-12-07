@@ -67,7 +67,7 @@ const MainAppContent: React.FC = () => {
     ];
     const revealTimer = window.setTimeout(() => {
       if (!cancelled) setCriticalAssetsReady(true);
-    }, 2200);
+    }, 5000);
 
     const criticalAssetPromises = criticalAssets.map(async (url) => {
       const response = await fetch(url, { cache: 'force-cache', signal: AbortSignal.timeout(9000) });
