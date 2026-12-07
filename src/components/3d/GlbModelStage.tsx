@@ -397,6 +397,109 @@ export const GlbModelStage: React.FC<GlbModelStageProps> = ({
       }
       environment.add(grass);
 
+      // Neighborhood road ring, pavements and small modern homes for environmental depth.
+      const asphalt = new THREE.MeshStandardMaterial({ color: '#52585d', roughness: 0.98 });
+      const curb = new THREE.MeshStandardMaterial({ color: '#c4bcae', roughness: 0.94 });
+      const lanePaint = new THREE.MeshBasicMaterial({ color: '#ead8ab' });
+      const road = new THREE.Mesh(new THREE.RingGeometry(radius * 1.48, radius * 1.75, 72), asphalt);
+      road.rotation.x = -Math.PI / 2;
+      road.position.y = -maxDim * 0.002;
+      environment.add(road);
+      const curbRing = new THREE.Mesh(new THREE.RingGeometry(radius * 1.45, radius * 1.49, 72), curb);
+      curbRing.rotation.x = -Math.PI / 2;
+      curbRing.position.y = -maxDim * 0.001;
+      environment.add(curbRing);
+      for (let i = 0; i < 32; i++) {
+        const angle = (i / 32) * Math.PI * 2;
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(maxDim * 0.055, maxDim * 0.003, maxDim * 0.008), lanePaint);
+        dash.position.set(Math.cos(angle) * radius * 1.615, maxDim * 0.001, Math.sin(angle) * radius * 1.615);
+        dash.rotation.y = -angle;
+        environment.add(dash);
+      }
+
+      const neighborhoodWalls = [
+        new THREE.MeshStandardMaterial({ color: '#ded7ca', roughness: 0.9 }),
+        new THREE.MeshStandardMaterial({ color: '#c9d0ce', roughness: 0.9 }),
+        new THREE.MeshStandardMaterial({ color: '#d8c7b3', roughness: 0.92 }),
+      ];
+      const neighborhoodRoofs = [
+        new THREE.MeshStandardMaterial({ color: '#54585b', roughness: 0.96 }),
+        new THREE.MeshStandardMaterial({ color: '#8b6550', roughness: 0.94 }),
+        new THREE.MeshStandardMaterial({ color: '#7a7770', roughness: 0.95 }),
+      ];
+      const neighborhoodGlass = new THREE.MeshStandardMaterial({
+        color: '#8eb5c0',
+        emissive: '#e6aa76',
+        emissiveIntensity: 0.12,
+        roughness: 0.25,
+        metalness: 0.08,
+      });
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2 + 0.12;
+        const isMidrise = i === 5 || i === 7;
+        const width = maxDim * (isMidrise ? 0.25 : 0.22 + (i % 2) * 0.035);
+        const depth = maxDim * (0.17 + (i % 3) * 0.025);
+        const wallHeight = maxDim * (isMidrise ? 0.4 : 0.2 + (i % 2) * 0.035);
+        const home = new THREE.Group();
+        const wall = new THREE.Mesh(
+          new THREE.BoxGeometry(width, wallHeight, depth),
+          neighborhoodWalls[i % neighborhoodWalls.length]
+        );
+        wall.position.y = wallHeight * 0.5;
+        home.add(wall);
+        if (!isMidrise) {
+          const roof = new THREE.Mesh(
+            new THREE.ConeGeometry(Math.max(width, depth) * 0.78, maxDim * 0.13, 4),
+            neighborhoodRoofs[i % neighborhoodRoofs.length]
+          );
+          roof.position.y = wallHeight + maxDim * 0.065;
+          roof.rotation.y = Math.PI / 4;
+          home.add(roof);
+        } else {
+          const roof = new THREE.Mesh(
+            new THREE.BoxGeometry(width * 1.04, maxDim * 0.025, depth * 1.04),
+            neighborhoodRoofs[i % neighborhoodRoofs.length]
+          );
+          roof.position.y = wallHeight + maxDim * 0.012;
+          home.add(roof);
+        }
+        const door = new THREE.Mesh(
+          new THREE.BoxGeometry(width * 0.14, wallHeight * 0.65, maxDim * 0.009),
+          neighborhoodRoofs[1]
+        );
+        door.position.set(width * 0.22, wallHeight * 0.325, depth * 0.505);
+        home.add(door);
+        for (let windowIndex = 0; windowIndex < 2; windowIndex++) {
+          const windowMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(width * 0.2, wallHeight * 0.27, maxDim * 0.01),
+            neighborhoodGlass
+          );
+          windowMesh.position.set((windowIndex - 0.5) * width * 0.48, wallHeight * 0.62, depth * 0.51);
+          home.add(windowMesh);
+        }
+        const distance = radius * 2.12 + maxDim * (i % 2) * 0.1;
+        home.position.set(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
+        home.rotation.y = -angle;
+        environment.add(home);
+      }
+
+      // Warm low street lamps add depth without expensive real-time point shadows.
+      const lampMetal = new THREE.MeshStandardMaterial({ color: '#374151', metalness: 0.62, roughness: 0.36 });
+      const lampGlass = new THREE.MeshBasicMaterial({ color: '#ffe4b5' });
+      for (let i = 0; i < 4; i++) {
+        const angle = (i / 4) * Math.PI * 2 + Math.PI / 8;
+        const lamp = new THREE.Group();
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(maxDim * 0.006, maxDim * 0.012, maxDim * 0.43, 7), lampMetal);
+        pole.position.y = maxDim * 0.215;
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(maxDim * 0.09, maxDim * 0.012, maxDim * 0.012), lampMetal);
+        arm.position.set(maxDim * 0.035, maxDim * 0.42, 0);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(maxDim * 0.025, 8, 6), lampGlass);
+        bulb.position.set(maxDim * 0.075, maxDim * 0.405, 0);
+        lamp.add(pole, arm, bulb);
+        lamp.position.set(Math.cos(angle) * radius * 1.38, 0, Math.sin(angle) * radius * 1.38);
+        environment.add(lamp);
+      }
+
       for (let i = 0; i < 5; i++) {
         clouds.push(addCloud(environment, (i - 2) * maxDim * 1.45, maxDim * (1.65 + (i % 2) * 0.24), -radius * (1.55 + (i % 3) * 0.2), maxDim * 0.13));
       }
