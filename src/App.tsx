@@ -52,7 +52,72 @@ const MainAppContent: React.FC = () => {
   } = useApp();
 
   const prefersReducedMotion = useReducedMotion();
+  const [criticalAssetsReady, setCriticalAssetsReady] = React.useState(false);
   const navigationHistory = React.useRef<typeof extendedView[]>([]);
+
+  // Load the core 3D assets concurrently behind the login/loading surface.
+  React.useEffect(() => {
+    let cancelled = false;
+    const criticalAssets = [
+      '/glbbiel/cat_toon_animated_pbr.glb',
+      '/glbbiel/tree-love.glb',
+      '/glbbiel/cozy-home-exterior.glb',
+      '/glbbiel/golden-carp.glb',
+    ];
+    const revealTimer = window.setTimeout(() => {
+      if (!cancelled) setCriticalAssetsReady(true);
+    }, 2200);
+
+    Promise.allSettled(
+      criticalAssets.map(async (url) => {
+        const response = await fetch(url, { cache: 'force-cache' });
+        if (!response.ok) throw new Error(`Falha ao pré-carregar ${url}`);
+        return response.arrayBuffer();
+      })
+    ).then(() => {
+      if (!cancelled) {
+        window.clearTimeout(revealTimer);
+        setCriticalAssetsReady(true);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(revealTimer);
+    };
+  }, []);
+
+  // Scroll-responsive glass depth: only glass surfaces are softened, not gallery photos.
+  React.useEffect(() => {
+    if (isLoading || isLocked) return;
+    const root = document.querySelector('.nm-app-shell');
+    if (!root) return;
+    const cards = Array.from(root.querySelectorAll<HTMLElement>(
+      '.glass-panel, .glass-panel-interactive, .glass-card-glow'
+    ));
+    if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+      cards.forEach((card) => {
+        card.classList.remove('nm-scroll-soft');
+        card.style.removeProperty('--nm-scroll-opacity');
+        card.style.removeProperty('--nm-scroll-blur');
+        card.style.removeProperty('--nm-scroll-shift');
+      });
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const card = entry.target as HTMLElement;
+        const ratio = entry.intersectionRatio;
+        const distance = 1 - ratio;
+        card.classList.add('nm-scroll-soft');
+        card.style.setProperty('--nm-scroll-opacity', String(0.82 + ratio * 0.18));
+        card.style.setProperty('--nm-scroll-blur', `${distance * 0.55}px`);
+        card.style.setProperty('--nm-scroll-shift', `${distance * 3}px`);
+      });
+    }, { threshold: [0, 0.1, 0.25, 0.5, 0.75, 1], rootMargin: '-8% 0px -8% 0px' });
+    cards.forEach((card) => observer.observe(card));
+    return () => observer.disconnect();
+  }, [extendedView, isLoading, isLocked, prefersReducedMotion]);
   const lastExtendedView = React.useRef(extendedView);
   const navigatingBack = React.useRef(false);
 
@@ -114,7 +179,7 @@ const MainAppContent: React.FC = () => {
     setExtendedView(previousView || 'inicio');
   };
 
-  if (isLoading) {
+  if (isLoading || (!isLocked && !criticalAssetsReady)) {
     return <LoadingScreen />;
   }
 
