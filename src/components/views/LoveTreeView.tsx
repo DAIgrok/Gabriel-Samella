@@ -23,7 +23,7 @@ import {
 } from '../../context/AppContext';
 import { motion, AnimatePresence } from 'motion/react';
 import { soundEngine } from '../../utils/audioSynth';
-import { resolveTreeGlbUrl } from '../../data/initialData';
+import { resolveTreeGlbUrl, resolveHouseGlbUrl } from '../../data/initialData';
 import { LoveTree2D } from '../tree/LoveTree2D';
 import { LoveTreeDesign } from '../tree/LoveTreeDesign';
 import { FantasyTreeCanvas } from '../3d/FantasyTreeCanvas';
@@ -383,7 +383,17 @@ export const LoveTreeView: React.FC = () => {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={isTreeGlbFullscreen ? "fixed inset-0 z-[90] h-[100dvh] w-screen overflow-hidden bg-[#100923]" : "w-full pb-24"}>
         <div ref={stageRef} className={isTreeGlbFullscreen ? "relative h-[100dvh] w-full overflow-hidden bg-[#100923]" : "relative overflow-hidden rounded-3xl border border-teal-300/20 bg-[#100923]"}>
-          <GlbModelStage src={treeGlbUrl} label="Árvore do Amor" seasonalEvent={activeSeasonalEvent} className={isTreeGlbFullscreen ? "h-[100dvh] min-h-0 rounded-none" : "h-[min(78vh,760px)] min-h-[420px] rounded-none"} />
+          <GlbModelStage
+            src={treeGlbUrl}
+            label="Árvore do Amor"
+            seasonalEvent={activeSeasonalEvent}
+            sceneMode="tree"
+            companionSrc={resolveHouseGlbUrl(config)}
+            isWatering={isWatering}
+            isSunbathing={isSunbathing}
+            isPruning={isPruning}
+            className={isTreeGlbFullscreen ? "h-[100dvh] min-h-0 rounded-none" : "h-[min(78vh,760px)] min-h-[420px] rounded-none"}
+          />
           <div className="absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-[#090414]/85 to-transparent px-4 pb-9 pt-[max(env(safe-area-inset-top),1rem)]">
             <div className="min-w-0"><p className="text-sm font-extrabold text-white">Árvore do Amor ♡</p><p className="text-[10px] text-teal-100/70">Nível {currentLevel} · {daysTogether} dias juntos</p></div>
             <div className="flex shrink-0 items-center gap-2">
@@ -397,7 +407,6 @@ export const LoveTreeView: React.FC = () => {
             <button type="button" disabled={isSpectator || cdPrune > 0 || isPruning} onClick={handlePrune} className="nm-scene-action flex min-h-11 items-center gap-2 rounded-full px-4 text-xs font-bold text-white disabled:opacity-45"><Scissors className="h-4 w-4" />{cdPrune > 0 ? formatCooldownMs(cdPrune) : "Podar"}</button>
             {(currentLevel >= 3 || hasGoldenApples) && <button type="button" disabled={isSpectator || cdFruit > 0} onClick={() => handleHarvestFruit(harvestedFruits.length % 5)} className="nm-scene-action flex min-h-11 items-center gap-2 rounded-full px-4 text-xs font-bold text-white disabled:opacity-45"><Apple className="h-4 w-4" />{cdFruit > 0 ? formatCooldownMs(cdFruit) : "Colher"}</button>}
           </div>
-          {isTreeGlbFullscreen && <div className="pointer-events-none absolute bottom-[4.8rem] inset-x-0 z-20 flex justify-center"><span className="rounded-full border border-white/10 bg-black/35 px-4 py-1.5 text-[10px] text-white/70 backdrop-blur-xl">Arraste para girar · Dois dedos para mover · Pinça para aproximar</span></div>}
         </div>
         {typeof document !== 'undefined' && createPortal(modalsPortal, document.body)}
       </motion.div>
