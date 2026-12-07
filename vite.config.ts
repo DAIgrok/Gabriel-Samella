@@ -13,6 +13,25 @@ export default defineConfig(() => {
       },
       dedupe: ['react', 'react-dom', 'three'],
     },
+
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('/node_modules/')) return undefined;
+            if (id.includes('/@firebase/') || id.includes('/firebase/')) return 'firebase-vendor';
+            if (id.includes('/@supabase/')) return 'supabase-vendor';
+            if (id.includes('/three/')) return 'three-vendor';
+            if (id.includes('/motion/')) return 'motion-vendor';
+            if (id.includes('/lucide-react/')) return 'icons-vendor';
+            if (id.includes('/@google/genai/')) return 'ai-vendor';
+            if (id.includes('/jszip/')) return 'zip-vendor';
+            if (id.includes('/react-dom/') || id.includes('/react/') || id.includes('/scheduler/')) return 'react-vendor';
+            return undefined;
+          },
+        },
+      },
+    },
     optimizeDeps: {
       include: [
         'react',
