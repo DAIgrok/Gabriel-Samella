@@ -3,11 +3,16 @@ import type { PetDanceMove } from '../components/3d/PetCanvas3D';
 export type PetActionCueType =
   | 'idle'
   | 'pet'
+  | 'petHead'
+  | 'petBelly'
+  | 'highFive'
   | 'feed'
   | 'water'
   | 'bath'
   | 'play'
   | 'sleep'
+  | 'wake'
+  | 'room'
   | 'dance'
   | 'spin'
   | 'jump'
@@ -131,8 +136,28 @@ export function getDesiredGlbClipCandidates(params: {
 
   if (isBathing || cueType === 'bath') {
     return {
-      candidates: ['Happy', 'Dig', 'Jump', 'Shake', 'Stand', 'Idle'],
+      candidates: ['Dig', 'Happy', 'Stand', 'Jump', 'Idle'],
     };
+  }
+
+  if (cueType === 'petHead') {
+    return { candidates: ['Happy', 'Stand', 'Idle'] };
+  }
+
+  if (cueType === 'petBelly') {
+    return { candidates: ['SitIdle', 'Happy', 'Sit', 'Idle'] };
+  }
+
+  if (cueType === 'highFive') {
+    return { candidates: ['Happy', 'Stand', 'SitStandUp', 'Idle'] };
+  }
+
+  if (cueType === 'wake') {
+    return { candidates: ['SitStandUp', 'Stand', 'Happy', 'Idle'] };
+  }
+
+  if (cueType === 'room') {
+    return { candidates: ['Walk', 'Walk_2', 'Run', 'Idle'] };
   }
 
   if (danceMove === 'jump' || cueType === 'jump') {
