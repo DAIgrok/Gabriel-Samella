@@ -37,7 +37,31 @@ function freshLine(lines: string[], recent: string[], seed: number): string {
 function answerFor(question: string, view: string, memories: Memory[], recent: string[]): string {
   const text = question.toLowerCase();
   if (/^(lembre que|guarde que|anote que|salve que)\s+/i.test(question.trim())) {
-    return 'Anotei essa lembrança. Ela ficará salva neste aparelho e poderá me ajudar nas próximas conversas.';
+    return 'Pode deixar comigo! Guardei essa lembrança neste aparelho. Meu trenó tem boa memória — pelo menos quando não está cheio de presentes.';
+  }
+  if (/^(oi|olá|ola|e aí|eai|bom dia|boa tarde|boa noite|tudo bem|como vai)[!?., ]*$/i.test(question.trim())) {
+    return freshLine([
+      'Ho ho ho! Tudo em ordem por aqui. Só estou conferindo se o trenó cabe na garagem.',
+      'Olá! Cheguei com neve nos ombros e novidades no mapa. Por onde vamos passear?',
+      'Tudo ótimo! Meu gorro está no lugar, a barba penteada e o mapa do Nosso Mundo aberto.'
+    ], recent, question.length + memories.length);
+  }
+  if (/(piada|conte uma|me faz rir|engraçado|engracado)/i.test(text)) {
+    return freshLine([
+      'Por que o Papai Noel não usa elevador? Porque ele prefere espalhar alegria pelos andares! Ho ho ho!',
+      'O que o trenó falou para a rena? “Você me leva longe… mas nunca me dá carona!”',
+      'Prometi não contar piadas ruins este ano. Mas meu contrato tem uma cláusula: ho ho ho obrigatório!'
+    ], recent, question.length + memories.length);
+  }
+  if (/(quem é você|quem e voce|seu nome|o que você faz|o que voce faz)/i.test(text)) {
+    return 'Sou o guia sazonal do Nosso Mundo. No Natal visto meu casaco vermelho; em outras épocas, outro mascote assume meu lugar. Posso conversar, orientar pelos espaços e guardar pequenas lembranças que vocês me contam.';
+  }
+  if (/(obrigad|valeu|amei|gostei)/i.test(text)) {
+    return freshLine([
+      'Fico feliz! Um bom guia sabe o caminho; um ótimo guia ainda deixa o passeio mais divertido.',
+      'Disponha! Agora vou fingir que não fiquei emocionado por trás desta barba.',
+      'Sempre às ordens. Só não me peça para embrulhar um aquário… já tentei!'
+    ], recent, question.length + memories.length);
   }
   if (/(o que você lembra|o que sabe de mim|minhas lembranças|o que você guardou)/i.test(text)) {
     return memories.length
@@ -62,7 +86,7 @@ function answerFor(question: string, view: string, memories: Memory[], recent: s
 }
 
 export const SantaCompanion: React.FC = () => {
-  const { extendedView, isLocked, isDrawerOpen, isSettingsOpen, selectedPhoto } = useApp();
+  const { extendedView, isLocked, isDrawerOpen, isSettingsOpen, selectedPhoto, activeSeasonalEvent } = useApp();
   const reducedMotion = useReducedMotion();
   const [bubble, setBubble] = useState<string | null>(null);
   const [walking, setWalking] = useState(false);
@@ -136,7 +160,7 @@ export const SantaCompanion: React.FC = () => {
     const botMessage: ChatMessage = { id: 's-' + (now + 1), role: 'santa', text: reply };
     window.setTimeout(() => setMessages((previous) => [...previous.slice(-38), botMessage]), 220);
   };
-  if (paused) return null;
+  // O Papai Noel só existe durante o Natal; cada evento terá seu próprio mascote 3D.\n  if (activeSeasonalEvent !== 'natal' || paused) return null;
 
   return (
     <>
@@ -188,14 +212,12 @@ export const SantaCompanion: React.FC = () => {
             aria-label="Conversa com o Papai Noel"
           >
             <header className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
-              <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-amber-100/25 bg-red-500/10">
-                <React.Suspense fallback={<span className="block h-full w-full bg-white/5" />}>
-                  <SantaCharacter3D reducedMotion />
-                </React.Suspense>
+              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-amber-100/25 bg-gradient-to-br from-red-500/25 to-amber-300/10 text-amber-100 shadow-inner">
+                <Sparkles className="h-5 w-5" />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-extrabold">Papai Noel</p>
-                <p className="text-[10px] text-sky-100/60">Guia do Nosso Mundo · lembra do que você ensina</p>
+                <p className="text-[10px] text-sky-100/60">Seu guia natalino · curioso, brincalhão e prestativo</p>
               </div>
               <button type="button" onClick={() => setChatOpen(false)} aria-label="Fechar conversa" className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/70">
                 <X className="h-4 w-4" />
@@ -209,7 +231,7 @@ export const SantaCompanion: React.FC = () => {
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-3">
               {messages.length === 0 && (
                 <div className="rounded-2xl border border-white/10 bg-white/[0.045] p-3 text-[11px] leading-relaxed text-white/70">
-                  Posso orientar sobre a casa, a árvore, o gato, o aquário e a galeria. Para guardar algo, escreva “lembre que...” no começo da frase.
+                  Ho ho… eu sou o guia daqui! Posso mostrar a casa, acompanhar o gatinho, explicar a árvore e ajudar a encontrar as lembranças de vocês. E prometo não contar onde escondi os presentes.
                 </div>
               )}
               {messages.slice(-24).map((message) => (
