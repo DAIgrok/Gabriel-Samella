@@ -160,7 +160,8 @@ export const SantaCompanion: React.FC = () => {
     const botMessage: ChatMessage = { id: 's-' + (now + 1), role: 'santa', text: reply };
     window.setTimeout(() => setMessages((previous) => [...previous.slice(-38), botMessage]), 220);
   };
-  // O Papai Noel só existe durante o Natal; cada evento terá seu próprio mascote 3D.\n  if (activeSeasonalEvent !== 'natal' || paused) return null;
+  // O Papai Noel só existe durante o Natal; cada evento terá seu próprio mascote 3D.
+  if (activeSeasonalEvent !== 'natal' || paused) return null;
 
   return (
     <>
