@@ -31,9 +31,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, MessageCircle, X } from 'lucide-react';
 import { DiamondGemIcon, VectorGlyphIcon } from './components/icons/CustomIcons';
 
-const LoveTreeView = React.lazy(() => import('./components/views/LoveTreeView').then((module) => ({ default: module.LoveTreeView })));
 const KittenView = React.lazy(() => import('./components/views/KittenView').then((module) => ({ default: module.KittenView })));
-const DreamHouseView = React.lazy(() => import('./components/views/DreamHouseView').then((module) => ({ default: module.DreamHouseView })));
 const AquariumView = React.lazy(() => import('./components/views/AquariumView').then((module) => ({ default: module.AquariumView })));
 
 const MaintenanceView: React.FC<{ title: string; description: string }> = ({ title, description }) => (
