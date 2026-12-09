@@ -2642,3 +2642,31 @@ ATUALIZAÇÃO DE VALIDAÇÃO — 09/12/2026
 - Vercel preview do projeto existente "nosso-mundo" para o commit 9ae86711bf73df21ff053fece5d205d99335145b foi criado, mas o estado consultado permaneceu QUEUED. Não divulgar como versão pronta até ficar READY.
 - A URL do alias de branch pode continuar servindo a implantação anterior enquanto a nova não ficar pronta.
 - O preview autenticado ainda não foi validado visualmente; o fetch da URL exata da implantação atual foi bloqueado pela proteção de autenticação do Vercel.
+
+
+============================================================
+78. CORREÇÃO DO MASCOTE DUPLICADO E MODELO 3D ATUAL (09/12/2026)
+============================================================
+
+AUDITORIA DA BRANCH
+- Branch auditada: redesign/nosso-mundo-evolucao.
+- HEAD encontrado antes desta alteração: 5e90f2703e56632b11560721f87e943ea79264e0.
+- README já registrava a recuperação do gato Creations3D, manutenção de Casa/Árvore, efeitos sonoros desativados e otimização do login.
+- Vercel confirmou dois projetos ligados ao mesmo repositório. O projeto preferido pelo usuário é "nosso-mundo"; não criar outro projeto.
+
+CORREÇÃO DO PAPAI NOEL DUPLICADO
+- RelationshipCounter.tsx continha um segundo Papai Noel ilustrado no topo do contador, além do mascote 3D SantaCompanion.
+- Removido o personagem ilustrado duplicado.
+- Preservada a recompensa sazonal: agora é acessada por um pequeno botão "Mimo de Natal" com ícone Gift, sem personagem adicional.
+- Mantido o mascote 3D único do SantaCompanion.
+
+MODELO 3D DO MASCOTE
+- SantaCharacter3D.tsx estava usando por padrão o GLB antigo local /glbbiel/santa-claus.glb.
+- Alterado o src padrão para o modelo otimizado já hospedado no Cloudinary:
+  https://res.cloudinary.com/r3vmqjwx/raw/upload/v1796807943/santa-guide-2026-optimized.glb
+- Mantidos os movimentos procedurais e os pivôs articulados já implementados.
+
+VALIDAÇÃO PENDENTE
+- Executar CI e aguardar o deployment do projeto existente "nosso-mundo".
+- Conferir visualmente se o GLB remoto carrega, se os pivôs articulam e se o botão Mimo de Natal não duplica o personagem.
+- Não declarar a validação visual concluída apenas com build aprovado.
