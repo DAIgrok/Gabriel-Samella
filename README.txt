@@ -2407,3 +2407,51 @@ LIMITES AINDA ABERTOS
 - AquariumView aplica o som aos controles e ao toque em peixes; DreamHouseView aplica aos botões de ação, sem tocar durante o arraste do GLB.
 - Store, Kitten e LoveTree mantêm seus efeitos próprios; não foram substituídos por um som genérico.
 - Testes TypeScript/build e inspeção auditiva ficam pendentes após o commit. O som é propositalmente discreto; ainda deve ser ouvido no celular com o volume escolhido pelo usuário.
+
+
+============================================================
+74. NOVA DIREÇÃO DA TELA DE LOGIN E CONTINUIDADE (09/12/2026)
+============================================================
+
+PEDIDO ATUAL DO USUÁRIO
+- O usuário pediu análise antes de novas alterações e informou que enviará um texto antigo (de aproximadamente quatro conversas atrás) para complementar a auditoria. Esse texto ainda não foi recebido; quando chegar, comparar com este registro e acrescentar apenas o que for novo, sem apagar decisões anteriores.
+- O usuário quer separar tarefas rápidas das tarefas complexas: executar agora o que for seguro e verificável; registrar o restante como pendência priorizada.
+- Criar um prompt definitivo de continuidade para uma nova conversa, reunindo as conversas visíveis na captura ("Redesign premium do site", "Reformulação completa do site", "Melhorar design interativo (1)/(2)", "Melhorar construção 3D (1)-(4)", "Melhorar construção livre (1)-(3)", "Melhorar o projeto", "Setup PC Gamer Gamer") e o histórico deste README. A captura mostra títulos, não o conteúdo integral das conversas.
+- A tela de login foi considerada visualmente ruim. Nova direção: paleta animada azul-safira, violeta e dourado, transições de luz suaves ao longo do tempo, profundidade nos controles, botões numéricos quase pretos com números brancos, sombras e resposta tátil visual. O usuário autorizou liberdade criativa para escolher um resultado premium.
+- O usuário citou @Astrologic; o plugin disponível é voltado a horóscopos e mapas astrais, não a design ou desenvolvimento web, portanto não deve ser usado para esta tarefa.
+
+ALTERAÇÃO RÁPIDA APLICADA NA BRANCH DE TESTE
+- src/components/LoginScreen.tsx:
+  - Removida a mistura anterior de fundo claro/oliva e textos escuros.
+  - Adicionados campos de luz animados azul, violeta e dourado.
+  - Cartão escuro translúcido com maior profundidade.
+  - Teclado numérico com botões escuros e números brancos, estados de pressão e hierarquia para apagar/confirmar.
+  - Textos e indicadores ajustados para contraste claro.
+- src/index.css:
+  - Adicionados estilos de keypad preto/escuro com sombras externas e internas, bordas e estados hover/pressed.
+  - Fundo com aurora e botão de entrada com gradiente animado.
+  - Respeito a prefers-reduced-motion.
+- Commits:
+  - b180a88237fe35405a10b4e0bf13609c0d83ec70 — style(login): add animated sapphire-violet login and tactile keypad.
+  - f862616f3cd0dd09329aa37d43dc68c883e4385d — style(login): add aurora lighting and dimensional dark keypad.
+- GitHub Actions run 48268971499 estava IN_PROGRESS na última consulta. Aguardar resultado antes de declarar build aprovado.
+- A alteração é somente visual. Não foram alterados PINs, usuários, autenticação, permissões, fluxo de desbloqueio ou dados.
+- IMPORTANTE: o estado inicial do AppContext usa initialDeviceAuth.unlocked. A tela de login existe, mas pode não aparecer no fluxo normal enquanto o dispositivo iniciar desbloqueado. Não reativar ou modificar autenticação sem decisão explícita do usuário; primeiro validar a tela visual em estado bloqueado/preview de teste.
+- Ainda não foi feita inspeção visual real em navegador/Android desta alteração. Não afirmar que o design está aprovado até validar.
+
+ESTADO ATUAL DO PROJETO
+- Repositório: DAIgrok/Gabriel-Samella.
+- Branch de trabalho: redesign/nosso-mundo-evolucao.
+- Branch main é produção e não deve ser modificada sem autorização explícita.
+- Projeto Vercel preferido: nosso-mundo (prj_N1NpRaCrgXMb5o3rUwdtqQhbgt9l), no time Hobby existente. Há também o projeto antigo gabriel-samella-bmfs ligado ao mesmo repositório; não criar um terceiro projeto.
+- Último preview READY confirmado antes dos commits de login: https://nosso-mundo-mt5mg6v1b-daigrok.vercel.app, branch preview URL https://nosso-mundo-git-redesign-nosso-mundo-evolucao-daigrok.vercel.app, commit 75e01b695d5a8475ecd9c18d6b684d163c11140f. Esse preview ainda não comprova a alteração visual de login até um deployment posterior ficar READY.
+- O último deployment consultado estava READY no commit 75e01b6; os commits de login foram enviados depois e a validação CI estava em andamento.
+- Não repetir deploy manual se houver limite de builds gratuito; preferir integração Git → Vercel e verificar o resultado automático.
+
+PRÓXIMAS AÇÕES
+1. Aguardar o GitHub Actions run 48268971499. Corrigir somente erros reais encontrados, sem refatoração ampla.
+2. Confirmar se o Vercel gerou preview automático dos commits b180a882 e f862616f; só então compartilhar o link atualizado.
+3. Validar o LoginScreen em modo bloqueado sem reativar autenticação de produção. Se não for possível visualizar pelo preview, registrar a limitação.
+4. Receber o texto antigo que o usuário ainda vai enviar, comparar com o README e consolidar o prompt definitivo.
+5. Continuar as pendências técnicas já registradas nas seções anteriores, priorizando validação real dos GLBs, sincronização das animações do gato com ações do menu, orientação frontal fixa do gato (sem giro 360), integração e decoração da casa, árvore viva/estações, mascote sazonal único e conversável, barra inferior Liquid Glass, botões árvore/pet separados da navegação e separação rigorosa entre imagens de interface e fotos da galeria.
+6. Depois de cada mudança relevante, atualizar este README com arquivos, commits, testes, resultado visual real e limitações.
