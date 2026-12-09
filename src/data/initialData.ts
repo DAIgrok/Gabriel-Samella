@@ -113,7 +113,7 @@ export const INITIAL_COUPLE_CONFIG: CoupleConfig = {
   creatorPasscode: '2010', // Modo Espectador oculto do Gabriel
   themeGlowColor: '#a78bfa',
   customGlbModels: {
-    pets: { cat: '/glbbiel/cat_toon_animated_pbr.glb' },
+    pets: { cat: 'https://res.cloudinary.com/r3vmqjwx/raw/upload/v1796813238/nosso-mundo/pets/cat-creations3d.glb' },
     tree: DEFAULT_TREE_GLB_URL,
     house: DEFAULT_HOUSE_GLB_URL,
     furniture: {},
