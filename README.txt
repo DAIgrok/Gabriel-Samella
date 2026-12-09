@@ -2631,3 +2631,14 @@ ORDEM ATUAL DE TRABALHO
 4. Evoluir Papai Noel/mascote: personalidade, conversas mais profundas, humor, lembranças, reações e movimento contextual; planejar IA generativa real com backend seguro.
 5. Continuar melhorias das áreas restantes e interface.
 6. Casa e Árvore ficam por último, inacessíveis em manutenção até a reconstrução visual 3D alinhada às referências do usuário.
+
+
+ATUALIZAÇÃO DE VALIDAÇÃO — 09/12/2026
+- GitHub Actions run 48284931704 (run 287), no commit 56bbf32de7ef0387e5835298af9a658a642b0b4a: completed/success.
+- Install dependencies: success.
+- TypeScript check: success.
+- Production build: success.
+- Depois da validação, o commit 9ae86711bf73df21ff053fece5d205d99335145b atualizou também a configuração inicial do gato para a URL persistente do Cloudinary. É uma alteração de string/configuração, mas o commit ainda não possui uma execução CI própria confirmada.
+- Vercel preview do projeto existente "nosso-mundo" para o commit 9ae86711bf73df21ff053fece5d205d99335145b foi criado, mas o estado consultado permaneceu QUEUED. Não divulgar como versão pronta até ficar READY.
+- A URL do alias de branch pode continuar servindo a implantação anterior enquanto a nova não ficar pronta.
+- O preview autenticado ainda não foi validado visualmente; o fetch da URL exata da implantação atual foi bloqueado pela proteção de autenticação do Vercel.
