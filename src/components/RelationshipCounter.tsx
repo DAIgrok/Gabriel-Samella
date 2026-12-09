@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Heart, Clock } from 'lucide-react';
+import { Calendar, Gift, Heart, Clock } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   PumpkinCrestIcon,
-  SantaCounterCharacter,
   SnowflakeCrestIcon,
 } from './icons/CustomIcons';
 
@@ -153,8 +152,8 @@ export const RelationshipCounter: React.FC = () => {
       : 'border-purple-500/25 shadow-[0_10px_35px_rgba(0,0,0,0.6)]';
 
   return (
-    <div className="relative pt-8 sm:pt-7">
-      {/* Papai Noel ilustrado sentado em cima do contador durante a temporada de Natal */}
+    <div className="relative pt-3 sm:pt-3">
+      {/* Presente sazonal preservado sem duplicar o mascote 3D */}
       {activeSeasonalEvent === 'natal' && (
         <button
           type="button"
@@ -162,19 +161,15 @@ export const RelationshipCounter: React.FC = () => {
             claimSeasonalProp(
               'santa-counter-topper',
               6,
-              'Presente do Papai Noel no Contador!'
+              'Presente de Natal encontrado no contador!'
             )
           }
-          title="Toque no Papai Noel para receber um mimo de Natal"
-          className="absolute -top-5 right-4 z-20 flex items-end gap-2 group cursor-pointer"
+          title="Resgatar mimo de Natal"
+          aria-label="Resgatar mimo de Natal"
+          className="absolute -top-2 right-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-amber-200/35 bg-[#17243b]/95 px-3 py-1.5 text-[10px] font-semibold text-amber-100 shadow-[0_8px_22px_rgba(0,0,0,.28)] transition hover:-translate-y-0.5 hover:border-amber-100/60"
         >
-          <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 mb-5 rounded-full bg-[#1a0a2e]/95 border border-amber-300/45 text-[10px] font-bold text-amber-200 shadow-lg">
-            <SnowflakeCrestIcon className="w-3 h-3 text-sky-200" />
-            <span>Feliz Natal ♡</span>
-          </span>
-          <div className="group-hover:scale-105 transition-transform drop-shadow-[0_6px_16px_rgba(0,0,0,0.65)]">
-            <SantaCounterCharacter className="w-24 h-20" />
-          </div>
+          <Gift className="h-3.5 w-3.5" />
+          <span>Mimo de Natal</span>
         </button>
       )}
 
@@ -197,9 +192,7 @@ export const RelationshipCounter: React.FC = () => {
           </div>
 
           <div
-            className={`flex items-center gap-2 ${
-              activeSeasonalEvent === 'natal' ? 'pr-16 sm:pr-20' : ''
-            }`}
+            className="flex items-center gap-2"
           >
             <span className="whitespace-nowrap text-[10px] font-semibold text-amber-100/75 tabular-nums">
               {timeDiff.totalDays.toLocaleString('pt-BR')} dias de nós
