@@ -2455,3 +2455,53 @@ PRÓXIMAS AÇÕES
 4. Receber o texto antigo que o usuário ainda vai enviar, comparar com o README e consolidar o prompt definitivo.
 5. Continuar as pendências técnicas já registradas nas seções anteriores, priorizando validação real dos GLBs, sincronização das animações do gato com ações do menu, orientação frontal fixa do gato (sem giro 360), integração e decoração da casa, árvore viva/estações, mascote sazonal único e conversável, barra inferior Liquid Glass, botões árvore/pet separados da navegação e separação rigorosa entre imagens de interface e fotos da galeria.
 6. Depois de cada mudança relevante, atualizar este README com arquivos, commits, testes, resultado visual real e limitações.
+
+
+============================================================
+75. LOGIN PREMIUM, NOVO PAPAI NOEL 3D E BUILD APROVADO (09/12/2026)
+============================================================
+
+LOGIN
+- src/components/LoginScreen.tsx recebeu nova direção visual:
+  - Fundo noturno com luzes animadas azul-safira, violeta e dourado.
+  - Cartão de login escuro translúcido e com profundidade.
+  - Teclas numéricas pretas com números brancos.
+  - Estados pressed/hover com sombras internas e externas.
+  - Botão de entrada com gradiente aurora animado.
+  - prefers-reduced-motion respeitado.
+- src/index.css recebeu estilos exclusivos do login.
+- Alteração visual apenas; PIN, usuários, autenticação e permissões não foram modificados.
+- Login ainda depende do estado isLocked. O AppContext inicia com initialDeviceAuth.unlocked; não reativar a autenticação sem autorização explícita.
+- Inspeção visual real do LoginScreen em Android ainda pendente.
+
+NOVO PAPAI NOEL 3D
+- Modelo gerado no Thrixel a partir da imagem de referência enviada pelo usuário.
+- Modelo original: 232.372 triângulos, 88 mesh parts.
+- Redução gratuita executada: 80.398 triângulos, 81 mesh parts; GLB com texturas WebP em 1024; arquivo hospedado com 7.595.256 bytes (~7,6 MB).
+- O modelo é frontal, completo e possui barba, rosto, gorro, roupa, cinto, luvas e botas detalhados.
+- O modelo não possui clips de animação embutidos. A inspeção identificou pivôs nomeados das pernas e grupos de mangas.
+- Asset armazenado no Cloudinary:
+  https://res.cloudinary.com/r3vmqjwx/raw/upload/v1796807943/santa-guide-2026-optimized.glb
+- scripts/prepare-3d-assets.mjs foi atualizado para baixar o novo asset como santa-claus.glb no build.
+- src/components/SantaCharacter3D.tsx foi atualizado para animar pivôs das pernas e mangas durante a caminhada e manter movimento sutil em repouso.
+- O modelo ainda precisa de inspeção visual no browser e validação da posição dos pivôs; não afirmar que a animação já está perfeita.
+- SantaCompanion ainda usa diálogos locais e memória localStorage. IA generativa conversacional real permanece pendente.
+
+CORREÇÕES DE VALIDAÇÃO
+- Run 48269104969 falhou no TypeScript em DreamHouseView.tsx:172: retorno unknown em Object.values(...).flat().
+- Correção: filtrar IDs de móveis por string antes de pré-carregar os assets, commit a7e6ce165da9b42a74d0cc30c5cfc54216ce0cef.
+- Run 48269637832 falhou durante a primeira integração do Papai Noel por declaração duplicada de stride no mesmo escopo.
+- Correção: renomear o valor de animação dos pivôs para pivotStride, commit 20397940eb6337c34cc5c29f140b4c113c6d1d93.
+- GitHub Actions run 48269673697 (run 276): completed/success. TypeScript e Production build aprovados.
+- Vercel deployment dpl_F3hNmb65Heapv8o1dV4EUc7oHVQv: READY.
+- URL da prévia aprovada:
+  https://nosso-mundo-fezxoycva-daigrok.vercel.app
+- Alias da branch:
+  https://nosso-mundo-git-redesign-nosso-mundo-evolucao-daigrok.vercel.app
+- Commit publicado: 20397940eb6337c34cc5c29f140b4c113c6d1d93.
+- Não houve mudança em main/produção, autenticação, PINs, banco, fotos, chat, moedas, compras ou progresso.
+
+PRÓXIMO PASSO
+- O usuário ainda vai enviar um texto histórico de aproximadamente quatro conversas atrás. Incorporar os requisitos novos ao prompt de continuidade e a este README depois de recebê-lo.
+- A captura enviada mostra títulos de conversas, mas não o conteúdo integral delas.
+- A próxima revisão deve validar visualmente o login e o Papai Noel no preview, sem confundir build aprovado com validação visual.
