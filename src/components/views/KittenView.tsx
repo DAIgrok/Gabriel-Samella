@@ -191,6 +191,18 @@ export const KittenView: React.FC = () => {
     setActionCue((previous) => ({ type, tick: Math.max(Date.now(), previous.tick + 1) }));
   };
 
+  // One-shot menu cues expire with their matching GLB action. Sleep remains persistent.
+  useEffect(() => {
+    if (actionCue.type === 'idle' || actionCue.type === 'sleep') return;
+    const cueTick = actionCue.tick;
+    const timer = window.setTimeout(() => {
+      setActionCue((current) => current.tick === cueTick
+        ? { type: 'idle', tick: Math.max(Date.now(), current.tick + 1) }
+        : current);
+    }, 2400);
+    return () => window.clearTimeout(timer);
+  }, [actionCue.type, actionCue.tick]);
+
   const handleRoomCycle = (dir: -1 | 1) => {
     const idx = ROOM_ORDER.indexOf(currentRoom);
     const nextIdx = (idx + dir + ROOM_ORDER.length) % ROOM_ORDER.length;
@@ -328,7 +340,7 @@ export const KittenView: React.FC = () => {
     setPetReaction(msg);
     danceTimerRef.current = window.setTimeout(() => {
       setDanceMove('idle');
-    }, 2600);
+    }, 2400);
   };
 
   const handleStageSoapInteract = (clientX: number, clientY: number, currentTarget: HTMLDivElement) => {
