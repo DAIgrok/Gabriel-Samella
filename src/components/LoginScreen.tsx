@@ -63,7 +63,7 @@ export const LoginScreen: React.FC = () => {
   return (
     <div
       id="login-screen"
-      className="login-screen-shell fixed inset-0 z-40 flex items-center justify-center px-4 py-8 select-none bg-[#f3efe7] overflow-y-auto"
+      className="login-screen-shell fixed inset-0 z-40 flex items-center justify-center px-4 py-8 select-none overflow-y-auto"
     >
       {coverPhoto && (
         <div className="login-backdrop" aria-hidden="true">
@@ -72,18 +72,19 @@ export const LoginScreen: React.FC = () => {
       )}
       <div className="login-backdrop-shade" aria-hidden="true" />
       {/* Background romantic glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-[#b79ad8]/16 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-[#d8bd88]/10 blur-3xl pointer-events-none" />
+      <motion.div aria-hidden="true" className="absolute -top-24 -left-24 h-[28rem] w-[28rem] rounded-full blur-[90px] pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(55,130,255,.30), transparent 68%)' }} animate={{ x: [0, 70, 20, 0], y: [0, 35, 85, 0], scale: [1, 1.16, .94, 1] }} transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }} />
+      <motion.div aria-hidden="true" className="absolute -right-28 top-[18%] h-[30rem] w-[30rem] rounded-full blur-[100px] pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(143,76,255,.28), transparent 68%)' }} animate={{ x: [0, -65, -15, 0], y: [0, 70, -25, 0], scale: [1, .9, 1.14, 1] }} transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }} />
+      <motion.div aria-hidden="true" className="absolute bottom-[-16rem] left-[24%] h-[28rem] w-[28rem] rounded-full blur-[100px] pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(221,174,94,.20), transparent 70%)' }} animate={{ x: [0, 80, 0], y: [0, -55, 0] }} transition={{ duration: 19, repeat: Infinity, ease: 'easeInOut' }} />
 
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
-        className="login-card w-full max-w-sm glass-card-glow rounded-3xl p-6 md:p-8 text-center border border-purple-400/25 relative z-10 my-auto shadow-[0_20px_60px_rgba(0,0,0,0.7)]"
+        className="login-card w-full max-w-sm rounded-[2rem] p-6 md:p-8 text-center relative z-10 my-auto"
       >
         {/* Real Couple Portrait or Glowing Heart Badge */}
         <div className="relative mx-auto w-20 h-20 mb-4">
-          <div className="w-20 h-20 rounded-full p-1 bg-gradient-to-tr from-[#7f9278] via-[#b9c3a7] to-[#d2b98d] shadow-[0_0_25px_rgba(167,139,250,0.34)] overflow-hidden flex items-center justify-center bg-[#273128]">
+          <div className="w-20 h-20 rounded-full p-1 bg-gradient-to-tr from-sky-300 via-violet-400 to-amber-200 shadow-[0_0_32px_rgba(139,111,255,0.42)] overflow-hidden flex items-center justify-center bg-[#101525]">
             {getCouplePhotoUrl(photos, 0) ? (
               <img
                 src={getCouplePhotoUrl(photos, 0)}
@@ -94,17 +95,17 @@ export const LoginScreen: React.FC = () => {
               <Heart className="w-9 h-9 text-[#d6c08e] fill-amber-300/40 animate-pulse" />
             )}
           </div>
-          <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#0b1730] border border-amber-200/40 flex items-center justify-center shadow-md">
+          <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#11172b] border border-violet-200/50 flex items-center justify-center shadow-[0_5px_18px_rgba(0,0,0,.45)]">
             <Heart className="w-3.5 h-3.5 text-amber-200 fill-amber-200 animate-pulse" />
           </div>
         </div>
 
         {/* Title */}
-        <h1 className="font-romantic text-4xl text-[#28332b] neon-title-glow mb-1">
+        <h1 className="font-romantic text-5xl text-white neon-title-glow mb-1">
           Nosso Mundo <span className="text-amber-200">♡</span>
         </h1>
-        <p className="text-[10px] uppercase tracking-[0.28em] text-[#5e6a5d]/80 mb-2">Um universo só nosso</p>
-        <p className="text-xs text-[#566054] mb-6">
+        <p className="text-[10px] uppercase tracking-[0.32em] text-sky-100/65 mb-3">Um universo só nosso</p>
+        <p className="text-sm text-slate-200/80 mb-6">
           Bem-vinda, minha princesa <strong className="text-amber-200">{config.partnerName}</strong>
         </p>
 
@@ -123,8 +124,8 @@ export const LoginScreen: React.FC = () => {
                 transition={{ duration: 0.3 }}
                 className={`w-3.5 h-3.5 rounded-full border transition-all duration-200 ${
                   isFilled
-                    ? 'bg-amber-200 border-amber-100 shadow-[0_0_12px_rgba(214,181,109,0.65)]'
-                    : 'bg-white/80 border-[#788b72]/30'
+                    ? 'bg-gradient-to-br from-sky-200 via-violet-300 to-amber-200 border-white shadow-[0_0_16px_rgba(167,139,250,.7)]'
+                    : 'bg-slate-950/80 border-white/25'
                 }`}
               />
             );
@@ -138,7 +139,7 @@ export const LoginScreen: React.FC = () => {
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="text-xs text-rose-200 mb-4 bg-rose-950/45 py-1.5 px-3 rounded-lg border border-rose-300/25"
+              className="text-xs text-rose-100 mb-4 bg-rose-950/55 py-1.5 px-3 rounded-lg border border-rose-300/25"
             >
               Senha incorreta! Dica: a data especial do nosso amor ♡
             </motion.p>
@@ -153,7 +154,7 @@ export const LoginScreen: React.FC = () => {
               type="button"
               id={`keypad-${num}`}
               onClick={() => handleKeyPress(num)}
-              className="h-12 rounded-2xl glass-panel-interactive flex items-center justify-center text-lg font-medium text-white/90 active:scale-95 transition-transform border border-[#cdb8de]/15 cursor-pointer"
+              className="login-keypad-key h-12 rounded-2xl flex items-center justify-center text-lg font-semibold text-white active:scale-[.94] transition-all cursor-pointer"
             >
               {num}
             </button>
@@ -162,7 +163,7 @@ export const LoginScreen: React.FC = () => {
             type="button"
             id="keypad-clear"
             onClick={handleDelete}
-            className="h-12 rounded-2xl glass-panel-interactive flex items-center justify-center text-xs text-[#687b62] active:scale-95 transition-transform cursor-pointer"
+            className="login-keypad-action h-12 rounded-2xl flex items-center justify-center text-xs font-semibold text-slate-200 active:scale-[.94] transition-all cursor-pointer"
           >
             Apagar
           </button>
@@ -170,7 +171,7 @@ export const LoginScreen: React.FC = () => {
             type="button"
             id="keypad-0"
             onClick={() => handleKeyPress('0')}
-            className="h-12 rounded-2xl glass-panel-interactive flex items-center justify-center text-lg font-medium text-white/90 active:scale-95 transition-transform border border-[#788b72]/25 cursor-pointer"
+            className="login-keypad-key h-12 rounded-2xl flex items-center justify-center text-lg font-semibold text-white active:scale-[.94] transition-all cursor-pointer"
           >
             0
           </button>
@@ -179,7 +180,7 @@ export const LoginScreen: React.FC = () => {
             id="keypad-confirm"
             onClick={() => handleUnlock()}
             title="Confirmar senha"
-            className="h-12 rounded-2xl glass-panel-interactive flex items-center justify-center text-xs font-bold text-amber-200 active:scale-95 transition-transform border border-[#cbb78c]/40 cursor-pointer"
+            className="login-keypad-confirm h-12 rounded-2xl flex items-center justify-center text-xs font-bold text-white active:scale-[.94] transition-all cursor-pointer"
           >
             OK ♡
           </button>
@@ -191,15 +192,15 @@ export const LoginScreen: React.FC = () => {
           id="btn-direct-login"
           onClick={() => handleUnlock()}
           disabled={isSubmitting}
-          className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#71866d] via-[#8fa184] to-[#c0a477] text-white font-medium text-sm flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(96,165,250,0.28)] active:scale-[0.98] transition-all hover:brightness-110 cursor-pointer"
+          className="login-enter-button w-full py-3.5 px-4 rounded-2xl text-white font-semibold text-sm flex items-center justify-center gap-2 active:scale-[.98] transition-all cursor-pointer"
         >
           <Sparkles className="w-4 h-4 text-amber-100" />
           <span>Entrar no Nosso Mundo</span>
           <ArrowRight className="w-4 h-4 text-white/80" />
         </button>
 
-        <p className="text-[11px] text-[#697365]/70 mt-4 flex items-center justify-center gap-1">
-          <Lock className="w-3 h-3 text-amber-200/70" />
+        <p className="text-[11px] text-slate-300/65 mt-4 flex items-center justify-center gap-1">
+          <Lock className="w-3 h-3 text-sky-200/80" />
           Acesso privado e exclusivo para Samella & Gabriel
         </p>
       </motion.div>
