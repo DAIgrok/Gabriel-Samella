@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Heart, Lock, Sparkles, ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { soundEngine } from '../utils/audioSynth';
 import { getCouplePhotoUrl, REAL_PHOTO_SLOTS } from '../data/mediaAssets';
 
 export const LoginScreen: React.FC = () => {
@@ -15,7 +14,7 @@ export const LoginScreen: React.FC = () => {
   const handleUnlock = (overridePass?: string) => {
     const input = (overridePass !== undefined ? overridePass : passcode).trim();
     if (!input) {
-      soundEngine.playHeartPop();
+      
       setError(true);
       return;
     }
@@ -26,12 +25,12 @@ export const LoginScreen: React.FC = () => {
     setTimeout(() => {
       const res = unlockWithPasscode(input);
       if (res.ok) {
-        soundEngine.playSparkle();
+        
         if (res.role !== 'gabriel_spectator') {
           triggerHeartExplosion(0.5, 0.5);
         }
       } else {
-        soundEngine.playHeartPop();
+        
         setError(true);
         setIsSubmitting(false);
         setPasscode('');
@@ -41,7 +40,7 @@ export const LoginScreen: React.FC = () => {
 
   const handleKeyPress = (num: string) => {
     if (isSubmitting) return;
-    soundEngine.playHeartPop();
+    
     if (error) setError(false);
     if (passcode.length < 6) {
       const next = passcode + num;
@@ -55,7 +54,7 @@ export const LoginScreen: React.FC = () => {
 
   const handleDelete = () => {
     if (isSubmitting) return;
-    soundEngine.playHeartPop();
+    
     setPasscode((prev) => prev.slice(0, -1));
     setError(false);
   };
@@ -71,10 +70,8 @@ export const LoginScreen: React.FC = () => {
         </div>
       )}
       <div className="login-backdrop-shade" aria-hidden="true" />
-      {/* Background romantic glow */}
-      <motion.div aria-hidden="true" className="absolute -top-24 -left-24 h-[28rem] w-[28rem] rounded-full blur-[90px] pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(55,130,255,.30), transparent 68%)' }} animate={{ x: [0, 70, 20, 0], y: [0, 35, 85, 0], scale: [1, 1.16, .94, 1] }} transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }} />
-      <motion.div aria-hidden="true" className="absolute -right-28 top-[18%] h-[30rem] w-[30rem] rounded-full blur-[100px] pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(143,76,255,.28), transparent 68%)' }} animate={{ x: [0, -65, -15, 0], y: [0, 70, -25, 0], scale: [1, .9, 1.14, 1] }} transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }} />
-      <motion.div aria-hidden="true" className="absolute bottom-[-16rem] left-[24%] h-[28rem] w-[28rem] rounded-full blur-[100px] pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(221,174,94,.20), transparent 70%)' }} animate={{ x: [0, 80, 0], y: [0, -55, 0] }} transition={{ duration: 19, repeat: Infinity, ease: 'easeInOut' }} />
+      <div aria-hidden="true" className="pointer-events-none absolute -left-28 -top-24 h-[26rem] w-[26rem] rounded-full" style={{ background: 'radial-gradient(circle, rgba(55,130,255,.24), transparent 68%)' }} />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-44 -right-24 h-[30rem] w-[30rem] rounded-full" style={{ background: 'radial-gradient(circle, rgba(143,76,255,.22), transparent 70%)' }} />
 
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -87,7 +84,7 @@ export const LoginScreen: React.FC = () => {
           <div className="w-20 h-20 rounded-full p-1 bg-gradient-to-tr from-sky-300 via-violet-400 to-amber-200 shadow-[0_0_32px_rgba(139,111,255,0.42)] overflow-hidden flex items-center justify-center bg-[#101525]">
             {getCouplePhotoUrl(photos, 0) ? (
               <img
-                src={getCouplePhotoUrl(photos, 0)}
+                src={coverPhoto || undefined}
                 alt="Gabriel e Samella"
                 className="w-full h-full object-cover rounded-full"
               />
