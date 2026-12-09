@@ -165,7 +165,7 @@ export const DreamHouseView: React.FC = () => {
   const handleEnterHouse = async () => {
     if (isOpeningHouse) return;
     setIsOpeningHouse(true);
-    const placedIds = Object.values(dreamHouse.placedFurniture || {}).flat();
+    const placedIds: string[] = Object.values(dreamHouse.placedFurniture || {}).flatMap((ids) => Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : []);
     const assetUrls = Array.from(new Set([
       catGlbUrl,
       '/glbbiel/golden-carp.glb',
