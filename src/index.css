@@ -831,7 +831,7 @@ body{background:#f3efe7;color:#2c342b}
 }
 .login-backdrop img {
   opacity: .25;
-  filter: saturate(.92) contrast(1.08) blur(1.5px);
+  filter: saturate(.92) contrast(1.08) blur(1px);
 }
 .login-backdrop-shade {
   background:
@@ -847,8 +847,8 @@ body{background:#f3efe7;color:#2c342b}
     0 0 70px rgba(74, 112, 230, .12),
     inset 0 1px 0 rgba(255, 255, 255, .12),
     inset 0 -1px 0 rgba(0, 0, 0, .45);
-  backdrop-filter: blur(30px) saturate(135%);
-  -webkit-backdrop-filter: blur(30px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
 }
 .login-keypad-key {
   background: linear-gradient(155deg, rgba(25, 30, 45, .98), rgba(5, 8, 17, .99));
