@@ -19,10 +19,10 @@ const ANCHORS: Record<string, Anchor> = {
 };
 const DIALOGUES: Record<string, string[]> = {
   inicio: ['Posso guiar vocês pelas memórias e surpresas.', 'Quer descobrir algum cantinho especial do Nosso Mundo?'],
-  arvore: ['Cada cuidado aparece na evolução da árvore.', 'Regar, oferecer sol e podar agora têm efeitos visuais.'],
+  arvore: ['O jardim está em manutenção. Estou ajudando a guardar o espaço enquanto preparamos uma reconstrução de verdade.', 'Prometo que a próxima versão vai merecer um passeio com botas de jardinagem.'],
   gatinho: ['O gatinho está por aqui. Posso explicar as interações.', 'Quer uma dica de cuidado ou brincadeira?'],
   aquario: ['Vamos observar o aquário com calma?', 'Posso ajudar a encontrar os controles dos peixinhos.'],
-  casa: ['A casa tem jardim e interior. A entrada fica no botão da casinha.', 'Posso mostrar como explorar os cômodos.'],
+  casa: ['A casa está fechada para uma reforma visual. O interior aprovado e as lembranças continuam guardados.', 'Estamos preparando um lar com mais detalhes. Por enquanto, vou manter a porta fechadinha.'],
   default: ['Estou por aqui para ajudar.', 'Toque em mim para abrir o pequeno guia.'],
 };
 function stored<T>(key: string, fallback: T): T {
@@ -56,6 +56,40 @@ function answerFor(question: string, view: string, memories: Memory[], recent: s
   if (/(quem é você|quem e voce|seu nome|o que você faz|o que voce faz)/i.test(text)) {
     return 'Sou o guia sazonal do Nosso Mundo. No Natal visto meu casaco vermelho; em outras épocas, outro mascote assume meu lugar. Posso conversar, orientar pelos espaços e guardar pequenas lembranças que vocês me contam.';
   }
+  if (/(história|historia|conto|aventura|imagina|imaginar)/i.test(text)) {
+    return freshLine([
+      'Era uma vez um pequeno guardião que recebeu uma missão: proteger um mundo construído com lembranças. Ele descobriu que cada foto era uma estrela e cada música, uma ponte. A missão nunca terminava, porque o carinho dos dois continuava escrevendo capítulos.',
+      'Vou contar uma aventura: numa noite de céu violeta, encontrei uma porta minúscula atrás de uma estante. Do outro lado havia um mapa que mudava sempre que vocês criavam uma lembrança. Acho que o mapa ainda está crescendo.',
+      'Certa vez tentei entregar um presente tão grande que fiquei preso na chaminé. Desde então aprendi: os melhores presentes não cabem em caixas — são os momentos que a gente guarda.'
+    ], recent, question.length + memories.length);
+  }
+  if (/(brincar|jogar|joguinho|desafio|adivinha|charada|quiz)/i.test(text)) {
+    return freshLine([
+      'Desafio do trenó: o que fica mais cheio quanto mais lembranças vocês colocam nele? Uma galeria! Acertei? Agora é sua vez de me desafiar.',
+      'Vamos de charada: tenho páginas, mas não sou livro; guardo momentos, mas não sou relógio. O que sou? Dica: você encontra isso no Nosso Mundo.',
+      'Missão relâmpago: escolha uma música que lembre vocês dois e me diga qual emoção ela desperta. Vou tentar adivinhar a lembrança por trás dela.'
+    ], recent, question.length + memories.length);
+  }
+  if (/(triste|chatead|ansios|cansad|com medo|preocupad|feliz|animad|orgulhos)/i.test(text)) {
+    const feeling = /(triste|chatead|ansios|cansad|com medo|preocupad)/i.test(text);
+    return feeling
+      ? freshLine(['Quer me contar o que aconteceu? Não vou apressar você. Posso ficar aqui e ouvir.', 'Às vezes a gente só precisa de um lugar tranquilo para organizar os pensamentos. Estou aqui com você.', 'Posso guardar o que você quiser dividir comigo, mas só se você pedir.'], recent, question.length + memories.length)
+      : freshLine(['Isso merece uma comemoração! Vou registrar este momento na minha memória de guardião.', 'Gostei de sentir essa energia! Que tal transformar esse sentimento em uma lembrança para vocês?', 'Vou guardar esse brilho na minha lista de dias bons — se você quiser me contar mais.'], recent, question.length + memories.length);
+  }
+  if (/(bom dia|boa tarde|boa noite|que horas|hoje|amanhã|amanha)/i.test(text)) {
+    return freshLine([
+      'Meu relógio de bolso diz que sempre existe tempo para um carinho, uma música e uma pequena aventura.',
+      'Hoje minha missão é simples: deixar o Nosso Mundo um pouquinho mais vivo e lembrar que cada detalhe foi feito com intenção.',
+      'Se eu pudesse escolher a programação de hoje: uma música boa, uma lembrança antiga e uma novidade para descobrir.'
+    ], recent, question.length + memories.length);
+  }
+  if (/(segredo|surpresa|presente|missão|missao)/i.test(text)) {
+    return freshLine([
+      'Tenho um segredo: os detalhes mais especiais costumam estar escondidos onde ninguém pensa em procurar. Quer que eu prepare uma pequena missão?',
+      'Missão aceita! Primeiro passo: me conte se prefere uma surpresa engraçada, romântica ou misteriosa.',
+      'Meu baú tem espaço para ideias, piadas e lembranças. Não prometo guardar presentes físicos — minha mochila é digital!'
+    ], recent, question.length + memories.length);
+  }
   if (/(obrigad|valeu|amei|gostei)/i.test(text)) {
     return freshLine([
       'Fico feliz! Um bom guia sabe o caminho; um ótimo guia ainda deixa o passeio mais divertido.',
@@ -69,8 +103,8 @@ function answerFor(question: string, view: string, memories: Memory[], recent: s
       : 'Ainda não tenho lembranças guardadas. Escreva “lembre que...” para me ensinar algo importante.';
   }
   const topics: Array<{ match: RegExp; lines: string[] }> = [
-    { match: /(casa|jardim|interior|cômodo|comodo|sofá|sofa|móvel|moveis|móveis)/i, lines: ['Na opção Casa, observe o exterior em 3D e toque em “Entrar na casa”. O interior abre os cômodos e mantém o espaço dos pets.', 'A casinha leva do jardim para dentro. Lá, a planta dos cômodos, os móveis e as interações ficam no mesmo módulo.', 'Para voltar ao jardim, use o botão “Jardim” no alto da tela. Os dados da casa continuam guardados.'] },
-    { match: /(árvore|arvore|regar|podar|sol|folha|fruto)/i, lines: ['Na Árvore do Amor, Regar, Sol e Podar atualizam o cuidado e disparam água, luz e folhas no cenário 3D.', 'A árvore fica ligada visualmente à casa. Os controles de cuidado aparecem na própria visualização.', 'Você pode girar a árvore e aproximar a câmera sem deixar o zoom entrar dentro do modelo.'] },
+    { match: /(casa|jardim|interior|cômodo|comodo|sofá|sofa|móvel|moveis|móveis)/i, lines: ['A Casa está em manutenção enquanto preparamos uma reconstrução visual. O interior aprovado e os dados continuam guardados.', 'A casa está temporariamente inacessível durante a reforma. Quando voltar, o interior e o exterior serão tratados como um único lar.', 'Se quiser, posso conversar sobre como você imagina a casa nova enquanto ela está em manutenção.'] },
+    { match: /(árvore|arvore|regar|podar|sol|folha|fruto)/i, lines: ['A Árvore do Amor está em manutenção. O progresso existente será preservado para a reconstrução.', 'A árvore e a casa voltarão a compartilhar o mesmo universo visual, mas em espaços separados.', 'Enquanto isso, posso contar histórias e guardar ideias que você quiser para o jardim.'] },
     { match: /(gato|gatinho|pet|comida|ração|racao|banho|brincar|dormir)/i, lines: ['Na área Pet, a bandeja inferior troca entre brincar, comida, banho e quarto. O menu de ações abre os gestos rápidos.', 'O gato responde às ações de carinho, alimentação, água, banho e brincadeira. O sono impede ações incompatíveis.', 'Posso ajudar a cuidar do pet. Diga se você quer brincar, alimentar, dar água, dar banho ou colocá-lo para dormir.'] },
     { match: /(aquário|aquario|peixe|peixes)/i, lines: ['O Aquário tem uma visualização própria. Dentro da casa, ele também pode ser encontrado na sala.', 'Abra Aquário pelo menu lateral ou pela sala da casa. A experiência é a mesma, em uma opção separada.'] },
     { match: /(foto|galeria|imagem|memória|memoria)/i, lines: ['A galeria guarda apenas fotos reais do casal. Ilustrações e ícones dos menus ficam separados dela.', 'As fotos do casal ficam na aba Fotos. O conteúdo decorativo do site não entra na galeria.'] },
