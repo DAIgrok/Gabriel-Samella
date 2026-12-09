@@ -436,21 +436,41 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
     });
   };
 
-  // Command animation smoothly on <model-viewer>
+  // Keep every menu action in sync with one finite animation, then blend back to idle.
   const playClipOnViewer = (candidates: string[] | string, pauseBrainMs = 0) => {
     const mv = mvRef.current;
     const avail = Array.isArray(mv?.availableAnimations) ? mv.availableAnimations : animationsRef.current;
     if (!mv || !avail || avail.length === 0) return;
     const list = Array.isArray(candidates) ? candidates : [candidates];
     const matched = findBestAnimationClip(avail, list);
-    if (pauseBrainMs > 0) {
-      pauseBrainUntilRef.current = Date.now() + pauseBrainMs;
+    if (!matched) return;
+
+    if (transitionTimerRef.current) {
+      window.clearTimeout(transitionTimerRef.current);
+      transitionTimerRef.current = null;
     }
+
+    pauseBrainUntilRef.current = pauseBrainMs > 0 ? Date.now() + pauseBrainMs : 0;
     setActiveAnim(matched);
     mv.loop = pauseBrainMs <= 0;
-    mv.animationCrossfadeDuration = 220;
+    mv.animationCrossfadeDuration = 240;
     mv.animationName = matched;
     mv.play?.();
+
+    if (pauseBrainMs > 0) {
+      transitionTimerRef.current = window.setTimeout(() => {
+        const currentViewer = mvRef.current;
+        const idleClip = findBestAnimationClip(animationsRef.current, ['Idle', 'Stand']);
+        if (!currentViewer || !idleClip) return;
+        setActiveAnim(idleClip);
+        currentViewer.loop = true;
+        currentViewer.animationCrossfadeDuration = 300;
+        currentViewer.animationName = idleClip;
+        currentViewer.play?.();
+        transitionTimerRef.current = null;
+        pauseBrainUntilRef.current = 0;
+      }, pauseBrainMs);
+    }
   };
 
   // Listen to <model-viewer> load & error events
@@ -485,10 +505,13 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
           cueType: actionCue?.type,
         });
         const matched = findBestAnimationClip(list, desired.candidates);
-        setActiveAnim(matched);
-        mv.animationCrossfadeDuration = 220;
-        mv.animationName = matched;
-        mv.play?.();
+        if (matched) {
+          setActiveAnim(matched);
+          mv.loop = true;
+          mv.animationCrossfadeDuration = 240;
+          mv.animationName = matched;
+          mv.play?.();
+        }
       }
       applyPerPartAndWholeColors();
     };
@@ -763,11 +786,8 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
               shadow-intensity="2"
               shadow-softness="0.75"
               exposure="1.0"
-              camera-controls
               camera-orbit="0deg 75deg auto"
               camera-target="auto auto auto"
-              min-camera-orbit="auto 24deg auto"
-              max-camera-orbit="auto 156deg auto"
               interaction-prompt="none"
               touch-action="pan-y"
               style={{
