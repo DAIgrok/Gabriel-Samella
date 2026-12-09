@@ -132,6 +132,8 @@ const SONG_THEMES: Record<string, SongTrackData> = {
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private isMusicPlaying = false;
+  // UI and pet sound effects are intentionally disabled; the music player remains active.
+  private readonly effectsEnabled = false;
   private musicInterval: number | null = null;
   private currentAudioElement: HTMLAudioElement | null = null;
   private activeSongId: string = 's1';
@@ -189,6 +191,7 @@ class SoundEngine {
 
   // Soft glass-like UI click: a short tonal tap with a filtered transient.
   playUiClick() {
+    if (!this.effectsEnabled) return;
     try {
       if (this.isMuted) return;
       this.initCtx();
@@ -249,6 +252,7 @@ class SoundEngine {
 
   // Sparkle chime for diamonds and achievements
   playSparkle() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -278,6 +282,7 @@ class SoundEngine {
 
   // Diamond / Coin sound
   playCoin() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -310,6 +315,7 @@ class SoundEngine {
 
   // Heart pop sound
   playHeartPop() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -336,6 +342,7 @@ class SoundEngine {
 
   // Water droplet sound for Love Tree
   playWaterDrop() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -363,6 +370,7 @@ class SoundEngine {
 
   // Celestial Fruit Harvest Chime
   playFruitHarvest() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -392,6 +400,7 @@ class SoundEngine {
 
   // Envelope Unseal Sound
   playEnvelopeOpen() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -421,6 +430,7 @@ class SoundEngine {
 
   // Kitten sounds
   playPurr() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -446,6 +456,7 @@ class SoundEngine {
   }
 
   playMeowHappy() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -471,6 +482,7 @@ class SoundEngine {
   }
 
   playEat() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -495,6 +507,7 @@ class SoundEngine {
   }
 
   playDrink() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -519,6 +532,7 @@ class SoundEngine {
   }
 
   playBathSplash() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -543,6 +557,7 @@ class SoundEngine {
   }
 
   playSleepSnore() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -568,6 +583,7 @@ class SoundEngine {
   }
 
   playToyBoing() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -591,6 +607,7 @@ class SoundEngine {
   }
 
   playBark() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -610,6 +627,7 @@ class SoundEngine {
   }
 
   playChirp() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -630,6 +648,7 @@ class SoundEngine {
   }
 
   playFoxSound() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -650,6 +669,7 @@ class SoundEngine {
   }
 
   playSqueak() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
