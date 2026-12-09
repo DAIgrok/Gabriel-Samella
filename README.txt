@@ -2670,3 +2670,11 @@ VALIDAÇÃO PENDENTE
 - Executar CI e aguardar o deployment do projeto existente "nosso-mundo".
 - Conferir visualmente se o GLB remoto carrega, se os pivôs articulam e se o botão Mimo de Natal não duplica o personagem.
 - Não declarar a validação visual concluída apenas com build aprovado.
+
+
+ATUALIZAÇÃO COMPLEMENTAR — 09/12/2026
+- RelationshipCounter não exibe mais Papai Noel ilustrado; a recompensa natalina permanece acessível por botão de presente sem personagem.
+- SantaCharacter3D agora usa o GLB otimizado do Cloudinary como modelo padrão, substituindo o antigo /glbbiel/santa-claus.glb.
+- Texto sazonal atualizado para refletir um único mascote 3D itinerante, não um Papai Noel no contador.
+- Login: reduzido o blur de backdrop do cartão de 30px para 16px e o blur da imagem de fundo de 1,5px para 1px, preservando o visual de vidro e a paleta animada para aliviar a GPU em celulares.
+- Autenticação, PINs e estado inicial de desbloqueio não foram modificados.
