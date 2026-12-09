@@ -2505,3 +2505,51 @@ PRÓXIMO PASSO
 - O usuário ainda vai enviar um texto histórico de aproximadamente quatro conversas atrás. Incorporar os requisitos novos ao prompt de continuidade e a este README depois de recebê-lo.
 - A captura enviada mostra títulos de conversas, mas não o conteúdo integral delas.
 - A próxima revisão deve validar visualmente o login e o Papai Noel no preview, sem confundir build aprovado com validação visual.
+
+
+============================================================
+76. GATO: CÂMERA FRONTAL FIXA E SINCRONIZAÇÃO DE AÇÕES (09/12/2026)
+============================================================
+
+PEDIDO DO USUÁRIO
+- O gato deve permanecer de frente, em orientação fixa, sem rotação de câmera em 360 graus.
+- As animações precisam corresponder às ações selecionadas no menu e retornar ao repouso sem dessincronia.
+
+ALTERAÇÕES APLICADAS NA BRANCH DE TESTE
+1. src/components/pets/ModelViewerPetStage.tsx
+   - Removido o atributo camera-controls do <model-viewer>, bloqueando a órbita manual que permitia girar o gato.
+   - Mantido camera-orbit="0deg 75deg auto" e camera-target automático para conservar o enquadramento frontal.
+   - A função playClipOnViewer agora verifica se o GLB possui um clip correspondente antes de tentar reproduzi-lo.
+   - Ações temporárias tocam sem loop e fazem crossfade para Idle (ou Stand, como fallback) após o tempo definido.
+   - Um novo comando cancela o timer anterior para evitar que a ação antiga interrompa uma ação recém-selecionada.
+   - O repouso fica em loop e usa crossfade mais suave.
+
+2. src/components/views/KittenView.tsx
+   - Cues de interação temporários expiram após 2,4 segundos e voltam para idle.
+   - O cue sleep permanece persistente até o usuário acordar o pet.
+   - Duração do timer de dança alinhada para 2,4 segundos, evitando que o cue anterior reative a dança após o fim do menu.
+
+COMMITS
+- 37c9add4b1fc5afbf0d6b8b0ebb0b56f68fe9ed9 — fix(pet): lock front camera and return action animations to idle.
+- 7e0f0d760dad0a0dd5b48ddb46a8166e5bc38be2 — fix(pet): expire interaction cues with their animation timing.
+
+VALIDAÇÃO
+- GitHub Actions run 48273090692, run 279: completed/success.
+- Install dependencies: success.
+- TypeScript check: success.
+- Production build: success.
+- Vercel deployment dpl_G2sY16vUYq4Gr9p3iM36eunkbhms: READY.
+- Preview:
+  https://nosso-mundo-cz560y39n-daigrok.vercel.app
+- Branch alias:
+  https://nosso-mundo-git-redesign-nosso-mundo-evolucao-daigrok.vercel.app
+- HTTP fetch do HTML da prévia: status 200 OK.
+
+LIMITAÇÃO DA VALIDAÇÃO
+- O build e a resposta HTTP foram aprovados, mas ainda não foi possível executar inspeção visual/interativa no navegador Android conectado.
+- A câmera agora fica fixa; o zoom/orbit manual também fica desabilitado no componente do gato. Se for necessário manter zoom sem permitir rotação, será preciso implementar um controle de zoom isolado e testá-lo em dispositivos móveis.
+- A correspondência exata entre cada gesto e o clip do GLB deve ser confirmada visualmente no aparelho; o código agora tem retorno consistente ao repouso, mas isso não substitui teste de interação real.
+
+PRÓXIMA PRIORIDADE
+- Gabriel deve testar a área Pet na prévia: alimentar, água, banho, carinho, brincadeira, dança e troca de cômodo.
+- Depois disso, continuar com a árvore e casa, mantendo os GLBs existentes e melhorando cenário, desempenho, iluminação, vegetação e efeitos ambientais.
