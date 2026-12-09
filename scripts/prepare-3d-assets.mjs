@@ -27,8 +27,8 @@ const models = [
   {
     key: 'santa',
     filename: 'santa-claus.glb',
-    source: 'https://res.cloudinary.com/r3vmqjwx/raw/upload/v1796606048/santa-claus-mobile-rigged',
-    title: 'Papai Noel — mascote 3D rigado',
+    source: 'https://res.cloudinary.com/r3vmqjwx/raw/upload/v1796807943/santa-guide-2026-optimized.glb',
+    title: 'Papai Noel — mascote sazonal 3D otimizado 2026',
   },
 ];
 
