@@ -181,6 +181,9 @@ export const SantaCharacter3D: React.FC<SantaCharacter3DProps> = ({
     let activeModel: THREE.Object3D | null = null;
     let mixer: THREE.AnimationMixer | null = null;
     const rigBones: Record<string, THREE.Bone> = {};
+    const articulatedParts: Record<string, THREE.Object3D | null> = {
+      leftLeg: null, rightLeg: null, leftSleeve: null, rightSleeve: null,
+    };
     const loader = new GLTFLoader();
     if (src) {
       loader.load(src, (gltf) => {
@@ -208,10 +211,16 @@ export const SantaCharacter3D: React.FC<SantaCharacter3DProps> = ({
         model.position.y = -bounds.min.y * model.scale.y;
         model.traverse((obj) => {
           const bone = obj as THREE.Bone;
-          if (!bone.isBone) return;
-          const token = bone.name.toLowerCase().replace(/[^a-z]/g, '');
-          rigBones[token] = bone;
+          if (bone.isBone) {
+            const token = bone.name.toLowerCase().replace(/[^a-z]/g, '');
+            rigBones[token] = bone;
+          }
         });
+        // This model uses named pivot groups instead of an embedded skeleton.
+        articulatedParts.leftLeg = model.getObjectByName('L_•_claret_trouser_leg') || null;
+        articulatedParts.rightLeg = model.getObjectByName('R_•_claret_trouser_leg') || null;
+        articulatedParts.leftSleeve = model.getObjectByName('Sleeve_L_Group') || null;
+        articulatedParts.rightSleeve = model.getObjectByName('Sleeve_R_Group') || null;
         root.remove(fallback.root);
         root.add(model);
         activeModel = model;
@@ -278,6 +287,11 @@ export const SantaCharacter3D: React.FC<SantaCharacter3DProps> = ({
         if (leftLeg) leftLeg.rotation.x = activeWalking ? -stride * 0.27 : 0;
         if (rightLeg) rightLeg.rotation.x = activeWalking ? stride * 0.27 : 0;
         if (headBone) headBone.rotation.z = Math.sin(elapsed * 1.25) * (activeWalking ? 0.045 : 0.025);
+        const stride = activeWalking ? Math.sin(elapsed * 8.5) : 0;
+        if (articulatedParts.leftLeg) articulatedParts.leftLeg.rotation.x = stride * 0.24;
+        if (articulatedParts.rightLeg) articulatedParts.rightLeg.rotation.x = -stride * 0.24;
+        if (articulatedParts.leftSleeve) articulatedParts.leftSleeve.rotation.z = activeWalking ? 0.10 + stride * 0.13 : Math.sin(elapsed * 1.1) * 0.012;
+        if (articulatedParts.rightSleeve) articulatedParts.rightSleeve.rotation.z = activeWalking ? -0.10 - stride * 0.13 : Math.sin(elapsed * 1.1 + 0.5) * 0.012;
       }
       renderer.render(scene, camera);
     };
