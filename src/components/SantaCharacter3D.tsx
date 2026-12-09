@@ -287,11 +287,11 @@ export const SantaCharacter3D: React.FC<SantaCharacter3DProps> = ({
         if (leftLeg) leftLeg.rotation.x = activeWalking ? -stride * 0.27 : 0;
         if (rightLeg) rightLeg.rotation.x = activeWalking ? stride * 0.27 : 0;
         if (headBone) headBone.rotation.z = Math.sin(elapsed * 1.25) * (activeWalking ? 0.045 : 0.025);
-        const stride = activeWalking ? Math.sin(elapsed * 8.5) : 0;
-        if (articulatedParts.leftLeg) articulatedParts.leftLeg.rotation.x = stride * 0.24;
-        if (articulatedParts.rightLeg) articulatedParts.rightLeg.rotation.x = -stride * 0.24;
-        if (articulatedParts.leftSleeve) articulatedParts.leftSleeve.rotation.z = activeWalking ? 0.10 + stride * 0.13 : Math.sin(elapsed * 1.1) * 0.012;
-        if (articulatedParts.rightSleeve) articulatedParts.rightSleeve.rotation.z = activeWalking ? -0.10 - stride * 0.13 : Math.sin(elapsed * 1.1 + 0.5) * 0.012;
+        const pivotStride = activeWalking ? Math.sin(elapsed * 8.5) : 0;
+        if (articulatedParts.leftLeg) articulatedParts.leftLeg.rotation.x = pivotStride * 0.24;
+        if (articulatedParts.rightLeg) articulatedParts.rightLeg.rotation.x = -pivotStride * 0.24;
+        if (articulatedParts.leftSleeve) articulatedParts.leftSleeve.rotation.z = activeWalking ? 0.10 + pivotStride * 0.13 : Math.sin(elapsed * 1.1) * 0.012;
+        if (articulatedParts.rightSleeve) articulatedParts.rightSleeve.rotation.z = activeWalking ? -0.10 - pivotStride * 0.13 : Math.sin(elapsed * 1.1 + 0.5) * 0.012;
       }
       renderer.render(scene, camera);
     };
