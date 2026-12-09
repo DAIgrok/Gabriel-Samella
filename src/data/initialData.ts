@@ -45,7 +45,7 @@ export {
 
 // Modelo 3D padrão do gatinho já salvo permanentemente para carregar automático na aba de pets
 export const DEFAULT_PET_GLB_URLS: Partial<Record<PetType, string>> = {
-  cat: '/glbbiel/cat_toon_animated_pbr.glb',
+  cat: 'https://res.cloudinary.com/r3vmqjwx/raw/upload/v1796813238/nosso-mundo/pets/cat-creations3d.glb',
 };
 
 export const DEFAULT_TREE_GLB_URL = '/glbbiel/tree-love.glb';
@@ -85,11 +85,13 @@ function isDirectPetGlbSource(value?: string): boolean {
 }
 
 const LEGACY_CAT_GLB_URL = 'https://nigimqjplcczxcbygjba.supabase.co/storage/v1/object/public/Cat/cat__toon_animated.glb';
+const LEGACY_LOCAL_CAT_GLB_URL = '/glbbiel/cat_toon_animated_pbr.glb';
+const CREATIONS3D_CAT_GLB_URL = 'https://res.cloudinary.com/r3vmqjwx/raw/upload/v1796813238/nosso-mundo/pets/cat-creations3d.glb';
 
 export function resolvePetGlbUrl(petType: PetType, config?: CoupleConfig): string | undefined {
   const custom = config?.customGlbModels?.pets?.[petType]?.trim();
   // Migrate existing saved configurations away from the legacy required Specular/Glossiness extension.
-  if (petType === 'cat' && custom === LEGACY_CAT_GLB_URL) return DEFAULT_PET_GLB_URLS.cat;
+  if (petType === 'cat' && (custom === LEGACY_CAT_GLB_URL || custom === LEGACY_LOCAL_CAT_GLB_URL)) return CREATIONS3D_CAT_GLB_URL;
   if (isDirectPetGlbSource(custom)) return custom;
   const fallback = DEFAULT_PET_GLB_URLS[petType]?.trim();
   return isDirectPetGlbSource(fallback) ? fallback : undefined;
