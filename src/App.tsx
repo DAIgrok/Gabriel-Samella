@@ -36,6 +36,19 @@ const KittenView = React.lazy(() => import('./components/views/KittenView').then
 const DreamHouseView = React.lazy(() => import('./components/views/DreamHouseView').then((module) => ({ default: module.DreamHouseView })));
 const AquariumView = React.lazy(() => import('./components/views/AquariumView').then((module) => ({ default: module.AquariumView })));
 
+const MaintenanceView: React.FC<{ title: string; description: string }> = ({ title, description }) => (
+  <main className="relative mx-auto flex min-h-[72svh] w-full max-w-3xl items-center justify-center px-5 py-16">
+    <section className="w-full overflow-hidden rounded-[32px] border border-white/12 bg-gradient-to-br from-slate-950/90 via-[#17162b]/90 to-[#0d1d32]/90 p-7 text-center shadow-[0_28px_90px_rgba(0,0,0,.45)] backdrop-blur-2xl sm:p-10">
+      <div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-[22px] border border-sky-200/20 bg-gradient-to-br from-sky-300/20 via-violet-400/15 to-amber-200/15 text-2xl shadow-[inset_0_1px_0_rgba(255,255,255,.16),0_14px_36px_rgba(80,110,255,.16)]">✦</div>
+      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[.28em] text-sky-200/70">Nosso Mundo · em manutenção</p>
+      <h1 className="mb-3 text-3xl font-semibold tracking-tight text-white">{title}</h1>
+      <p className="mx-auto max-w-lg text-sm leading-7 text-slate-300/80">{description}</p>
+      <div className="mx-auto mt-7 h-px max-w-xs bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+      <p className="mt-5 text-xs text-white/45">Estamos preparando uma nova versão deste espaço. Seus dados e progresso continuam guardados.</p>
+    </section>
+  </main>
+);
+
 const MainAppContent: React.FC = () => {
   const {
     isLoading,
@@ -53,48 +66,7 @@ const MainAppContent: React.FC = () => {
   } = useApp();
 
   const prefersReducedMotion = useReducedMotion();
-  const [criticalAssetsReady, setCriticalAssetsReady] = React.useState(false);
   const navigationHistory = React.useRef<typeof extendedView[]>([]);
-
-  // Load the core 3D assets concurrently behind the login/loading surface.
-  React.useEffect(() => {
-    let cancelled = false;
-    const criticalAssets = [
-      '/glbbiel/cat_toon_animated_pbr.glb',
-      '/glbbiel/tree-love.glb',
-      '/glbbiel/cozy-home-exterior.glb',
-      '/glbbiel/golden-carp.glb',
-      '/glbbiel/santa-claus.glb',
-    ];
-    const revealTimer = window.setTimeout(() => {
-      if (!cancelled) setCriticalAssetsReady(true);
-    }, 5000);
-
-    const criticalAssetPromises = criticalAssets.map(async (url) => {
-      const response = await fetch(url, { cache: 'force-cache', signal: AbortSignal.timeout(9000) });
-      if (!response.ok) throw new Error(`Falha ao pré-carregar ${url}`);
-      return response.arrayBuffer();
-    });
-    const criticalModulePromises = [
-      import('./components/views/LoveTreeView'),
-      import('./components/views/KittenView'),
-      import('./components/views/DreamHouseView'),
-      import('./components/views/AquariumView'),
-      import('./components/SantaCharacter3D'),
-    ];
-
-    Promise.allSettled([...criticalAssetPromises, ...criticalModulePromises]).then(() => {
-      if (!cancelled) {
-        window.clearTimeout(revealTimer);
-        setCriticalAssetsReady(true);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(revealTimer);
-    };
-  }, []);
 
   // Scroll-responsive glass depth: only glass surfaces are softened, not gallery photos.
   React.useEffect(() => {
@@ -188,7 +160,7 @@ const MainAppContent: React.FC = () => {
     setExtendedView(previousView || 'inicio');
   };
 
-  if (isLoading || (!isLocked && !criticalAssetsReady)) {
+  if (isLoading) {
     return <LoadingScreen />;
   }
 
@@ -264,8 +236,8 @@ const MainAppContent: React.FC = () => {
             {extendedView === 'fotos' && <PhotosView />}
             {extendedView === 'musica' && <MusicView />}
             {extendedView === 'frases' && <PhrasesView />}
-            {extendedView === 'arvore' && <LoveTreeView />}
-            {extendedView === 'casa' && <DreamHouseView />}
+            {extendedView === 'arvore' && <MaintenanceView title="Árvore do Amor" description="Este jardim está temporariamente fechado enquanto preparamos uma reconstrução visual completa. A árvore e seu progresso estão preservados." />}
+            {extendedView === 'casa' && <MaintenanceView title="Nossa Casa" description="A casa está temporariamente fechada para uma reconstrução 3D mais fiel às referências. O interior aprovado e os dados existentes serão preservados." />}
             {extendedView === 'aquario' && <AquariumView />}
             {extendedView === 'missoes' && <MissionsView />}
             {extendedView === 'conquistas' && <AchievementsView />}
