@@ -13,7 +13,7 @@ import {
   type PetAnimationCue,
 } from '../../utils/petGlbAnimations';
 
-export const DEFAULT_CAT_GLB_URL = '/glbbiel/cat_toon_animated_pbr.glb';
+export const DEFAULT_CAT_GLB_URL = 'https://res.cloudinary.com/r3vmqjwx/raw/upload/v1796813238/nosso-mundo/pets/cat-creations3d.glb';
 
 export const CAT_GLB_ANIMATIONS = [
   'Idle',
