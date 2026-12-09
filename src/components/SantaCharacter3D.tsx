@@ -130,7 +130,7 @@ function buildFallbackSanta() {
 }
 
 export const SantaCharacter3D: React.FC<SantaCharacter3DProps> = ({
-  src = '/glbbiel/santa-claus.glb',
+  src = 'https://res.cloudinary.com/r3vmqjwx/raw/upload/v1796807943/santa-guide-2026-optimized.glb',
   walking = false,
   reducedMotion = false,
 }) => {
