@@ -2553,3 +2553,81 @@ LIMITAÇÃO DA VALIDAÇÃO
 PRÓXIMA PRIORIDADE
 - Gabriel deve testar a área Pet na prévia: alimentar, água, banho, carinho, brincadeira, dança e troca de cômodo.
 - Depois disso, continuar com a árvore e casa, mantendo os GLBs existentes e melhorando cenário, desempenho, iluminação, vegetação e efeitos ambientais.
+
+
+============================================================
+77. PRIORIDADES REORGANIZADAS: PET, LOGIN, ÁUDIO E MANUTENÇÃO (09/12/2026)
+============================================================
+
+PEDIDO MAIS RECENTE DO USUÁRIO
+- O GLB do gato não carregou porque o modelo original estava na conta Creations3D; o usuário não havia baixado nem enviado o arquivo.
+- Casa e árvore foram consideradas muito abaixo das referências. Devem ficar inacessíveis em modo manutenção e ser retomadas por último.
+- Melhorar o mascote sazonal para além de um tour básico.
+- Login está travando.
+- Remover todos os efeitos sonoros do site, preservando somente o player de música.
+
+CAT ORIGINAL — RECUPERAÇÃO E HOSPEDAGEM
+- Creations3D list_models retornou o modelo pronto fr20nXbUJEdSrGIdIduB (criado em 2026-12-07; modo image; formato GLB; 23.506 triângulos; dimensões aproximadas 0,663 x 1,0 x 0,708 m).
+- Exportado GLB otimizado para 25.000 triângulos.
+- Arquivo hospedado em Cloudinary como raw público:
+  https://res.cloudinary.com/r3vmqjwx/raw/upload/v1796813238/nosso-mundo/pets/cat-creations3d.glb
+- Tamanho retornado pelo Cloudinary: 278.436 bytes.
+- O link assinado original da Creations3D expira; por isso o site aponta para a URL persistente do Cloudinary.
+- Não consumir os 2 créditos restantes do Creations3D sem autorização ou necessidade clara.
+- O ID do modelo deve ser mantido para futura reexportação: fr20nXbUJEdSrGIdIduB.
+
+ALTERAÇÕES APLICADAS NA BRANCH redesign/nosso-mundo-evolucao
+1. src/data/initialData.ts
+   - DEFAULT_PET_GLB_URLS.cat agora aponta para o GLB persistente hospedado no Cloudinary.
+   - INITIAL_COUPLE_CONFIG.customGlbModels.pets.cat atualizado para a mesma URL.
+   - Configurações antigas que ainda apontem para /glbbiel/cat_toon_animated_pbr.glb ou para o antigo GLB Supabase do gato são migradas para a URL nova por resolvePetGlbUrl.
+
+2. src/components/pets/ModelViewerPetStage.tsx
+   - DEFAULT_CAT_GLB_URL atualizado para a URL persistente Creations3D/Cloudinary.
+   - Preservadas as correções anteriores de câmera frontal fixa e retorno das animações para Idle.
+
+3. src/App.tsx
+   - Removido o pré-carregamento simultâneo de cinco GLBs grandes (gato, árvore, exterior da casa, peixe e Papai Noel) e de módulos 3D antes do login.
+   - A tela inicial deixa de aguardar downloads de modelos 3D; módulos e modelos devem carregar sob demanda ao abrir cada área.
+   - Casa e Árvore substituídas por uma tela de manutenção elegante, com mensagem clara e preservação de dados/progresso.
+   - Importações lazy das views da Casa e Árvore removidas da inicialização.
+
+4. src/utils/audioSynth.ts
+   - Todos os efeitos sonoros de UI, moedas, ações do pet, água, cliques, conquistas, etc. estão desativados globalmente.
+   - Métodos do player de música (startSongMelody, startMelodyLoop, playCustomAudio, pausa, volume e visualizador) permanecem preservados.
+   - Não remover nem silenciar a trilha musical do player.
+
+5. src/components/LoginScreen.tsx
+   - Removidos os gatilhos de efeitos sonoros.
+   - Removidas três animações contínuas motion com grandes áreas de blur; substituídas por gradientes radiais estáticos para reduzir carga da GPU.
+   - Reutiliza a URL da foto de capa já resolvida no componente, evitando nova resolução da mesma imagem.
+
+6. src/components/SantaCompanion.tsx
+   - Atualizadas falas para não prometer ações na Casa/Árvore durante a manutenção.
+   - Acrescentadas respostas locais para histórias, aventuras, brincadeiras, charadas, desafios, emoções, rotina, segredos e missões.
+   - A memória local e o histórico de conversa continuam armazenados no aparelho.
+   - IMPORTANTE: o mascote ainda usa um motor de diálogo local por regras e respostas pré-escritas; ainda não é uma IA generativa conectada a um modelo remoto. Uma IA real exige integração segura no backend, sem chave privada no navegador.
+
+COMMITS
+- 0396234682467d9a9b56f88b0957fc3585d0a4e1 — performance do App e telas de manutenção.
+- 6df55e435bdb924064f1e9c0262ae6c86b88d0c6 — efeitos sonoros desativados, música preservada.
+- b81b70d3f272ff59c4c3da6d49c0738ca15f8fc0 — recuperação da URL do gato Creations3D.
+- 1c1f10a1108d4a1cf85d44c5e818d874194a31f4 — viewer do pet aponta para o modelo persistente.
+- f4917f5b4e35eefb1f78c382f00d2f9827163060 — otimização da tela de login.
+- 00fb833e89b21d9b1eaf93ab34684ae139b36527 — limpeza de imports lazy das áreas em manutenção.
+- 56bbf32de7ef0387e5835298af9a658a642b0b4a — diálogo do mascote ampliado e falas alinhadas com manutenção.
+
+VALIDAÇÃO PENDENTE
+- GitHub Actions run 48284931704 (run 287) estava em andamento no momento do registro.
+- Vercel Preview no projeto existente "nosso-mundo" (não criar projeto novo):
+  https://nosso-mundo-git-redesign-nosso-mundo-evolucao-daigrok.vercel.app
+- Aguardar CI e deployment ficarem prontos antes de declarar a prévia validada.
+- Ainda é necessário teste real no celular para confirmar carregamento do GLB do gato via Cloudinary e ausência de efeitos sonoros no uso.
+
+ORDEM ATUAL DE TRABALHO
+1. Validar carregamento do gato Creations3D, câmera frontal e sincronização das ações.
+2. Validar login sem pré-carregamento de GLBs pesados.
+3. Confirmar que o player de música continua funcionando e que os demais sons foram silenciados.
+4. Evoluir Papai Noel/mascote: personalidade, conversas mais profundas, humor, lembranças, reações e movimento contextual; planejar IA generativa real com backend seguro.
+5. Continuar melhorias das áreas restantes e interface.
+6. Casa e Árvore ficam por último, inacessíveis em manutenção até a reconstrução visual 3D alinhada às referências do usuário.
