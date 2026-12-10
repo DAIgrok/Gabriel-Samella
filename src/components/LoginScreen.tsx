@@ -9,7 +9,9 @@ export const LoginScreen: React.FC = () => {
   const [passcode, setPasscode] = useState('');
   const [error, setError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const coverPhoto = getCouplePhotoUrl(photos, 0);\n  const wallpaperVideoUrl = import.meta.env.VITE_LOGIN_WALLPAPER_URL?.trim();\n  const [wallpaperVideoFailed, setWallpaperVideoFailed] = useState(false);
+  const coverPhoto = getCouplePhotoUrl(photos, 0);
+  const wallpaperVideoUrl = import.meta.env.VITE_LOGIN_WALLPAPER_URL?.trim();
+  const [wallpaperVideoFailed, setWallpaperVideoFailed] = useState(false);
 
   const handleUnlock = (overridePass?: string) => {
     const input = (overridePass !== undefined ? overridePass : passcode).trim();
