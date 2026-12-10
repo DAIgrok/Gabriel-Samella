@@ -1,6 +1,6 @@
 import React from 'react';
 import { AppProvider, useApp } from './context/AppContext';
-import { BackgroundSlideshow } from './components/BackgroundSlideshow';
+import { HomeVideoWallpaper } from './components/HomeVideoWallpaper';
 import { LoadingScreen } from './components/LoadingScreen';
 import { LoginScreen } from './components/LoginScreen';
 import { Navigation } from './components/Navigation';
@@ -177,8 +177,8 @@ const MainAppContent: React.FC = () => {
       {/* Interactive Seasonal Decor Overlay (Halloween Pumpkins, Valentine Rose, Anniversary Banner) */}
       <SeasonalDecorOverlay />
 
-      {/* Dynamic Romantic Memory Slideshow Background */}
-      <BackgroundSlideshow />
+      {/* Fullscreen Eiffel Tower video wallpaper — only after entering the app */}
+      <HomeVideoWallpaper />
 
       {/* Cinematic post-login reveal */}
       <motion.div
