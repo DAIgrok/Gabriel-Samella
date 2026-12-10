@@ -4,7 +4,7 @@ import { ArrowRight, Crown, Eye, EyeOff, Heart, LockKeyhole, Sparkles } from 'lu
 import { useApp } from '../context/AppContext';
 
 export const LoginScreen: React.FC = () => {
-  const { unlockWithPasscode, config, triggerHeartExplosion } = useApp();
+  const { unlockWithPasscode, triggerHeartExplosion } = useApp();
   const [passcode, setPasscode] = useState('');
   const [showPasscode, setShowPasscode] = useState(false);
   const [error, setError] = useState(false);
