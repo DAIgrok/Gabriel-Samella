@@ -2689,3 +2689,5 @@ ATUALIZAÇÃO 10/12/2026 — WALLPAPER DE VÍDEO E LOGIN
 
 - Implementada em LoginScreen.tsx a camada de vídeo responsiva, ativada pela variável VITE_LOGIN_WALLPAPER_URL. O vídeo principal usa contain (não corta nem deforma); uma segunda reprodução desfocada preenche as áreas laterais/superiores para evitar faixas pretas em proporções diferentes. Mantido fallback para a foto atual se a URL ainda não estiver configurada ou se o vídeo falhar.
 - CSS de suporte adicionado. A integração está preparada, mas só exibirá o MP4 enviado quando o arquivo estiver hospedado e a URL pública for configurada; não declarar o wallpaper ativo até essa etapa e a validação.
+
+- Validação intermediária detectou uma quebra de linha literal na declaração TypeScript da variável do wallpaper; corrigida em src/vite-env.d.ts. A compilação Vercel do commit anterior já havia passado, mas o job de lint/TypeScript do GitHub falhou por esse caractere literal. Aguardar e conferir a validação do novo commit antes de considerar o trabalho aprovado.
