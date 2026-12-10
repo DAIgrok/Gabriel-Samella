@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@property --nm-login-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
 @layer base {
   :root {
     --font-script: 'Caveat', cursive;
