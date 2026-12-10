@@ -2699,3 +2699,15 @@ CORREÇÃO DE ESCOPO DO WALLPAPER — 10/12/2026
 - App.tsx agora monta HomeVideoWallpaper apenas no shell autenticado (o componente já retorna LoginScreen antes disso), garantindo que o vídeo não apareça na tela de login.
 - Criado HomeVideoWallpaper.tsx com vídeo em loop, autoplay silencioso e playsInline. A imagem principal usa object-fit:contain para não cortar nem deformar; uma cópia desfocada preenche o restante do viewport em celulares sem barras pretas. O slideshow de fotos permanece como fallback até a URL pública do vídeo estar configurada.
 - URL esperada via VITE_HOME_WALLPAPER_URL. O MP4 ainda precisa ser hospedado publicamente; a tentativa anterior de upload direto ao Cloudinary falhou, então não declarar o vídeo ativo antes do envio e da validação.
+
+
+============================================================
+ATUALIZAÇÃO — 10/12/2026 — NOVA TELA DE LOGIN
+============================================================
+- Referência visual recebida: composição romântica noturna em roxo/magenta, com símbolo do infinito coroado, cenário de quarto/estúdio, Torre Eiffel, gato e robô.
+- Escopo confirmado: a tela de login é independente do wallpaper da área autenticada. O cenário da Torre Eiffel da Home continua separado.
+- Login redesenhado para um único campo de acesso em linha única; removidos os botões sociais Google/GitHub e o teclado numérico de seis casas.
+- Campo aceita os rótulos 1206(23)<samella> e 2010<gabriel> e os converte para os códigos já existentes 120623 e 2010. A lógica de papéis Samella/Gabriel espectador permanece no AppContext; não houve alteração de autenticação nem de dados.
+- Criada uma primeira camada de cenário animado em CSS: céu estrelado, lua, nuvens, silhueta urbana/Torre Eiffel, folhagens, borboletas, gato respirando, robô com olhos piscando, luzes e brilho ambiental. Movimento é procedural e contínuo; não é ainda um vídeo renderizado nem uma cena 3D com modelos independentes.
+- Pendente: validar compilação e preview; substituir/elevar os elementos estilizados por assets 3D/loop cinematográfico real quando houver um vídeo-base sem UI embutida. Não usar a captura da tela de login como wallpaper, pois ela já contém o formulário.
+- A branch principal/produção não foi alterada.
