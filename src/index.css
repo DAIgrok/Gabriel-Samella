@@ -903,3 +903,260 @@ body{background:#f3efe7;color:#2c342b}
 @media (prefers-reduced-motion: reduce) {
   .login-enter-button { animation: none !important; }
 }
+
+
+/* ─────────────────────────────────────────────────────────────
+   NOSSO MUNDO — login cinematic v1 (branch de teste)
+   Cenário CSS provisório; o vídeo ambiente será conectado depois.
+   ───────────────────────────────────────────────────────────── */
+.nm-login-scene {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 12%, rgba(115, 48, 190, .25), transparent 42%),
+    radial-gradient(ellipse at 8% 78%, rgba(230, 56, 171, .12), transparent 34%),
+    radial-gradient(ellipse at 92% 70%, rgba(47, 86, 220, .18), transparent 36%),
+    linear-gradient(145deg, #080516 0%, #100822 45%, #080c20 100%);
+}
+.nm-login-atmosphere {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(4, 3, 13, .08), rgba(4, 3, 13, .5)),
+    radial-gradient(ellipse at 50% 100%, rgba(110, 46, 196, .16), transparent 52%);
+}
+.nm-login-orb {
+  position: absolute;
+  display: block;
+  width: min(48vw, 560px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(75px);
+  opacity: .24;
+  animation: nmOrbDrift 18s ease-in-out infinite alternate;
+}
+.nm-login-orb-one { left: -16%; top: 8%; background: #9b4dff; }
+.nm-login-orb-two { right: -18%; bottom: -8%; background: #e63ca8; animation-delay: -7s; }
+.nm-login-orb-three { width: min(30vw, 360px); left: 44%; top: 52%; background: #3569ff; opacity: .16; animation-delay: -11s; }
+.nm-login-stars {
+  position: absolute;
+  inset: 0;
+  opacity: .48;
+  background-image:
+    radial-gradient(1.5px 1.5px at 8% 18%, rgba(255,255,255,.9) 50%, transparent 100%),
+    radial-gradient(1px 1px at 22% 67%, rgba(255,205,246,.9) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 78% 22%, rgba(255,255,255,.85) 50%, transparent 100%),
+    radial-gradient(1px 1px at 91% 58%, rgba(195,177,255,.9) 50%, transparent 100%),
+    radial-gradient(1px 1px at 64% 82%, rgba(255,255,255,.75) 50%, transparent 100%);
+  background-size: 420px 340px;
+  animation: nmStarDrift 42s linear infinite;
+}
+.nm-login-horizon {
+  position: absolute;
+  left: 0; right: 0; bottom: -20%;
+  height: 46%;
+  background: radial-gradient(ellipse at 50% 0%, rgba(142, 61, 222, .18), transparent 67%);
+  filter: blur(24px);
+}
+.nm-login-heart {
+  position: absolute;
+  color: rgba(231, 135, 255, .62);
+  text-shadow: 0 0 18px rgba(198, 88, 255, .8), 0 0 34px rgba(236, 72, 153, .36);
+  animation: nmHeartFloat 7s ease-in-out infinite;
+}
+.nm-login-heart-one { left: 12%; top: 27%; font-size: 27px; }
+.nm-login-heart-two { right: 13%; top: 19%; font-size: 20px; animation-delay: -2.5s; }
+.nm-login-heart-three { right: 20%; bottom: 20%; font-size: 15px; animation-delay: -4s; }
+.nm-login-card {
+  border: 1px solid rgba(218, 170, 255, .3);
+  background:
+    linear-gradient(145deg, rgba(25, 12, 48, .82), rgba(9, 7, 25, .78)),
+    rgba(12, 7, 28, .72);
+  -webkit-backdrop-filter: blur(26px) saturate(155%);
+  backdrop-filter: blur(26px) saturate(155%);
+  box-shadow:
+    0 30px 100px rgba(0, 0, 0, .58),
+    0 0 55px rgba(142, 65, 232, .2),
+    inset 0 1px 0 rgba(255,255,255,.16);
+}
+.nm-login-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--nm-login-angle, 0deg), transparent 0 18%, rgba(194, 116, 255, .75) 27%, rgba(244, 114, 182, .72) 38%, transparent 48% 68%, rgba(112, 149, 255, .55) 78%, transparent 88%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: nmBorderRotate 12s linear infinite;
+}
+.nm-login-card-shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(300px circle at 50% 0%, rgba(193, 126, 255, .14), transparent 72%);
+}
+.nm-login-crown {
+  color: #f3d28b;
+  filter: drop-shadow(0 0 8px rgba(255, 204, 112, .7));
+  animation: nmCrownFloat 4.2s ease-in-out infinite;
+}
+.nm-login-infinity {
+  width: 112px;
+  height: 50px;
+  overflow: visible;
+  filter: drop-shadow(0 0 9px rgba(171, 91, 255, .9));
+}
+.nm-login-infinity path {
+  stroke: url(#nm-login-gradient);
+  stroke: #c58bff;
+  stroke-width: 4.6;
+  stroke-linecap: round;
+  animation: nmInfinityPulse 3.4s ease-in-out infinite;
+}
+.nm-login-ecg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 146px;
+  height: 19px;
+  margin-top: 2px;
+  color: #ee80d9;
+  filter: drop-shadow(0 0 7px rgba(236, 72, 153, .8));
+  animation: nmHeartbeat 1.8s ease-in-out infinite;
+}
+.nm-login-ecg svg { width: 124px; height: 18px; overflow: visible; }
+.nm-login-ecg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+  animation: nmEcgTrace 3s linear infinite;
+}
+.nm-login-eyebrow {
+  color: rgba(224, 204, 255, .74);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+}
+.nm-login-title {
+  color: #fff;
+  font-family: var(--font-romantic, 'Great Vibes', cursive);
+  font-size: clamp(2.8rem, 7vw, 3.35rem);
+  line-height: 1.1;
+  text-shadow: 0 0 18px rgba(180, 106, 255, .42);
+}
+.nm-login-title span {
+  color: #d58bff;
+  text-shadow: 0 0 20px rgba(205, 100, 255, .65);
+}
+.nm-login-title i {
+  margin-left: 4px;
+  color: #f19be7;
+  font-style: normal;
+  font-family: var(--font-body, sans-serif);
+  font-size: .7em;
+}
+.nm-login-input-wrap {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  gap: 13px;
+  border: 1px solid rgba(207, 162, 255, .25);
+  border-radius: 17px;
+  padding: 0 15px;
+  background: rgba(5, 4, 19, .52);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 7px 22px rgba(0,0,0,.18);
+  transition: border-color .25s ease, box-shadow .25s ease, background .25s ease;
+}
+.nm-login-input-wrap:focus-within {
+  border-color: rgba(195, 128, 255, .85);
+  background: rgba(14, 8, 31, .78);
+  box-shadow: 0 0 0 3px rgba(168, 85, 247, .15), 0 0 26px rgba(168, 85, 247, .22);
+}
+.nm-login-input-wrap.is-error { border-color: rgba(251, 113, 133, .78); animation: nmInputShake .34s ease; }
+.nm-login-lock { flex: 0 0 auto; color: rgba(223, 190, 255, .82); }
+.nm-login-visibility {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  color: rgba(228, 211, 255, .6);
+  background: transparent;
+  cursor: pointer;
+  transition: color .2s ease, background .2s ease;
+}
+.nm-login-visibility:hover { color: #fff; background: rgba(180, 120, 255, .14); }
+.nm-login-submit {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.2);
+  background: linear-gradient(105deg, #8b35dc 0%, #a33be8 42%, #643cf0 75%, #3475ed 100%);
+  box-shadow: 0 12px 32px rgba(117, 54, 222, .38), inset 0 1px 0 rgba(255,255,255,.24);
+  transition: box-shadow .25s ease, filter .25s ease;
+}
+.nm-login-submit::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -60%; left: -45%;
+  width: 35%; height: 220%;
+  transform: rotate(24deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent);
+  transition: left .7s ease;
+}
+.nm-login-submit:hover { box-shadow: 0 15px 38px rgba(171, 68, 231, .52), 0 0 26px rgba(89, 115, 255, .2); filter: saturate(1.12); }
+.nm-login-submit:hover::before { left: 125%; }
+.nm-login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: rgba(228, 211, 255, .38);
+  font-size: 9px;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+.nm-login-divider::before, .nm-login-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, rgba(196, 151, 255, .28));
+}
+.nm-login-divider::after { transform: rotate(180deg); }
+@keyframes nmOrbDrift { from { transform: translate3d(0,0,0) scale(.92); } to { transform: translate3d(8vw,-4vh,0) scale(1.08); } }
+@keyframes nmStarDrift { from { transform: translate3d(0,0,0); } to { transform: translate3d(-42px,24px,0); } }
+@keyframes nmHeartFloat { 0%,100% { transform: translateY(0) scale(1); opacity: .48; } 50% { transform: translateY(-16px) scale(1.08); opacity: .9; } }
+@keyframes nmCrownFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes nmInfinityPulse { 0%,100% { opacity: .82; filter: drop-shadow(0 0 5px #a855f7); } 50% { opacity: 1; filter: drop-shadow(0 0 14px #e879f9); } }
+@keyframes nmHeartbeat { 0%,100% { transform: scale(1); } 12% { transform: scale(1.045); } 22% { transform: scale(1); } 34% { transform: scale(1.025); } 44% { transform: scale(1); } }
+@keyframes nmEcgTrace { 0% { stroke-dashoffset: 240; opacity: .25; } 55% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: .9; } }
+@keyframes nmBorderRotate { to { --nm-login-angle: 360deg; } }
+@keyframes nmInputShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (max-width: 520px) {
+  .nm-login-scene { padding-top: max(18px, env(safe-area-inset-top)); padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+  .nm-login-card { max-width: 390px; border-radius: 26px; padding-left: 22px; padding-right: 22px; }
+  .nm-login-heart-one { left: 5%; top: 14%; }
+  .nm-login-heart-two { right: 6%; top: 12%; }
+  .nm-login-heart-three { right: 8%; bottom: 12%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nm-login-orb, .nm-login-stars, .nm-login-heart, .nm-login-crown,
+  .nm-login-infinity path, .nm-login-ecg, .nm-login-ecg path, .nm-login-card::before {
+    animation: none !important;
+  }
+}
