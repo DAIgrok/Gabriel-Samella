@@ -2691,3 +2691,11 @@ ATUALIZAÇÃO 10/12/2026 — WALLPAPER DE VÍDEO E LOGIN
 - CSS de suporte adicionado. A integração está preparada, mas só exibirá o MP4 enviado quando o arquivo estiver hospedado e a URL pública for configurada; não declarar o wallpaper ativo até essa etapa e a validação.
 
 - Validação intermediária detectou uma quebra de linha literal na declaração TypeScript da variável do wallpaper; corrigida em src/vite-env.d.ts. A compilação Vercel do commit anterior já havia passado, mas o job de lint/TypeScript do GitHub falhou por esse caractere literal. Aguardar e conferir a validação do novo commit antes de considerar o trabalho aprovado.
+
+
+CORREÇÃO DE ESCOPO DO WALLPAPER — 10/12/2026
+- Correção confirmada pelo usuário: o vídeo da Torre Eiffel NÃO pertence à tela de login. Ele será o wallpaper da experiência principal do Nosso Mundo, somente depois de entrar, da Home inicial em diante.
+- Removida a implementação de vídeo do LoginScreen; a tela de login fica separada e será redesenhada posteriormente. Removidos também os estilos temporários de login e a variável VITE_LOGIN_WALLPAPER_URL. Não continuar alterando a aparência do login nesta etapa.
+- App.tsx agora monta HomeVideoWallpaper apenas no shell autenticado (o componente já retorna LoginScreen antes disso), garantindo que o vídeo não apareça na tela de login.
+- Criado HomeVideoWallpaper.tsx com vídeo em loop, autoplay silencioso e playsInline. A imagem principal usa object-fit:contain para não cortar nem deformar; uma cópia desfocada preenche o restante do viewport em celulares sem barras pretas. O slideshow de fotos permanece como fallback até a URL pública do vídeo estar configurada.
+- URL esperada via VITE_HOME_WALLPAPER_URL. O MP4 ainda precisa ser hospedado publicamente; a tentativa anterior de upload direto ao Cloudinary falhou, então não declarar o vídeo ativo antes do envio e da validação.
