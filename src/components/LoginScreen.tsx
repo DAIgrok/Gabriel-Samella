@@ -9,7 +9,7 @@ export const LoginScreen: React.FC = () => {
   const [passcode, setPasscode] = useState('');
   const [error, setError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const coverPhoto = getCouplePhotoUrl(photos, 0);
+  const coverPhoto = getCouplePhotoUrl(photos, 0);\n  const wallpaperVideoUrl = import.meta.env.VITE_LOGIN_WALLPAPER_URL?.trim();\n  const [wallpaperVideoFailed, setWallpaperVideoFailed] = useState(false);
 
   const handleUnlock = (overridePass?: string) => {
     const input = (overridePass !== undefined ? overridePass : passcode).trim();
@@ -64,11 +64,36 @@ export const LoginScreen: React.FC = () => {
       id="login-screen"
       className="login-screen-shell fixed inset-0 z-40 flex items-center justify-center px-4 py-8 select-none overflow-y-auto"
     >
-      {coverPhoto && (
-        <div className="login-backdrop" aria-hidden="true">
+      <div className="login-backdrop" aria-hidden="true">
+        {wallpaperVideoUrl && !wallpaperVideoFailed ? (
+          <>
+            <video
+              className="login-wallpaper-video login-wallpaper-video--ambient"
+              src={wallpaperVideoUrl}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              tabIndex={-1}
+              onError={() => setWallpaperVideoFailed(true)}
+            />
+            <video
+              className="login-wallpaper-video login-wallpaper-video--full"
+              src={wallpaperVideoUrl}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              tabIndex={-1}
+              aria-hidden="true"
+            />
+          </>
+        ) : coverPhoto ? (
           <img src={coverPhoto} alt="" />
-        </div>
-      )}
+        ) : null}
+      </div>
       <div className="login-backdrop-shade" aria-hidden="true" />
       <div aria-hidden="true" className="pointer-events-none absolute -left-28 -top-24 h-[26rem] w-[26rem] rounded-full" style={{ background: 'radial-gradient(circle, rgba(55,130,255,.24), transparent 68%)' }} />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-44 -right-24 h-[30rem] w-[30rem] rounded-full" style={{ background: 'radial-gradient(circle, rgba(143,76,255,.22), transparent 70%)' }} />
