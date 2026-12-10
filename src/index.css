@@ -886,3 +886,22 @@ body{background:#f3efe7;color:#2c342b}
 .login-card button:focus-visible { outline:2px solid rgba(190,202,255,.96); outline-offset:3px; }
 @keyframes loginAuroraShift { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
 @media (prefers-reduced-motion:reduce) { .login-enter-button{animation:none!important} }
+
+/* Login wallpaper video: full-frame image stays uncropped; blurred duplicate fills aspect-ratio gaps. */
+.login-backdrop { position:absolute; inset:0; overflow:hidden; z-index:0; background:#080d20; }
+.login-wallpaper-video { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.login-wallpaper-video--ambient {
+  object-fit:cover; transform:scale(1.08); filter:blur(24px) saturate(1.2) brightness(.62);
+  opacity:.82;
+}
+.login-wallpaper-video--full {
+  object-fit:contain; opacity:.98;
+}
+.login-backdrop img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+@media (max-width: 700px) {
+  .login-wallpaper-video--ambient { filter:blur(22px) saturate(1.18) brightness(.58); transform:scale(1.12); }
+  .login-wallpaper-video--full { object-fit:contain; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-wallpaper-video { display:none; }
+}
