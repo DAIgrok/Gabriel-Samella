@@ -2678,3 +2678,11 @@ ATUALIZAÇÃO COMPLEMENTAR — 09/12/2026
 - Texto sazonal atualizado para refletir um único mascote 3D itinerante, não um Papai Noel no contador.
 - Login: reduzido o blur de backdrop do cartão de 30px para 16px e o blur da imagem de fundo de 1,5px para 1px, preservando o visual de vidro e a paleta animada para aliviar a GPU em celulares.
 - Autenticação, PINs e estado inicial de desbloqueio não foram modificados.
+
+
+ATUALIZAÇÃO 10/12/2026 — WALLPAPER DE VÍDEO E LOGIN
+- Gabriel enviou o vídeo de 12,6 segundos (MP4 H.264, 1916×1080, 30 fps, aproximadamente 12 MB) para ser o wallpaper em tela cheia da tela inicial/login, tanto em Android quanto em PC.
+- Requisito visual confirmado: não cortar a imagem, não deformar, não exibir barras/fundo preto; adaptar a composição ao viewport mantendo o conteúdo inteiro sempre que possível. Como as proporções de celular e desktop são diferentes, cumprir simultaneamente “sem recorte” e “preencher 100% da tela” exige preservar a proporção e aceitar faixas/áreas complementares quando necessário; não usar object-fit: cover para cortar o vídeo.
+- A tentativa de enviar o arquivo diretamente ao Cloudinary falhou: o conector rejeitou o caminho local da mídia como URL não suportada. O arquivo ainda NÃO está hospedado e o wallpaper de vídeo ainda NÃO foi ativado. Não apontar a aplicação para uma URL fictícia.
+- Atualizado o bloco final de estilos do login em src/index.css: removida a predominância oliva/bege herdada de estilos antigos; retomada paleta noturna azul, violeta e dourado champanhe, com melhor contraste e vidro escuro. Preservados os componentes, autenticação, PINs e permissões.
+- Próximo passo obrigatório: disponibilizar o MP4 em hospedagem pública acessível (preferência Cloudinary/Vercel Blob) e então integrar o elemento de vídeo com autoplay, muted, loop, playsInline, preload metadata, poster/fallback e sizing contain para não cortar em Android/desktop. Validar a publicação da branch de teste e o comportamento em telas estreitas/largas.
