@@ -821,3 +821,24 @@ body{background:#f3efe7;color:#2c342b}
 }
 
 
+
+/* Eiffel Tower video wallpaper — authenticated app only, never shown on login. */
+.nm-home-video-wallpaper { isolation:isolate; }
+.nm-home-video-wallpaper video { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.nm-home-video-wallpaper__ambient {
+  object-fit:cover; transform:scale(1.10);
+  filter:blur(26px) saturate(1.12) brightness(.52);
+  opacity:.94;
+}
+.nm-home-video-wallpaper__full { object-fit:contain; opacity:1; }
+.nm-home-video-wallpaper__shade {
+  position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,7,20,.20),rgba(5,7,20,.30) 55%,rgba(5,7,20,.64));
+}
+@media (max-width:700px) {
+  .nm-home-video-wallpaper__ambient { filter:blur(22px) saturate(1.12) brightness(.48); transform:scale(1.14); }
+  .nm-home-video-wallpaper__full { object-fit:contain; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .nm-home-video-wallpaper video { display:none; }
+}
