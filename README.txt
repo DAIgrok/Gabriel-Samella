@@ -2678,3 +2678,12 @@ ATUALIZAÇÃO COMPLEMENTAR — 09/12/2026
 - Texto sazonal atualizado para refletir um único mascote 3D itinerante, não um Papai Noel no contador.
 - Login: reduzido o blur de backdrop do cartão de 30px para 16px e o blur da imagem de fundo de 1,5px para 1px, preservando o visual de vidro e a paleta animada para aliviar a GPU em celulares.
 - Autenticação, PINs e estado inicial de desbloqueio não foram modificados.
+
+
+ATUALIZAÇÃO — 10/12/2026 — LOGIN CINEMATOGRÁFICO (BRANCH test/login-screen)
+- Criada a branch de teste test/login-screen a partir de redesign/nosso-mundo-evolucao; main e a branch oficial não foram alteradas.
+- LoginScreen.tsx foi reconstruída para um único campo de senha com opção de mostrar/ocultar e botão Entrar; removidos teclado numérico, campos extras, Google, GitHub e painéis técnicos.
+- A tela continua usando unlockWithPasscode do AppContext: Samella mantém o PIN 120623 e Gabriel mantém o acesso de espectador 2010. Não foram alterados PINs, papéis, dados, chat ou sincronização.
+- index.css recebeu a identidade cinematográfica violeta/rosa/azul, glassmorphism, coroa/infinito, ECG, brilho de borda, partículas/estrelas e animações suaves com suporte a prefers-reduced-motion.
+- O cenário nesta etapa usa ambientação CSS leve como base provisória; o fundo definitivo em vídeo com aquário, nuvens, folhas, borboletas, robô e LEDs será integrado em uma etapa separada, após validar a tela de login.
+- Vercel detectou a branch de teste nos projetos conectados; os previews estão em fila/build. Ainda não considerar o preview validado até confirmar READY e testar o fluxo em Android e desktop.
