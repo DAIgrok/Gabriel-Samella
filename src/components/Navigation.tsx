@@ -75,7 +75,7 @@ export const Navigation: React.FC = () => {
     { id: 'metas', label: 'Desejos', icon: Target, color: 'text-violet-300' },
     { id: 'calendario', label: 'Agenda', icon: CalendarDays, color: 'text-violet-300' },
     { id: 'jogos', label: 'Jogos', icon: Gamepad2, color: 'text-indigo-300' },
-    { id: 'gatinho', label: 'Pet', icon: Cat, color: 'text-violet-300', badge: kitten.hunger < 35 ? 'Fome!' : undefined },
+    { id: 'gatinho', label: 'Pet', icon: Cat, color: 'text-violet-300', badge: 'Manutenção' },
     { id: 'loja', label: 'Loja', icon: ShoppingBag, color: 'text-amber-200', badge: `${coins}` },
     { id: 'frases', label: 'Frases', icon: BookHeart, color: 'text-violet-300' },
     { id: 'config', label: 'Ajustes', icon: Settings, color: 'text-slate-300' },
