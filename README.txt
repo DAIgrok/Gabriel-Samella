@@ -2711,3 +2711,10 @@ ATUALIZAÇÃO — 10/12/2026 — NOVA TELA DE LOGIN
 - Criada uma primeira camada de cenário animado em CSS: céu estrelado, lua, nuvens, silhueta urbana/Torre Eiffel, folhagens, borboletas, gato respirando, robô com olhos piscando, luzes e brilho ambiental. Movimento é procedural e contínuo; não é ainda um vídeo renderizado nem uma cena 3D com modelos independentes.
 - Pendente: validar compilação e preview; substituir/elevar os elementos estilizados por assets 3D/loop cinematográfico real quando houver um vídeo-base sem UI embutida. Não usar a captura da tela de login como wallpaper, pois ela já contém o formulário.
 - A branch principal/produção não foi alterada.
+
+
+ATUALIZAÇÃO 11/12/2026 — ÁREA DO PET EM MANUTENÇÃO
+- Gabriel corrigiu que o espaço do pet também deve permanecer fechado durante a fase de manutenção, assim como Casa e Árvore.
+- Na branch redesign/nosso-mundo-evolucao, a rota `gatinho` agora exibe a tela de manutenção em vez de carregar o KittenView.
+- O item Pet permanece no menu, identificado como “Manutenção”, para indicar que a área existe e está temporariamente indisponível.
+- Nenhum dado, progresso, inventário ou asset do pet foi apagado. O componente original continua no projeto para a retomada posterior.
