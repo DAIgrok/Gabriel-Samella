@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { MemoryPhoto } from '../types';
 import { SmartPhoto } from './SmartPhoto';
-import { isIdbMediaUrl, resolveMediaUrl } from '../services/localMediaStore';
 import { useApp } from '../context/AppContext';
 import { soundEngine } from '../utils/audioSynth';
 
@@ -36,35 +35,10 @@ export const PhotoVisualizerModal: React.FC<PhotoVisualizerModalProps> = ({
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
   const [isSlideshow, setIsSlideshow] = useState(false);
-  const [resolvedPhotoUrl, setResolvedPhotoUrl] = useState<string>('');
   const thumbnailsRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const currentIndex = photo ? photos.findIndex((p) => p.id === photo.id) : -1;
-
-  useEffect(() => {
-    let active = true;
-    if (!photo?.url) {
-      setResolvedPhotoUrl(photo?.driveUrl || '');
-      return;
-    }
-    if (!isIdbMediaUrl(photo.url)) {
-      setResolvedPhotoUrl(photo.url);
-      return;
-    }
-    setResolvedPhotoUrl('');
-    resolveMediaUrl(photo.url)
-      .then((res) => {
-        if (!active) return;
-        setResolvedPhotoUrl(res || photo.driveUrl || '');
-      })
-      .catch(() => {
-        if (active) setResolvedPhotoUrl(photo.driveUrl || '');
-      });
-    return () => {
-      active = false;
-    };
-  }, [photo?.id, photo?.url, photo?.driveUrl]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -292,23 +266,12 @@ export const PhotoVisualizerModal: React.FC<PhotoVisualizerModalProps> = ({
               transition: 'transform 0.25s ease-out',
             }}
           >
-            {resolvedPhotoUrl ? (
-              <img
-                src={resolvedPhotoUrl}
-                alt="Foto do Casal"
-                referrerPolicy="no-referrer"
-                onError={() => {
-                  if (photo.driveUrl && resolvedPhotoUrl !== photo.driveUrl) {
-                    setResolvedPhotoUrl(photo.driveUrl);
-                  }
-                }}
-                className="max-w-[92vw] max-h-[68vh] sm:max-h-[75vh] w-auto h-auto object-contain rounded-2xl"
-              />
-            ) : (
-              <div className="w-64 h-64 flex items-center justify-center text-purple-300/60 text-xs">
-                Carregando foto...
-              </div>
-            )}
+            <SmartPhoto
+              photo={photo}
+              alt="Foto do Casal"
+              className="w-auto h-auto max-w-full max-h-[68vh] sm:max-h-[75vh] object-contain rounded-2xl select-none pointer-events-auto"
+              hideDetails
+            />
           </motion.div>
         </main>
 

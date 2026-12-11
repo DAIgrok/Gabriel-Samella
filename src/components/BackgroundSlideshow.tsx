@@ -20,14 +20,14 @@ export const BackgroundSlideshow: React.FC = () => {
   }, [photos]);
 
   useEffect(() => {
-    if (validPhotos.length <= 1) return;
+    if (prefersReducedMotion || validPhotos.length <= 1) return;
 
-    const interval = setInterval(() => {
+    const interval = window.setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % validPhotos.length);
-    }, 8500);
+    }, 12000);
 
-    return () => clearInterval(interval);
-  }, [validPhotos.length]);
+    return () => window.clearInterval(interval);
+  }, [prefersReducedMotion, validPhotos.length]);
 
   const activePhoto = validPhotos[currentIndex % Math.max(1, validPhotos.length)];
   const resolvedUrl = useResolvedMediaUrl(activePhoto?.url);
@@ -38,20 +38,24 @@ export const BackgroundSlideshow: React.FC = () => {
         {activePhoto && resolvedUrl ? (
           <motion.div
             key={activePhoto.id}
-            initial={{ opacity: 0, scale: prefersReducedMotion ? 1 : 1.06 }}
-            animate={{ opacity: 1, scale: 1 }}
+            initial={{ opacity: 0, scale: prefersReducedMotion ? 1 : 1.035 }}
+            animate={
+              prefersReducedMotion
+                ? { opacity: 1, scale: 1 }
+                : { opacity: 1, scale: [1.015, 1.075, 1.015], x: ['0%', '-0.45%', '0%'] }
+            }
             exit={{ opacity: 0 }}
             transition={{
-              opacity: { duration: 2.4, ease: 'easeInOut' },
-              scale: { duration: 18, ease: 'linear' },
+              opacity: { duration: 2.8, ease: 'easeInOut' },
+              scale: { duration: 30, ease: 'easeInOut', repeat: Infinity },
+              x: { duration: 30, ease: 'easeInOut', repeat: Infinity },
             }}
             className="absolute inset-0"
           >
             <img
               src={resolvedUrl}
               alt="Foto do casal ao fundo"
-              draggable={false}
-              className="w-full h-full object-cover object-center opacity-50 pointer-events-none select-none"
+              className="w-full h-full object-cover object-center opacity-50"
             />
           </motion.div>
         ) : (
@@ -59,16 +63,19 @@ export const BackgroundSlideshow: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* Vinheta suave equilibrada mantendo legibilidade da UI e destaque das fotos reais */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/48 to-black/70" />
+      {/* Camadas cinematográficas: preservam o contraste sem apagar as fotos reais. */}
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(5,3,14,0.72)_0%,rgba(8,3,20,0.38)_48%,rgba(7,3,16,0.58)_100%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,3,14,0.48)_0%,transparent_30%,rgba(5,3,14,0.42)_72%,rgba(3,2,10,0.86)_100%)]" />
 
-      {/* Brilho magenta romântico sutil */}
+      {/* Luz ambiente em violeta e dourado, estática e leve para não pesar no celular. */}
       <div
-        className="absolute inset-0 mix-blend-overlay opacity-25"
+        className="absolute inset-0 opacity-70"
         style={{
-          background: 'radial-gradient(ellipse 80% 50% at 50% 50%, rgba(236, 72, 153, 0.5) 0%, transparent 100%)',
+          background:
+            'radial-gradient(ellipse 46% 38% at 12% 18%, rgba(91, 54, 168, 0.20) 0%, transparent 100%), radial-gradient(ellipse 34% 30% at 88% 76%, rgba(184, 126, 53, 0.10) 0%, transparent 100%)',
         }}
       />
+      <div className="absolute inset-0 shadow-[inset_0_0_140px_rgba(0,0,0,0.48)]" />
     </div>
   );
 };

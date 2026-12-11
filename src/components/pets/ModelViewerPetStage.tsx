@@ -12,12 +12,8 @@ import {
   getDesiredGlbClipCandidates,
   type PetAnimationCue,
 } from '../../utils/petGlbAnimations';
-import {
-  applySmartCatCoatToMeshes,
-  DEFAULT_CAT_COAT,
-} from '../../utils/petCoatPainter';
 
-export const DEFAULT_SKETCHFAB_CAT_URL = 'https://skfb.ly/pQwNL';
+export const DEFAULT_CAT_GLB_URL = 'https://res.cloudinary.com/r3vmqjwx/raw/upload/v1796813238/nosso-mundo/pets/cat-creations3d.glb';
 
 export const CAT_GLB_ANIMATIONS = [
   'Idle',
@@ -70,12 +66,10 @@ export interface ModelViewerPetStageProps {
   isShowering?: boolean;
   danceMove?: PetDanceMove;
   actionCue?: PetAnimationCue;
-  requestedClip?: { name: string; tick: number } | null;
   cdPet?: number;
   cdFeed?: number;
   onColorChange?: (hex: string) => void;
   onPaintPart?: (partKey: string, label?: string) => void;
-  onAnimationsDetected?: (clips: string[]) => void;
   onPetTap?: () => void;
   onFeedPet?: () => void;
   fallback: React.ReactNode;
@@ -98,7 +92,7 @@ interface IndexedGlbMesh {
 
 const TALKING_TOM_SWATCHES = [
   { hex: '#ffffff', label: 'Branco Neve' },
-  { hex: '#f9a8d4', label: 'Rosa Algodão' },
+  { hex: '#c4b5fd', label: 'Lavanda Suave' },
   { hex: '#c084fc', label: 'Lilás Mágico' },
   { hex: '#fbbf24', label: 'Caramelo Dourado' },
   { hex: '#7dd3fc', label: 'Azul Celeste' },
@@ -167,13 +161,10 @@ function extractInternalThreeNodes(mv: ModelViewerElement): {
         if (mesh?.isMesh && mesh.material) {
           if (!mesh.userData.__mvPartKey) {
             const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-            const origHexes = mats.map((m) => {
+            const clonedMats = mats.map((m) => (m && typeof m.clone === 'function' ? m.clone() : m));
+            mesh.material = Array.isArray(mesh.material) ? clonedMats : clonedMats[0];
+            const origHexes = clonedMats.map((m) => {
               const std = m as THREE.MeshStandardMaterial;
-              if (std && typeof std.metalness === 'number' && std.metalness > 0.72 && !std.metalnessMap) {
-                std.metalness = 0.12;
-                std.roughness = Math.max(std.roughness ?? 0.55, 0.52);
-                std.needsUpdate = true;
-              }
               return std?.color && typeof std.color.getHexString === 'function'
                 ? `#${std.color.getHexString()}`
                 : '#ffffff';
@@ -260,7 +251,7 @@ function setSingleMaterialColor(material: ModelViewerMaterial, hex: string) {
 }
 
 export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
-  src = DEFAULT_SKETCHFAB_CAT_URL,
+  src = DEFAULT_CAT_GLB_URL,
   alt,
   colorHex,
   hasWholeColor = false,
@@ -278,12 +269,10 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
   isShowering = false,
   danceMove = 'idle' as PetDanceMove,
   actionCue,
-  requestedClip,
-  cdPet: _cdPet = 0,
-  cdFeed: _cdFeed = 0,
+  cdPet = 0,
+  cdFeed = 0,
   onColorChange,
   onPaintPart,
-  onAnimationsDetected,
   onPetTap,
   onFeedPet,
   fallback,
@@ -296,16 +285,17 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
 
   const indexedMeshesRef = useRef<IndexedGlbMesh[]>([]);
   const internalCamRef = useRef<THREE.Camera | null>(null);
-  const internalRootRef = useRef<THREE.Object3D | null>(null);
   const origMaterialFactorsRef = useRef<[number, number, number, number][]>([]);
   const pointerDownPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const didRotateRef = useRef(false);
+  const modelYawRef = useRef(0);
 
   const [resolvedSrc, setResolvedSrc] = useState<string>('');
   const [hasError, setHasError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [animations, setAnimations] = useState<string[]>([]);
   const [activeAnim, setActiveAnim] = useState<string>('Idle');
-  const [localColor, setLocalColor] = useState<string>(colorHex || '#e69f58');
+  const [localColor, setLocalColor] = useState<string>(colorHex || '#f7b2c9');
   const [isJumping, setIsJumping] = useState(false);
   const [particles, setParticles] = useState<HeartParticle[]>([]);
 
@@ -342,7 +332,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
         return;
       }
 
-      if (trimmed.startsWith('idb://') || trimmed.startsWith('data:')) {
+      if (trimmed.startsWith('idb://')) {
         try {
           const objUrl = await resolveMediaUrl(trimmed);
           if (!active) return;
@@ -358,7 +348,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
         }
       }
 
-      if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('blob:')) {
+      if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
         if (active) setResolvedSrc(trimmed);
         return;
       }
@@ -395,7 +385,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
     };
   }, [src]);
 
-  // Apply realistic cat coat on blank white .glb OR custom per-part / whole-pet colors
+  // Apply per-part or whole-pet color WITHOUT washing out original GLB on first load
   const applyPerPartAndWholeColors = () => {
     const mv = mvRef.current;
     if (!mv) return;
@@ -403,11 +393,18 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
     const shouldTintWhole = Boolean(hasWholeColor && colorHex);
 
     if (indexedMeshesRef.current.length > 0) {
-      applySmartCatCoatToMeshes(indexedMeshesRef.current, {
-        wholeColor: shouldTintWhole ? colorHex : undefined,
-        partColors,
-        isCatSpecies: true,
-        rootRef: internalRootRef.current,
+      indexedMeshesRef.current.forEach(({ mesh, partKey, origHexes }) => {
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        const partHex = partColors?.[partKey];
+        const wholeHex = shouldTintWhole ? colorHex : undefined;
+
+        mats.forEach((m, idx) => {
+          const std = m as THREE.MeshStandardMaterial;
+          if (!std?.color) return;
+          const targetHex = partHex || wholeHex || origHexes[idx] || '#ffffff';
+          std.color.set(targetHex);
+          std.needsUpdate = true;
+        });
       });
       return;
     }
@@ -417,14 +414,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
     if (materials.length === 0) return;
 
     if (partKeys.length === 0 && !shouldTintWhole) {
-      const allWhiteCanvas = materials.every((_, idx) => {
-        const fac = origMaterialFactorsRef.current[idx];
-        return !fac || (fac[0] > 0.88 && fac[1] > 0.88 && fac[2] > 0.88);
-      });
-      if (allWhiteCanvas) {
-        materials.forEach((mat) => setSingleMaterialColor(mat, DEFAULT_CAT_COAT.parts.body));
-        return;
-      }
+      // Restore recorded original baseColorFactors if previously tinted
       materials.forEach((mat, idx) => {
         const orig = origMaterialFactorsRef.current[idx];
         if (orig && mat.pbrMetallicRoughness?.setBaseColorFactor) {
@@ -434,10 +424,9 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
       return;
     }
 
-    const partColorsMap: Record<string, string> = partColors || {};
     materials.forEach((mat, idx) => {
       const matKey = `glb_mat_${sanitizePartToken(mat.name || `m${idx}`)}_${idx}`;
-      const partHex = partColorsMap[matKey] || partColorsMap.body;
+      const partHex = partColors?.[matKey];
       const targetHex = partHex || (shouldTintWhole ? colorHex : undefined);
       if (targetHex) {
         setSingleMaterialColor(mat, targetHex);
@@ -447,20 +436,41 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
     });
   };
 
-  // Command animation smoothly on <model-viewer>
+  // Keep every menu action in sync with one finite animation, then blend back to idle.
   const playClipOnViewer = (candidates: string[] | string, pauseBrainMs = 0) => {
     const mv = mvRef.current;
     const avail = Array.isArray(mv?.availableAnimations) ? mv.availableAnimations : animationsRef.current;
     if (!mv || !avail || avail.length === 0) return;
     const list = Array.isArray(candidates) ? candidates : [candidates];
-    const matched = findBestAnimationClip(avail, list) || avail[0];
-    if (pauseBrainMs > 0) {
-      pauseBrainUntilRef.current = Date.now() + pauseBrainMs;
+    const matched = findBestAnimationClip(avail, list);
+    if (!matched) return;
+
+    if (transitionTimerRef.current) {
+      window.clearTimeout(transitionTimerRef.current);
+      transitionTimerRef.current = null;
     }
+
+    pauseBrainUntilRef.current = pauseBrainMs > 0 ? Date.now() + pauseBrainMs : 0;
     setActiveAnim(matched);
-    mv.animationCrossfadeDuration = 220;
+    mv.loop = pauseBrainMs <= 0;
+    mv.animationCrossfadeDuration = 240;
     mv.animationName = matched;
     mv.play?.();
+
+    if (pauseBrainMs > 0) {
+      transitionTimerRef.current = window.setTimeout(() => {
+        const currentViewer = mvRef.current;
+        const idleClip = findBestAnimationClip(animationsRef.current, ['Idle', 'Stand']);
+        if (!currentViewer || !idleClip) return;
+        setActiveAnim(idleClip);
+        currentViewer.loop = true;
+        currentViewer.animationCrossfadeDuration = 300;
+        currentViewer.animationName = idleClip;
+        currentViewer.play?.();
+        transitionTimerRef.current = null;
+        pauseBrainUntilRef.current = 0;
+      }, pauseBrainMs);
+    }
   };
 
   // Listen to <model-viewer> load & error events
@@ -472,24 +482,17 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
       setIsLoaded(true);
       const list = Array.isArray(mv.availableAnimations) ? mv.availableAnimations : [];
       setAnimations(list);
-      onAnimationsDetected?.(list);
 
-      // Snapshot original baseColorFactors & normalize extreme untextured metallic PBR so models never look pitch black
+      // Snapshot original baseColorFactors before any tinting
       const mats = mv.model?.materials || [];
       origMaterialFactorsRef.current = mats.map((m) => {
-        const pbr = m.pbrMetallicRoughness;
-        if (pbr && !pbr.metallicRoughnessTexture && typeof pbr.metallicFactor === 'number' && pbr.metallicFactor > 0.72) {
-          pbr.setMetallicFactor?.(0.14);
-          pbr.setRoughnessFactor?.(Math.max(pbr.roughnessFactor ?? 0.55, 0.52));
-        }
-        const fac = pbr?.baseColorFactor;
+        const fac = m.pbrMetallicRoughness?.baseColorFactor;
         return fac ? ([fac[0], fac[1], fac[2], fac[3]] as [number, number, number, number]) : [1, 1, 1, 1];
       });
 
       const { meshes, camera } = extractInternalThreeNodes(mv);
       indexedMeshesRef.current = meshes;
       internalCamRef.current = camera;
-      internalRootRef.current = meshes[0]?.mesh.parent || null;
 
       if (list.length > 0) {
         const desired = getDesiredGlbClipCandidates({
@@ -501,11 +504,14 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
           danceMove,
           cueType: actionCue?.type,
         });
-        const matched = findBestAnimationClip(list, desired.candidates) || list[0];
-        setActiveAnim(matched);
-        mv.animationCrossfadeDuration = 220;
-        mv.animationName = matched;
-        mv.play?.();
+        const matched = findBestAnimationClip(list, desired.candidates);
+        if (matched) {
+          setActiveAnim(matched);
+          mv.loop = true;
+          mv.animationCrossfadeDuration = 240;
+          mv.animationName = matched;
+          mv.play?.();
+        }
       }
       applyPerPartAndWholeColors();
     };
@@ -571,82 +577,8 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
     actionCue?.tick,
   ]);
 
-  // Play explicit clip chosen directly from Pet Menu (.glb animations bar)
-  useEffect(() => {
-    if (!isLoaded || hasError || isDead || !requestedClip?.name) return;
-    playClipOnViewer([requestedClip.name], 3200);
-  }, [requestedClip?.tick, isLoaded, hasError, isDead]);
-
-  // Autonomous Pet Brain (only when awake & idle, never interrupting Talking Tom actions)
-  useEffect(() => {
-    if (!isLoaded || hasError || isDead || isSleeping || prefersReducedMotion) return;
-    const avail = animationsRef.current;
-    if (!avail || avail.length === 0) return;
-
-    const tickBrain = () => {
-      if (Date.now() < pauseBrainUntilRef.current) return;
-      if (danceMove !== 'idle' || isEating || isDrinking || isBathing || isPlayMode) return;
-
-      const cur = activeAnimRef.current;
-      if (/^(happy|eat|feeding)$/i.test(cur)) {
-        playClipOnViewer(['Idle', 'Stand']);
-        return;
-      }
-
-      if (/^sitidle$/i.test(cur)) {
-        const standUp = findBestAnimationClip(avail, ['SitStandUp']);
-        if (standUp) {
-          playClipOnViewer([standUp]);
-          transitionTimerRef.current = window.setTimeout(() => {
-            if (Date.now() >= pauseBrainUntilRef.current) {
-              playClipOnViewer(['Stand', 'Idle']);
-            }
-          }, 1100);
-          return;
-        }
-      }
-
-      const roll = Math.random();
-      if (roll < 0.24) {
-        const sit = findBestAnimationClip(avail, ['Sit']);
-        if (sit) {
-          playClipOnViewer([sit]);
-          transitionTimerRef.current = window.setTimeout(() => {
-            if (Date.now() >= pauseBrainUntilRef.current) {
-              playClipOnViewer(['SitIdle', 'Sit']);
-            }
-          }, 1050);
-          return;
-        }
-      }
-
-      const autonomousPool = ['Idle', 'Walk', 'Walk_2', 'Stand', 'Dig'];
-      const availableAutonomous = autonomousPool
-        .map((c) => findBestAnimationClip(avail, [c]))
-        .filter((v): v is string => Boolean(v));
-      const pool = availableAutonomous.length > 0 ? availableAutonomous : avail;
-      const pick = pool[Math.floor(Math.random() * pool.length)];
-      if (pick) playClipOnViewer([pick]);
-    };
-
-    const interval = window.setInterval(tickBrain, 4500);
-    return () => {
-      window.clearInterval(interval);
-      if (transitionTimerRef.current) window.clearTimeout(transitionTimerRef.current);
-    };
-  }, [
-    isLoaded,
-    hasError,
-    isDead,
-    isSleeping,
-    isEating,
-    isDrinking,
-    isBathing,
-    isPlayMode,
-    danceMove,
-    prefersReducedMotion,
-    animations.length,
-  ]);
+  // The GLB stays on its idle pose until a player action requests a specific clip.
+  // No autonomous random walking, camera motion, or timer-driven movement.
 
   const spawnHeartsBurst = (count = 6) => {
     const batch: HeartParticle[] = Array.from({ length: count }, (_, idx) => ({
@@ -730,10 +662,23 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
 
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
+    didRotateRef.current = false;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
+  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'touch' && !(e.buttons & 1)) return;
+    const deltaX = e.clientX - pointerDownPosRef.current.x;
+    if (Math.abs(deltaX) < 1) return;
+    didRotateRef.current = true;
+    modelYawRef.current = (modelYawRef.current + deltaX * 0.72) % 360;
+    pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
+    const viewer = mvRef.current as (ModelViewerElement & { orientation?: string }) | null;
+    if (viewer) viewer.orientation = `0deg ${modelYawRef.current}deg 0deg`;
   };
 
   const handleStagePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isDead) return;
+    if (isDead || didRotateRef.current) { didRotateRef.current = false; return; }
     const dist = Math.hypot(
       e.clientX - pointerDownPosRef.current.x,
       e.clientY - pointerDownPosRef.current.y
@@ -773,11 +718,12 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
     <div className="w-full space-y-3 text-center">
       <div
         onPointerDown={handleStagePointerDown}
+        onPointerMove={handleStagePointerMove}
         onPointerUp={handleStagePointerUp}
-        className={`relative w-full rounded-[26px] overflow-hidden select-none ${
+        className={`relative w-full h-full ${embedded ? 'min-h-[156px]' : 'min-h-[100svh]'} rounded-none overflow-hidden select-none ${
           embedded
             ? 'bg-transparent'
-            : 'border border-pink-300/35 shadow-[0_14px_38px_rgba(236,72,153,0.24)]'
+            : 'border border-sky-300/30 shadow-[0_14px_38px_rgba(96,165,250,0.22)]'
         } ${
           isDead ? 'grayscale opacity-75 cursor-default' : paintMode ? 'cursor-crosshair' : 'cursor-pointer'
         }`}
@@ -786,23 +732,19 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
             ? undefined
             : {
                 background:
-                  'linear-gradient(155deg, rgba(244,114,182,0.34) 0%, rgba(168,85,247,0.28) 46%, rgba(19,6,36,0.94) 100%)',
+                  'linear-gradient(155deg, rgba(96,165,250,0.25) 0%, rgba(139,92,246,0.28) 48%, rgba(7,17,38,0.96) 100%)',
               }
         }
       >
+        <div aria-hidden="true" className="pointer-events-none absolute bottom-[18%] left-1/2 z-0 h-8 w-[min(58vw,260px)] -translate-x-1/2 rounded-[50%] bg-black/60 blur-xl" />
+
         {!embedded && (
           <div
             className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-64 h-40 rounded-full blur-3xl opacity-50"
-            style={{ background: showColorGlow ? colorHex : '#f472b6' }}
+            style={{ background: showColorGlow ? colorHex : '#d6b56d' }}
           />
         )}
 
-        {!hasError && isLoaded && !isDead && (
-          <div className="pointer-events-none absolute top-2 left-2 z-20 px-2.5 py-1 rounded-full bg-black/55 border border-pink-300/30 text-[10px] font-bold text-pink-100 flex items-center gap-1.5 backdrop-blur-sm">
-            <Sparkles className="w-3 h-3 text-pink-300" />
-            <span>{isSleeping ? 'Dormindo' : statusText}</span>
-          </div>
-        )}
 
         {/* Soap foam / Shower overlay for Bath room parity */}
         {(hasSoapFoam || isShowering) && !hasError && (
@@ -828,39 +770,30 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
               className="pointer-events-none absolute z-30"
               style={{ left: `${p.x}%`, top: `${p.y}%` }}
             >
-              <Heart className="w-5 h-5 fill-pink-400 text-pink-200 drop-shadow-[0_0_8px_rgba(244,114,182,0.8)]" />
+              <Heart className="w-5 h-5 fill-violet-400 text-amber-100 drop-shadow-[0_0_8px_rgba(167,139,250,0.75)]" />
             </motion.div>
           ))}
         </AnimatePresence>
 
         {/* Joyful Jump Wrapper */}
-        <motion.div
-          animate={
-            isJumping && !prefersReducedMotion
-              ? { y: [0, -24, 0, -10, 0], scale: [1, 1.05, 0.97, 1.02, 1] }
-              : { y: 0, scale: 1 }
-          }
-          transition={{ duration: 0.58, ease: 'easeOut' }}
-          className="relative z-10 w-full"
-        >
+        <div className="relative z-10 h-full min-h-[100svh] w-full">
           {!hasError && resolvedSrc ? (
             <model-viewer
               id="gatinhoPet"
               ref={mvRef}
               src={resolvedSrc}
               alt={alt}
-              autoplay
-              camera-controls
-              environment-image="neutral"
-              tone-mapping="commerce"
-              shadow-intensity="1.15"
-              shadow-softness="0.85"
-              exposure="1.22"
-              interaction-prompt="auto"
+              shadow-intensity="2"
+              shadow-softness="0.75"
+              exposure="1.0"
+              camera-orbit="0deg 75deg auto"
+              camera-target="auto auto auto"
+              interaction-prompt="none"
               touch-action="pan-y"
               style={{
                 width: '100%',
-                height: embedded ? '270px' : '320px',
+                height: embedded ? '100%' : '320px',
+                minHeight: embedded ? '100svh' : undefined,
                 background: 'transparent',
                 display: 'block',
               }}
@@ -870,22 +803,22 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
               {fallback}
             </div>
           )}
-        </motion.div>
+        </div>
       </div>
 
       {/* Standalone controls only shown when NOT embedded inside KittenView */}
       {!embedded && !isSpectator && !isDead && (
-        <div className="rounded-2xl bg-black/40 border border-pink-400/25 px-3.5 py-3 space-y-2.5">
+        <div className="rounded-2xl bg-slate-950/45 border border-amber-200/20 px-3.5 py-3 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="seletorCor"
-              className="text-xs font-bold text-pink-100 flex items-center gap-2 cursor-pointer"
+              className="text-xs font-bold text-sky-100 flex items-center gap-2 cursor-pointer"
             >
               <span
                 className="w-5 h-5 rounded-full border border-white/40 shadow-inner shrink-0"
                 style={{ backgroundColor: localColor }}
               />
-              <Palette className="w-4 h-4 text-pink-300 shrink-0" />
+              <Palette className="w-4 h-4 text-amber-200 shrink-0" />
               <span>Cor do Mascote</span>
             </label>
 
@@ -898,7 +831,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
                 id="seletorCor"
                 value={localColor}
                 onChange={(e) => applyColorHex(e.target.value)}
-                className="w-11 h-8 rounded-xl border border-pink-400/50 bg-transparent cursor-pointer"
+                className="w-11 h-8 rounded-xl border border-amber-200/40 bg-transparent cursor-pointer"
                 aria-label="Escolha a cor do mascote"
               />
             </div>
@@ -916,7 +849,7 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
                   aria-label={`Aplicar cor ${swatch.label}`}
                   className={`w-7 h-7 rounded-full border-2 transition cursor-pointer active:scale-90 ${
                     selected
-                      ? 'border-pink-400 scale-110 shadow-[0_0_12px_rgba(244,114,182,0.85)]'
+                      ? 'border-amber-200 scale-110 shadow-[0_0_12px_rgba(214,181,109,0.65)]'
                       : 'border-white/30 hover:scale-105'
                   }`}
                   style={{ backgroundColor: swatch.hex }}
@@ -932,20 +865,20 @@ export const ModelViewerPetStage: React.FC<ModelViewerPetStageProps> = ({
           <button
             type="button"
             onClick={handlePetAction}
-            className="min-h-[46px] px-3 py-2.5 rounded-2xl bg-gradient-to-r from-pink-500/85 to-rose-500/85 hover:brightness-110 border border-pink-300/45 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(236,72,153,0.3)] cursor-pointer transition active:scale-95"
+            className="min-h-[46px] px-3 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500/85 to-amber-500/85 hover:brightness-110 border border-sky-300/45 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(236,72,153,0.3)] cursor-pointer transition active:scale-95"
           >
             <Heart className="w-4 h-4 fill-current" />
-            <span>Fazer Carinho</span>
+            <span>{cdPet > 0 ? `Carinho (${formatCooldownMs(cdPet)})` : 'Fazer Carinho'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleFeedAction}
-            disabled={isSpectator}
+            disabled={isSpectator || cdFeed > 0}
             className="min-h-[46px] px-3 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600/85 to-fuchsia-600/85 hover:brightness-110 border border-purple-300/40 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(168,85,247,0.3)] cursor-pointer transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Utensils className="w-4 h-4" />
-            <span>Dar Comida</span>
+            <span>{cdFeed > 0 ? formatCooldownMs(cdFeed) : 'Dar Comida'}</span>
           </button>
         </div>
       )}

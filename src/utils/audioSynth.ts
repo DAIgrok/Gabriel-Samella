@@ -132,6 +132,8 @@ const SONG_THEMES: Record<string, SongTrackData> = {
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private isMusicPlaying = false;
+  // UI and pet sound effects are intentionally disabled; the music player remains active.
+  private readonly effectsEnabled = false;
   private musicInterval: number | null = null;
   private currentAudioElement: HTMLAudioElement | null = null;
   private activeSongId: string = 's1';
@@ -187,8 +189,70 @@ class SoundEngine {
 
   // --- Sound Effects ---
 
+  // Soft glass-like UI click: a short tonal tap with a filtered transient.
+  playUiClick() {
+    if (!this.effectsEnabled) return;
+    try {
+      if (this.isMuted) return;
+      this.initCtx();
+      if (!this.ctx || !this.masterGain) return;
+
+      const now = this.ctx.currentTime;
+      const body = this.ctx.createOscillator();
+      const overtone = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+
+      body.type = 'triangle';
+      body.frequency.setValueAtTime(580, now);
+      body.frequency.exponentialRampToValueAtTime(410, now + 0.055);
+      overtone.type = 'sine';
+      overtone.frequency.setValueAtTime(1160, now);
+      overtone.frequency.exponentialRampToValueAtTime(820, now + 0.04);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(2400, now);
+      filter.Q.setValueAtTime(0.5, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.04, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+
+      body.connect(filter);
+      overtone.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      body.start(now);
+      overtone.start(now);
+      body.stop(now + 0.085);
+      overtone.stop(now + 0.085);
+
+      const sampleCount = Math.max(1, Math.floor(this.ctx.sampleRate * 0.016));
+      const buffer = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < sampleCount; i++) {
+        const fade = 1 - i / sampleCount;
+        data[i] = (Math.random() * 2 - 1) * fade * 0.2;
+      }
+      const noise = this.ctx.createBufferSource();
+      const noiseFilter = this.ctx.createBiquadFilter();
+      const noiseGain = this.ctx.createGain();
+      noise.buffer = buffer;
+      noiseFilter.type = 'highpass';
+      noiseFilter.frequency.setValueAtTime(1300, now);
+      noiseGain.gain.setValueAtTime(0.008, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
+      noise.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(this.masterGain);
+      noise.start(now);
+      noise.stop(now + 0.02);
+    } catch {
+      // Audio feedback is optional; never block an interaction.
+    }
+  }
+
   // Sparkle chime for diamonds and achievements
   playSparkle() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -218,6 +282,7 @@ class SoundEngine {
 
   // Diamond / Coin sound
   playCoin() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -250,6 +315,7 @@ class SoundEngine {
 
   // Heart pop sound
   playHeartPop() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -276,6 +342,7 @@ class SoundEngine {
 
   // Water droplet sound for Love Tree
   playWaterDrop() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -303,6 +370,7 @@ class SoundEngine {
 
   // Celestial Fruit Harvest Chime
   playFruitHarvest() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -332,6 +400,7 @@ class SoundEngine {
 
   // Envelope Unseal Sound
   playEnvelopeOpen() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -361,6 +430,7 @@ class SoundEngine {
 
   // Kitten sounds
   playPurr() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -386,6 +456,7 @@ class SoundEngine {
   }
 
   playMeowHappy() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -411,6 +482,7 @@ class SoundEngine {
   }
 
   playEat() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -435,6 +507,7 @@ class SoundEngine {
   }
 
   playDrink() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -459,6 +532,7 @@ class SoundEngine {
   }
 
   playBathSplash() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -483,6 +557,7 @@ class SoundEngine {
   }
 
   playSleepSnore() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -508,6 +583,7 @@ class SoundEngine {
   }
 
   playToyBoing() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -531,6 +607,7 @@ class SoundEngine {
   }
 
   playBark() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -550,6 +627,7 @@ class SoundEngine {
   }
 
   playChirp() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -570,6 +648,7 @@ class SoundEngine {
   }
 
   playFoxSound() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -590,6 +669,7 @@ class SoundEngine {
   }
 
   playSqueak() {
+    if (!this.effectsEnabled) return;
     try {
       this.initCtx();
       if (!this.ctx || !this.masterGain) return;
@@ -731,3 +811,16 @@ class SoundEngine {
 }
 
 export const soundEngine = new SoundEngine();
+
+export function playUiClickFromEvent(target: EventTarget | null) {
+  if (typeof Element === 'undefined' || !(target instanceof Element)) return;
+  const control = target.closest('button, [role="button"], a[href]');
+  if (
+    !control ||
+    control.getAttribute('data-ui-sound') === 'off' ||
+    control.getAttribute('aria-disabled') === 'true' ||
+    control.matches(':disabled')
+  ) return;
+  soundEngine.playUiClick();
+}
+

@@ -86,7 +86,6 @@ import {
 } from '../services/firebaseAuth';
 import { fetchDriveFolderPhotos, TARGET_DRIVE_FOLDER_ID } from '../services/googleDrive';
 import { HOUSE_ROOM_PRICES } from '../data/houseFurnitureCatalog';
-import { findPetFoodById } from '../data/petFoodsCatalog';
 import {
   clearCloudWorld,
   CloudWorldPayload,
@@ -311,11 +310,10 @@ interface AppContextType {
   removeSong: (id: string) => void;
   unlockAchievement: (id: string) => void;
   buyStoreItem: (id: string, customColor?: string) => boolean;
-  buyPetFood: (foodId: string, quantity?: number) => boolean;
   redeemVoucher: (id: string) => void;
   petKitten: (part?: 'head' | 'belly' | 'paw') => void;
-  feedKitten: (foodName?: string, hungerBoost?: number, happyBoost?: number, foodId?: string) => boolean;
-  giveWaterKitten: (foodId?: string, thirstBoost?: number) => boolean;
+  feedKitten: (foodName?: string, hungerBoost?: number, happyBoost?: number) => boolean;
+  giveWaterKitten: () => boolean;
   batheKitten: (boostAmount?: number) => boolean;
   toggleSleepKitten: () => boolean;
   playWithKitten: (toyName?: string, source?: 'toy' | 'dance') => boolean;
@@ -325,7 +323,6 @@ interface AppContextType {
   adoptPet: (petType: PetType, customColor?: string) => void;
   setPetColor: (petType: PetType, hex: string) => void;
   setPetPartColor: (petType: PetType, partKey: string, hex: string) => void;
-  setPetPartColorsBatch: (petType: PetType, parts: Record<string, string>, toastMessage?: string) => void;
   clearPetPartColors: (petType: PetType) => void;
   setAccessoryColor: (itemId: string, hex: string) => void;
   waterLoveTree: () => boolean;
@@ -377,6 +374,8 @@ interface AppContextType {
   // Dream House 3D
   setHouseRoom: (room: HouseRoomId) => void;
   unlockHouseRoom: (room: HouseRoomId) => boolean;
+  expandHousePlot: () => boolean;
+  setHouseRoomTransform: (room: HouseRoomId, transform: HouseFurnitureTransform) => void;
   setHouseWallTheme: (theme: HouseWallTheme) => void;
   setHouseFloorTheme: (theme: HouseFloorTheme) => void;
   setHouseCustomWallHex: (hex: string) => void;
@@ -459,17 +458,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const readDeviceAuth = (): { unlocked: boolean; role: ViewerRole } => {
-    if (typeof window === 'undefined') return { unlocked: true, role: 'samella' };
+    if (typeof window === 'undefined') return { unlocked: false, role: 'samella' };
     try {
       const raw = window.localStorage.getItem(DEVICE_AUTH_STORAGE_KEY);
-      if (!raw) return { unlocked: true, role: 'samella' };
-      const parsed = JSON.parse(raw) as { unlocked?: boolean; role?: ViewerRole };
-      return {
-        unlocked: true,
-        role: parsed?.role === 'gabriel_spectator' ? 'gabriel_spectator' : 'samella',
-      };
+      if (!raw) return { unlocked: false, role: 'samella' };
+      const parsed = JSON.parse(raw);
+      const role: ViewerRole =
+        parsed?.role === 'gabriel_spectator' ? 'gabriel_spectator' : 'samella';
+      return { unlocked: Boolean(parsed?.unlocked), role };
     } catch {
-      return { unlocked: true, role: 'samella' };
+      return { unlocked: false, role: 'samella' };
     }
   };
 
@@ -484,20 +482,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const isSpectator = viewerRole === 'gabriel_spectator';
 
   const [config, setConfig] = useState<CoupleConfig>(() => {
-    const rawCfg = savedData?.config || INITIAL_COUPLE_CONFIG;
-    const baseCfg: CoupleConfig = {
-      ...rawCfg,
-      passcode:
-        !rawCfg.passcode || rawCfg.passcode === '1206' || rawCfg.passcode === '1111'
-          ? '120623'
-          : rawCfg.passcode,
-      creatorPasscode:
-        !rawCfg.creatorPasscode ||
-        rawCfg.creatorPasscode === '2023' ||
-        rawCfg.creatorPasscode === '0000'
-          ? '2010'
-          : rawCfg.creatorPasscode,
-    };
+    const baseCfg = savedData?.config || INITIAL_COUPLE_CONFIG;
     if (!initialLocalGlbModels) return baseCfg;
     return {
       ...baseCfg,
@@ -581,9 +566,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     mergeInitialItems(savedData?.storeItems, INITIAL_STORE_ITEMS)
   );
   const [kitten, setKitten] = useState<KittenState>(savedData?.kitten || INITIAL_KITTEN);
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(
-    savedData?.chatMessages || INITIAL_CHAT_MESSAGES
-  );
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(INITIAL_CHAT_MESSAGES);
   const [easterEggs, setEasterEggs] = useState<EasterEgg[]>(
     mergeInitialItems(savedData?.easterEggs, INITIAL_EASTER_EGGS)
   );
@@ -701,7 +684,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     )
   );
   const lastWheelSpinRef = useRef<number>(0);
-  const petBonusThrottleRef = useRef<Record<string, number>>({});
 
   const songsRef = useRef<Song[]>(songs);
   songsRef.current = songs;
@@ -730,46 +712,33 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setJourneyStarted(Boolean(cloud.journeyStarted));
     if (cloud.config) {
       const normalizedPasscode =
-        !cloud.config.passcode ||
-        cloud.config.passcode === '1206' ||
-        cloud.config.passcode === '1111'
+        !cloud.config.passcode || cloud.config.passcode === '1206'
           ? '120623'
           : cloud.config.passcode;
       const normalizedCreator =
-        !cloud.config.creatorPasscode ||
-        cloud.config.creatorPasscode === '2023' ||
-        cloud.config.creatorPasscode === '0000'
+        !cloud.config.creatorPasscode || cloud.config.creatorPasscode === '2023'
           ? '2010'
           : cloud.config.creatorPasscode;
       const localGlb = readLocalCustomGlbModels();
       const cloudPets = cloud.config.customGlbModels?.pets || {};
       const localPets = localGlb?.pets || {};
-      const mergedPets: Partial<Record<PetType, string>> = {};
-      const isValidGlbRef = (u?: string) =>
-        Boolean(u && u !== 'supabase-synced' && !u.toLowerCase().includes('skfb.ly/'));
-      (Object.entries(cloudPets) as [PetType, string | undefined][]).forEach(([petK, val]) => {
-        if (isValidGlbRef(val)) mergedPets[petK] = val;
-      });
-      // Preserve local idb://, data: uploads and locally saved custom URLs
+      const mergedPets: Partial<Record<PetType, string>> = { ...cloudPets };
+      // Preserve local idb:// uploads and locally saved custom URLs when cloud still holds default placeholder
       (Object.entries(localPets) as [PetType, string | undefined][]).forEach(([petK, localVal]) => {
-        if (!localVal || !isValidGlbRef(localVal)) return;
-        const cloudVal = mergedPets[petK];
+        if (!localVal) return;
+        const cloudVal = cloudPets[petK];
         if (
           localVal.startsWith('idb://') ||
-          localVal.startsWith('data:') ||
           !cloudVal ||
           cloudVal === INITIAL_COUPLE_CONFIG.customGlbModels?.pets?.[petK]
         ) {
           mergedPets[petK] = localVal;
         }
       });
-      const mergedFurniture: Record<string, string> = {};
-      Object.entries(cloud.config.customGlbModels?.furniture || {}).forEach(([k, v]) => {
-        if (isValidGlbRef(v)) mergedFurniture[k] = v;
-      });
-      Object.entries(localGlb?.furniture || {}).forEach(([k, v]) => {
-        if (isValidGlbRef(v)) mergedFurniture[k] = v;
-      });
+      const mergedFurniture = {
+        ...(cloud.config.customGlbModels?.furniture || {}),
+        ...(localGlb?.furniture || {}),
+      };
       setConfig({
         ...INITIAL_COUPLE_CONFIG,
         ...cloud.config,
@@ -792,7 +761,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (cloud.treeState) setTreeState(cloud.treeState);
     if (cloud.kitten) setKitten(cloud.kitten);
     if (cloud.gameRecords) setGameRecords({ ...DEFAULT_GAME_RECORDS, ...cloud.gameRecords });
-    if (cloud.chatMessages && cloud.chatMessages.length > 0) {
+    if (Array.isArray(cloud.chatMessages)) {
       setChatMessages(cloud.chatMessages);
     }
 
@@ -1027,15 +996,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     // Fire native browser Notification if granted & tab hidden/not on chat
     if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
       try {
-        const senderTitle = incomingMsg.senderName || (incomingMsg.sender === 'me' ? 'Gabriel' : 'Samella');
-        const previewBody =
-          incomingMsg.msgType === 'audio'
-            ? 'Enviou uma mensagem de voz'
-            : incomingMsg.msgType === 'image'
-            ? 'Enviou uma fotografia'
-            : incomingMsg.text;
-        const notif = new Notification(`${senderTitle} — Nosso Mundo`, {
-          body: previewBody.slice(0, 110),
+        const notif = new Notification('Nosso Mundo', {
+          body: 'Você recebeu uma nova mensagem privada.',
+          tag: 'nosso-mundo-chat',
         });
         window.setTimeout(() => notif.close(), 4500);
       } catch {
@@ -1088,7 +1051,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           });
         }
 
-        if (supaMessages && supaMessages.length > 0) {
+        if (Array.isArray(supaMessages)) {
           setChatMessages(supaMessages);
         }
 
@@ -1571,10 +1534,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const persistDeviceAuth = (unlocked: boolean, role: ViewerRole) => {
     if (typeof window === 'undefined') return;
     try {
-      if (unlocked) {
-        window.localStorage.setItem(DEVICE_AUTH_STORAGE_KEY, JSON.stringify({ unlocked: true, role }));
-      } else {
+      if (!unlocked) {
         window.localStorage.removeItem(DEVICE_AUTH_STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(DEVICE_AUTH_STORAGE_KEY, JSON.stringify({ unlocked, role }));
       }
     } catch {
       // Ignore storage quota errors
@@ -1604,41 +1567,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         }, 500);
       }
     } else {
-      setIsDrawerOpen(false);
-      setIsSettingsOpen(false);
-      setSelectedPhoto(null);
-      setSelectedLetter(null);
-      setIsFloatingChatOpenState(false);
-      isFloatingChatOpenRef.current = false;
-      setInAppChatToast(null);
       persistDeviceAuth(false, viewerRole);
     }
   };
 
   const lockApp = () => {
+    soundEngine.playHeartPop();
     setIsDrawerOpen(false);
     setIsSettingsOpen(false);
-    setSelectedPhoto(null);
-    setSelectedLetter(null);
-    setIsFloatingChatOpenState(false);
-    isFloatingChatOpenRef.current = false;
-    setInAppChatToast(null);
     setIsLoggedInState(false);
     persistDeviceAuth(false, viewerRole);
   };
 
   const unlockWithPasscode = (code: string): { ok: boolean; role?: ViewerRole } => {
     const clean = code.trim();
-    const samellaExpected =
-      config.passcode && config.passcode !== '1206' && config.passcode !== '1111'
-        ? config.passcode
-        : '120623';
-    const creatorPin =
-      config.creatorPasscode &&
-      config.creatorPasscode !== '2023' &&
-      config.creatorPasscode !== '0000'
-        ? config.creatorPasscode
-        : '2010';
+    const samellaExpected = config.passcode && config.passcode !== '1206' ? config.passcode : '120623';
+    const creatorPin = config.creatorPasscode && config.creatorPasscode !== '2023' ? config.creatorPasscode : '2010';
     if (clean === '2010' || clean === creatorPin) {
       setViewerRole('gabriel_spectator');
       setIsLoggedInState(true);
@@ -1646,7 +1590,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       persistDeviceAuth(true, 'gabriel_spectator');
       return { ok: true, role: 'gabriel_spectator' };
     }
-    if (clean === '120623' || clean === samellaExpected) {
+    if (clean === samellaExpected || clean === '120623') {
       setViewerRole('samella');
       setIsLoggedInState(true);
       setIsLoadingDone(true);
@@ -2130,6 +2074,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const addSong = (newSongData: Omit<Song, 'id'>) => {
+    if (guardSpectator()) return;
     allowSpectatorWorldSaveRef.current = true;
     soundEngine.playSparkle();
     invalidSkippedIdsRef.current.clear();
@@ -2158,6 +2103,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const editSong = (id: string, updates: Partial<Song>) => {
+    if (guardSpectator()) return;
     allowSpectatorWorldSaveRef.current = true;
     setSongs((prev) =>
       prev.map((s) => {
@@ -2172,6 +2118,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const removeSong = (id: string) => {
+    if (guardSpectator()) return;
     allowSpectatorWorldSaveRef.current = true;
     soundEngine.playHeartPop();
     const target = songs.find((s) => s.id === id);
@@ -2491,36 +2438,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
-  const canGrantPetBonus = (key: string, minIntervalMs = 90_000): boolean => {
-    const now = Date.now();
-    const last = petBonusThrottleRef.current[key] || 0;
-    if (now - last < minIntervalMs) return false;
-    petBonusThrottleRef.current[key] = now;
-    return true;
-  };
-
-  const buyPetFood = (foodId: string, quantity = 1): boolean => {
-    if (guardSpectator()) return false;
-    const food = findPetFoodById(foodId);
-    if (!food) return false;
-    const qty = Math.max(1, Math.floor(quantity));
-    const totalCost = food.price * qty;
-    if (!spendCoins(totalCost)) {
-      showToast(`Você precisa de ${totalCost} Diamante(s) para comprar ${food.name}!`, 'store');
-      return false;
-    }
-    soundEngine.playCoin();
-    setKitten((prev) => ({
-      ...prev,
-      foodInventory: {
-        ...(prev.foodInventory || {}),
-        [food.id]: Math.max(0, (prev.foodInventory?.[food.id] || 0) + qty),
-      },
-    }));
-    showToast(`Comprou ${qty}x ${food.name} para o seu pet!`, 'store');
-    return true;
-  };
-
   const petKitten = (_part?: 'head' | 'belly' | 'paw') => {
     if (guardSpectator()) return;
     const activeType = (kitten.petType || 'cat') as PetType;
@@ -2564,18 +2481,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     if (reached10) unlockAchievement('ach-pet-cat');
     if (reached50) unlockAchievement('ach-pet-lover50');
-    if (canGrantPetBonus('pet', 90_000)) {
-      addCoins(1, `Carinho em ${petLabel}`);
-      gainKittenXp(8);
-    }
+    addCoins(1, `Carinho em ${petLabel}`);
+    gainKittenXp(8);
   };
 
-  const feedKitten = (
-    foodName = 'Comidinha Especial',
-    hungerBoost = 30,
-    happyBoost = 10,
-    foodId?: string
-  ): boolean => {
+  const feedKitten = (foodName = 'Comidinha Especial', hungerBoost = 30, happyBoost = 10): boolean => {
     if (guardSpectator()) return false;
     const activeType = (kitten.petType || 'cat') as PetType;
     if ((kitten.deadPets || []).includes(activeType)) {
@@ -2593,48 +2503,28 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return false;
     }
 
-    if (foodId) {
-      const currentQty = kitten.foodInventory?.[foodId] || 0;
-      if (currentQty <= 0) {
-        showToast(`Compre ${foodName} na tabela de comidas antes de servir!`, 'store');
-        return false;
-      }
-    }
-
-    const catalogFood = foodId ? findPetFoodById(foodId) : undefined;
-    const thirstBonus = catalogFood?.thirstBoost || 0;
 
     soundEngine.playEat();
     triggerHeartExplosion(0.5, 0.4);
     const label = getSpeciesDisplayName(kitten.petType, kitten.name);
-    setKitten((prev) => {
-      const nextInventory = { ...(prev.foodInventory || {}) };
-      if (foodId) {
-        nextInventory[foodId] = Math.max(0, (nextInventory[foodId] || 0) - 1);
-      }
-      return {
-        ...prev,
-        hunger: Math.min(100, (prev.hunger || 50) + hungerBoost),
-        thirst: Math.min(100, (prev.thirst || 50) + thirstBonus),
-        happiness: Math.min(100, (prev.happiness || 50) + happyBoost),
-        mood: 'feliz',
-        isEating: true,
-        lastFedTimestamp: Date.now(),
-        lastFed: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-        foodInventory: nextInventory,
-      };
-    });
+    setKitten((prev) => ({
+      ...prev,
+      hunger: Math.min(100, (prev.hunger || 50) + hungerBoost),
+      happiness: Math.min(100, (prev.happiness || 50) + happyBoost),
+      mood: 'feliz',
+      isEating: true,
+      lastFedTimestamp: Date.now(),
+      lastFed: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+    }));
     gainKittenXp(12);
-    if (canGrantPetBonus('feed', 60_000)) {
-      addCoins(1, `${label} saboreou ${foodName}`);
-    }
+    addCoins(1, `${label} saboreou ${foodName}`);
     setTimeout(() => {
       setKitten((prev) => ({ ...prev, isEating: false }));
     }, 1800);
     return true;
   };
 
-  const giveWaterKitten = (foodId?: string, thirstBoost = 35): boolean => {
+  const giveWaterKitten = (): boolean => {
     if (guardSpectator()) return false;
     const activeType = (kitten.petType || 'cat') as PetType;
     if ((kitten.deadPets || []).includes(activeType)) {
@@ -2652,38 +2542,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return false;
     }
 
-    if (foodId) {
-      const currentQty = kitten.foodInventory?.[foodId] || 0;
-      if (currentQty <= 0) {
-        const drinkInfo = findPetFoodById(foodId);
-        showToast(`Compre ${drinkInfo?.name || 'a bebida'} na tabela primeiro!`, 'store');
-        return false;
-      }
-    }
 
-    const drinkInfo = foodId ? findPetFoodById(foodId) : undefined;
     soundEngine.playDrink();
     const label = getSpeciesDisplayName(kitten.petType, kitten.name);
-    setKitten((prev) => {
-      const nextInventory = { ...(prev.foodInventory || {}) };
-      if (foodId) {
-        nextInventory[foodId] = Math.max(0, (nextInventory[foodId] || 0) - 1);
-      }
-      return {
-        ...prev,
-        thirst: Math.min(100, (prev.thirst || 50) + thirstBoost),
-        hunger: Math.min(100, (prev.hunger || 50) + (drinkInfo?.hungerBoost || 0)),
-        happiness: Math.min(100, (prev.happiness || 50) + (drinkInfo?.happyBoost || 6)),
-        mood: 'feliz',
-        isDrinking: true,
-        lastFedTimestamp: Date.now(),
-        foodInventory: nextInventory,
-      };
-    });
+    setKitten((prev) => ({
+      ...prev,
+      thirst: Math.min(100, (prev.thirst || 50) + 35),
+      happiness: Math.min(100, (prev.happiness || 50) + 6),
+      mood: 'feliz',
+      isDrinking: true,
+      lastFedTimestamp: Date.now(),
+    }));
     gainKittenXp(8);
-    if (canGrantPetBonus('water', 60_000)) {
-      addCoins(1, `${label} bebeu ${drinkInfo?.name || 'água fresquinha'}`);
-    }
+    addCoins(1, `${label} bebeu água fresquinha`);
     setTimeout(() => {
       setKitten((prev) => ({ ...prev, isDrinking: false }));
     }, 1600);
@@ -2703,11 +2574,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return false;
     }
 
-    const rem = getCooldownRemaining(kitten.cooldowns, 'pet_bath');
-    if (rem > 0) {
-      showToast(`Limpinho! Próximo banho em ${formatCooldownMs(rem)}`, 'aqua');
-      return false;
-    }
 
     soundEngine.playBathSplash();
     triggerHeartExplosion(0.5, 0.4);
@@ -2719,10 +2585,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       mood: 'feliz',
       isBathing: true,
       lastBathed: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      cooldowns: {
-        ...(prev.cooldowns || {}),
-        pet_bath: Date.now() + COOLDOWN_MS.pet_bath,
-      },
     }));
     gainKittenXp(14);
     addCoins(1, `${label} tomou um banho cheiroso`);
@@ -2741,11 +2603,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
     const label = getSpeciesDisplayName(kitten.petType, kitten.name);
     if (!kitten.isSleeping) {
-      const rem = getCooldownRemaining(kitten.cooldowns, 'pet_sleep');
-      if (rem > 0) {
-        showToast(`Sem soninho ainda! Descanso disponível em ${formatCooldownMs(rem)}`, 'clock');
-        return false;
-      }
       soundEngine.playSleepSnore();
       showToast(`${label} apagou o abajur para descansar...`, 'clock');
       setKitten((prev) => ({
@@ -2754,10 +2611,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         mood: 'dormindo',
         energy: Math.min(100, (prev.energy || 50) + 15),
         lastSlept: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-        cooldowns: {
-          ...(prev.cooldowns || {}),
-          pet_sleep: Date.now() + COOLDOWN_MS.pet_sleep,
-        },
       }));
       return true;
     }
@@ -2787,17 +2640,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setKitten((prev) => ({
       ...prev,
       fun: Math.min(100, (prev.fun || 50) + 30),
-      energy: Math.max(10, (prev.energy || 80) - 4),
-      hygiene: Math.max(15, (prev.hygiene || 70) - 2),
+      energy: Math.max(10, (prev.energy || 80) - 8),
+      hygiene: Math.max(15, (prev.hygiene || 70) - 4),
       happiness: Math.min(100, (prev.happiness || 50) + 15),
       mood: 'brincalhao',
       isPlayMode: true,
       lastPlayed: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      cooldowns: {
+        ...(prev.cooldowns || {}),
+      },
     }));
-    gainKittenXp(12);
-    if (canGrantPetBonus(source === 'dance' ? 'dance' : 'play', 90_000)) {
-      addCoins(2, source === 'dance' ? `${label} arrasou na dança` : `${label} brincou com ${toyName}`);
-    }
+    gainKittenXp(15);
+    addCoins(2, source === 'dance' ? `${label} arrasou na dança` : `${label} brincou com ${toyName}`);
     setTimeout(() => {
       setKitten((prev) => ({ ...prev, isPlayMode: false }));
     }, 2000);
@@ -2942,30 +2796,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         },
       },
     }));
-  };
-
-  const setPetPartColorsBatch = (
-    petType: PetType,
-    parts: Record<string, string>,
-    toastMessage?: string
-  ) => {
-    if (guardSpectator()) return;
-    soundEngine.playHeartPop();
-    setKitten((prev) => {
-      const nextPetColors = { ...(prev.petColors || {}) };
-      delete nextPetColors[petType];
-      return {
-        ...prev,
-        petColors: nextPetColors,
-        petPartColors: {
-          ...(prev.petPartColors || {}),
-          [petType]: { ...parts },
-        },
-      };
-    });
-    if (toastMessage) {
-      showToast(toastMessage, 'sparkles');
-    }
   };
 
   const clearPetPartColors = (petType: PetType) => {
@@ -3222,7 +3052,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       hasHeart: true,
       msgType,
       mediaUrl: payload.mediaUrl,
-      attachmentImg: msgType === 'image' ? payload.mediaUrl : undefined,
       audioDuration: payload.audioDuration,
     };
 
@@ -3265,6 +3094,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setChatMessages((prev) =>
         prev.map((m) => (m.id === msgId ? { ...saved, status: m.readAt ? 'read' : 'delivered' } : m))
       );
+    } else {
+      setChatMessages((prev) => prev.filter((m) => m.id !== msgId));
+      showToast('Mensagem não enviada. Verifique sua conexão e tente novamente.', 'chat');
     }
   };
 
@@ -3652,6 +3484,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   // --- DREAM HOUSE 3D ACTIONS ---
+  const expandHousePlot = (): boolean => {
+    if (guardSpectator()) return false;
+    const currentSize = dreamHouse.plotSize || 12;
+    if (currentSize >= 24) {
+      showToast('O terreno já alcançou o tamanho máximo desta etapa.', 'house');
+      return false;
+    }
+    if (!spendCoins(20)) return false;
+    setDreamHouse((prev) => ({ ...prev, plotSize: Math.min(24, (prev.plotSize || 12) + 4) }));
+    showToast('Terreno ampliado! Agora há mais espaço para construir.', 'house');
+    return true;
+  };
+  const setHouseRoomTransform = (room: HouseRoomId, transform: HouseFurnitureTransform) => {
+    if (guardSpectator()) return;
+    setDreamHouse((prev) => ({
+      ...prev,
+      roomTransforms: { ...(prev.roomTransforms || {}), [room]: transform },
+    }));
+  };
   const setHouseRoom = (room: HouseRoomId) => {
     const unlocked = dreamHouse.unlockedRooms || ['sala'];
     if (!unlocked.includes(room)) {
@@ -4059,11 +3910,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const resetAllData = async () => {
     setJourneyStarted(false);
-    const glbToPreserve = config.customGlbModels || readLocalCustomGlbModels();
-    writeLocalCustomGlbModels(glbToPreserve);
     try {
-      await clearSupabaseWorld(glbToPreserve);
-      await clearCloudWorld(glbToPreserve).catch(() => {});
+      await clearSupabaseWorld();
+      await clearCloudWorld().catch(() => {});
     } catch (e) {
       console.warn('Erro ao limpar nuvem:', e);
     }
@@ -4182,7 +4031,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         removeSong,
         unlockAchievement,
         buyStoreItem,
-        buyPetFood,
         redeemVoucher,
         petKitten,
         feedKitten,
@@ -4196,7 +4044,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         adoptPet,
         setPetColor,
         setPetPartColor,
-        setPetPartColorsBatch,
         clearPetPartColors,
         setAccessoryColor,
         waterLoveTree,
@@ -4231,6 +4078,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         openMysteryChest,
         setHouseRoom,
         unlockHouseRoom,
+        expandHousePlot,
+        setHouseRoomTransform,
         setHouseWallTheme,
         setHouseFloorTheme,
         setHouseCustomWallHex,

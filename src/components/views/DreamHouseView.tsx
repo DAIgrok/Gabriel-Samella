@@ -6,12 +6,14 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  CloudSun,
+  ArrowLeft,
   Droplets,
   Flame,
+  Home,
   Lightbulb,
   Lock,
   Maximize2,
+  Minimize2,
   Move,
   Palette,
   PawPrint,
@@ -23,26 +25,29 @@ import {
   Utensils,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { playUiClickFromEvent } from '../../utils/audioSynth';
 import {
   DEFAULT_FURNITURE_TRANSFORMS,
   DreamHouseCanvas3D,
   DreamHouseSkyMode,
 } from '../3d/DreamHouseCanvas3D';
-import { LimboDioramaFullscreenModal } from '../3d/LimboDioramaCanvas';
 import {
   HOUSE_FLOOR_THEMES,
   HOUSE_FURNITURE_CATALOG,
   HOUSE_WALL_THEMES,
   resolveFurnitureGlbUrl,
   resolvePetGlbUrl,
+  resolveHouseGlbUrl,
+  resolveTreeGlbUrl,
 } from '../../data/initialData';
 import { HOUSE_CATEGORY_META, HOUSE_ROOM_PRICES } from '../../data/houseFurnitureCatalog';
 import { HouseFurnitureCategory, HouseRoomId } from '../../types';
+import { DreamHouseWorld3D } from '../3d/DreamHouseWorld3D';
+import { GlbModelStage } from '../3d/GlbModelStage';
 import {
   DiamondGemIcon,
   DreamHouseCrestIcon,
-  EclipseSkyIcon,
-  VectorGlyphIcon,
+    VectorGlyphIcon,
 } from '../icons/CustomIcons';
 
 const ROOMS: { id: HouseRoomId; label: string }[] = [
@@ -71,7 +76,9 @@ export const DreamHouseView: React.FC = () => {
     treeState,
     activeSeasonalEvent,
     setHouseRoom,
+    setHouseRoomTransform,
     unlockHouseRoom,
+    expandHousePlot,
     setHouseWallTheme,
     setHouseFloorTheme,
     setHouseCustomWallHex,
@@ -91,22 +98,27 @@ export const DreamHouseView: React.FC = () => {
     setExtendedView,
     storeItems,
   } = useApp();
+  const houseGlbUrl = resolveHouseGlbUrl(config);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const [dockTab, setDockTab] = useState<'moveis' | 'paredes' | 'pisos'>('moveis');
   const [catFilter, setCatFilter] = useState<'all' | HouseFurnitureCategory>('all');
-  const [skyMode, setSkyMode] = useState<DreamHouseSkyMode>('auto');
+  const skyMode: DreamHouseSkyMode = 'auto';
   const [hudExpanded, setHudExpanded] = useState(true);
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedFurnitureId, setSelectedFurnitureId] = useState<string | null>(null);
-  const [isForestDioramaOpen, setIsForestDioramaOpen] = useState(false);
+  const [isBuildMenuOpen, setIsBuildMenuOpen] = useState(false);
+  const [isWorldView, setIsWorldView] = useState(true);
+  const [isHouseGlbFullscreen, setIsHouseGlbFullscreen] = useState(true);
+  const [isHouseInterior, setIsHouseInterior] = useState(false);
+  const [isOpeningHouse, setIsOpeningHouse] = useState(false);
 
   useEffect(() => {
     recordHouseVisit();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const unlockedRooms = dreamHouse.unlockedRooms || ['sala'];
+  const unlockedRooms = dreamHouse.unlockedRooms || [];
   const currentRoom = unlockedRooms.includes(dreamHouse.activeRoom) ? dreamHouse.activeRoom : 'sala';
   const placedInRoom = dreamHouse.placedFurniture?.[currentRoom] || [];
   const totalPlacedAllRooms = Object.values(dreamHouse.placedFurniture || {}).flat().length;
@@ -115,7 +127,7 @@ export const DreamHouseView: React.FC = () => {
     catFilter === 'all' ? roomFurniture : roomFurniture.filter((f) => f.category === catFilter);
 
   const roomCategories = Array.from(new Set(roomFurniture.map((f) => f.category)));
-  const roomLabel = ROOMS.find((r) => r.id === currentRoom)?.label || 'Sala';
+  const roomLabel = unlockedRooms.length === 0 ? 'Terreno vazio' : ROOMS.find((r) => r.id === currentRoom)?.label || 'Sala';
 
   const petType = kitten.petType || 'cat';
   const isPetDead = Boolean(kitten.deadPets?.includes(petType));
@@ -150,6 +162,30 @@ export const DreamHouseView: React.FC = () => {
     ? HOUSE_FURNITURE_CATALOG.find((f) => f.id === selectedFurnitureId)
     : null;
 
+  const handleEnterHouse = async () => {
+    if (isOpeningHouse) return;
+    setIsOpeningHouse(true);
+    const placedIds: string[] = Object.values(dreamHouse.placedFurniture || {}).flatMap((ids) => Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : []);
+    const assetUrls = Array.from(new Set([
+      catGlbUrl,
+      '/glbbiel/golden-carp.glb',
+      ...placedIds.map((id) => resolveFurnitureGlbUrl(id, config)),
+    ].filter((url): url is string => Boolean(url) && (url!.startsWith('/') || url!.startsWith('https://')))));
+    try {
+      // Prepare the active home, pet and aquarium assets together before entering.
+      await Promise.allSettled(assetUrls.map(async (url) => {
+        const response = await fetch(url, { cache: 'force-cache' });
+        if (response.ok) await response.arrayBuffer();
+      }));
+    } finally {
+      setIsWorldView(false);
+      setIsEditMode(false);
+      setSelectedFurnitureId(null);
+      setIsHouseInterior(true);
+      setIsOpeningHouse(false);
+    }
+  };
+
   const handleRotateSelected = (deltaRad: number) => {
     if (!selectedFurnitureId || isSpectator) return;
     const base =
@@ -160,6 +196,91 @@ export const DreamHouseView: React.FC = () => {
       rotY: Number((base.rotY + deltaRad).toFixed(4)),
     });
   };
+
+  if (houseGlbUrl && !isHouseInterior) {
+    return (
+      <motion.div onClickCapture={(event) => playUiClickFromEvent(event.target)}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className={isHouseGlbFullscreen ? "fixed inset-0 z-[90] h-[100dvh] w-screen overflow-hidden bg-[#100923]" : "w-full pb-24"}
+      >
+        <div ref={stageRef} className={isHouseGlbFullscreen ? "relative h-[100dvh] w-full overflow-hidden bg-[#100923]" : "relative overflow-hidden rounded-3xl border border-violet-300/20 bg-[#100923] shadow-2xl"}>
+          <GlbModelStage
+            src={houseGlbUrl}
+            label="Exterior da casa"
+            seasonalEvent={activeSeasonalEvent}
+            sceneMode="house"
+            companionSrc={resolveTreeGlbUrl(config)}
+            className={isHouseGlbFullscreen ? "h-[100dvh] min-h-0 rounded-none" : "h-[min(78vh,760px)] min-h-[420px] rounded-none"}
+          />
+          <div className="absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-[#090414]/80 to-transparent px-4 pb-8 pt-[max(env(safe-area-inset-top),1rem)]">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-extrabold text-white">Nossa Casa ♡</p>
+              <p className="text-[10px] text-violet-100/65">Exterior em 3D · visualização 360°</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button type="button" onClick={() => captureVirtualPhoto(stageRef.current, 'Exterior da Nossa Casa', 'Nosso Mundo ♡')} aria-label="Fotografar casa" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white shadow-lg backdrop-blur-xl"><Camera className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setIsHouseGlbFullscreen((value) => !value)} aria-label={isHouseGlbFullscreen ? "Sair da tela cheia" : "Expandir para tela cheia"} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white shadow-lg backdrop-blur-xl">{isHouseGlbFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
+            </div>
+          </div>
+
+          <motion.button
+            type="button"
+            onClick={() => void handleEnterHouse()}
+            whileTap={{ scale: 0.96 }}
+            className="absolute bottom-[calc(env(safe-area-inset-bottom)+6.8rem)] left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-amber-100/45 bg-gradient-to-r from-amber-100/95 via-[#d9bd8b]/95 to-violet-200/90 px-6 py-3 text-xs font-extrabold text-[#1d2432] shadow-[0_12px_36px_rgba(0,0,0,.42),0_0_28px_rgba(231,203,150,.22)] backdrop-blur-2xl"
+          >
+            <Home className="h-4 w-4" />
+            Entrar na casa
+            <span className="text-[9px] font-semibold opacity-65">INTERIOR 3D</span>
+          </motion.button>
+
+          <AnimatePresence>
+            {isOpeningHouse && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute inset-0 z-[60] flex items-center justify-center bg-[#0c1426]/90 px-6 backdrop-blur-xl"
+              >
+                <motion.div
+                  initial={{ opacity: 0, y: 12, scale: .96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  className="w-full max-w-xs rounded-[28px] border border-white/20 bg-white/[0.08] p-6 text-center shadow-2xl"
+                >
+                  <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-100/30 bg-amber-100/10 text-amber-100">
+                    <Sofa className="h-7 w-7" />
+                  </div>
+                  <p className="text-sm font-bold text-white">Preparando nossa casa</p>
+                  <p className="mt-2 text-xs leading-relaxed text-white/65">Carregando os cômodos, os móveis e os modelos do gatinho e do aquário em conjunto.</p>
+                  <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/10">
+                    <motion.div className="h-full w-1/3 rounded-full bg-gradient-to-r from-sky-300 via-violet-300 to-amber-200" animate={{ x: ['-100%', '300%'] }} transition={{ duration: 1.35, repeat: Infinity, ease: 'easeInOut' }} />
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </motion.div>
+    );
+  }
+
+  if (!houseGlbUrl) {
+    return (
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-[72dvh] w-full px-4 py-8 flex items-center justify-center">
+        <div className="relative w-full max-w-xl overflow-hidden rounded-[32px] border border-violet-200/15 bg-[radial-gradient(ellipse_at_50%_25%,rgba(168,85,247,.2),transparent_55%),linear-gradient(160deg,#1a1030,#0b1021_72%)] p-7 text-center shadow-2xl">
+          <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full border border-violet-100/10" />
+          <div className="pointer-events-none absolute -bottom-16 -left-10 h-48 w-48 rounded-full border border-pink-100/10" />
+          <div className="relative mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-[26px] border border-violet-100/20 bg-violet-300/10 text-violet-100 shadow-[0_0_55px_rgba(168,85,247,.18)]"><DreamHouseCrestIcon className="h-10 w-10" /></div>
+          <p className="mb-2 text-[10px] font-black uppercase tracking-[.24em] text-violet-200/60">Nosso Mundo ♡</p>
+          <h2 className="text-xl font-extrabold text-white">Nossa casa está aguardando o modelo 3D</h2>
+          <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-violet-100/65">O GLB completo ainda não foi conectado ao site. Por enquanto, não vamos mostrar uma casa procedural no lugar do arquivo que você escolheu.</p>
+          <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-violet-100/15 bg-black/20 px-4 py-2 text-[10px] font-bold text-violet-100/75"><Lock className="h-3.5 w-3.5" /> Seus cômodos, móveis e progresso continuam guardados</div>
+        </div>
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div
@@ -176,7 +297,7 @@ export const DreamHouseView: React.FC = () => {
           </div>
           <div className="min-w-0">
             <h2 className="text-lg sm:text-xl font-bold text-white truncate">
-              Casa dos Sonhos 3D
+              Casa
             </h2>
             <p className="text-xs text-purple-200/75 truncate">
               {isSpectator
@@ -188,26 +309,14 @@ export const DreamHouseView: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setIsForestDioramaOpen(true)}
-            className="min-h-[42px] px-3.5 rounded-2xl bg-gradient-to-r from-pink-600/85 to-purple-600/85 hover:brightness-110 border border-pink-400/40 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-md"
-            title="Explorar diorama da Floresta e Árvore 3D em Tela Cheia com Climas Reais"
-          >
-            <Maximize2 className="w-4 h-4" />
-            <span className="hidden sm:inline">Diorama 3D</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setExtendedView('loja')}
-            className="min-h-[42px] px-3.5 rounded-2xl bg-pink-500/20 hover:bg-pink-500/30 border border-pink-400/35 text-pink-200 text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
-          >
-            <ShoppingBag className="w-4 h-4" />
-            <span className="hidden sm:inline">Móveis na Loja</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setExtendedView('loja')}
+          className="min-h-[42px] px-3.5 rounded-2xl bg-pink-500/20 hover:bg-pink-500/30 border border-pink-400/35 text-pink-200 text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
+        >
+          <ShoppingBag className="w-4 h-4" />
+          <span className="hidden sm:inline">Móveis na Loja</span>
+        </button>
       </div>
 
       {isSpectator && (
@@ -220,68 +329,78 @@ export const DreamHouseView: React.FC = () => {
       {/* 3D Viewport Stage with Real-Time Climatic Sky Backdrop */}
       <div className="relative rounded-3xl border border-purple-500/30 shadow-2xl overflow-hidden">
         <div ref={stageRef} className="w-full">
-          <DreamHouseCanvas3D
-            activeRoom={currentRoom}
-            wallTheme={dreamHouse.wallTheme}
-            floorTheme={dreamHouse.floorTheme}
-            customWallHex={dreamHouse.customWallHex}
-            customFloorHex={dreamHouse.customFloorHex}
-            furnitureColors={dreamHouse.customColors}
-            skyMode={skyMode}
-            lightsOn={dreamHouse.lightsOn}
-            fireplaceLit={dreamHouse.fireplaceLit}
-            placedFurnitureIds={placedInRoom}
-            treeLevel={treeState.level || 1}
-            activeSeasonalEvent={activeSeasonalEvent}
-            furnitureTransforms={dreamHouse.furnitureTransforms}
-            isEditMode={isEditMode && !isSpectator}
-            selectedFurnitureId={selectedFurnitureId}
-            furnitureGlbUrls={furnitureGlbUrls}
-            ownedPets={kitten.ownedPets}
-            deadPets={kitten.deadPets}
-            petColors={kitten.petColors}
-            petPartColors={kitten.petPartColors}
-            petGlbUrl={catGlbUrl}
-            petHunger={petHunger}
-            petThirst={petThirst}
-            petLastFedTimestamp={kitten.lastFedAt}
-            aquarium={aquarium}
-            onTapAquarium={() => setExtendedView('aquario')}
-            onInteractFurniture={interactHouseFurniture}
-            onSelectFurniture={setSelectedFurnitureId}
-            onMoveFurniture={setHouseFurnitureTransform}
-          />
-        </div>
+          {config.customGlbModels?.house?.trim() && !isHouseInterior ? (
+            <GlbModelStage src={config.customGlbModels.house.trim()} label="Casa" sceneMode="house" companionSrc={resolveTreeGlbUrl(config)} />
+          ) : isWorldView ? (
+            <DreamHouseWorld3D
+              rooms={unlockedRooms}
+              roomTransforms={dreamHouse.roomTransforms}
+              plotSize={dreamHouse.plotSize || 12}
+              isEditMode={isEditMode && !isSpectator}
+              onOpenRoom={(room) => {
+                setHouseRoom(room);
+                setIsWorldView(false);
+                setIsEditMode(false);
+              }}
+              onMoveRoom={setHouseRoomTransform}
+            />
+          ) : (
+            <DreamHouseCanvas3D
+              activeRoom={currentRoom}
+              wallTheme={dreamHouse.wallTheme}
+              floorTheme={dreamHouse.floorTheme}
+              customWallHex={dreamHouse.customWallHex}
+              customFloorHex={dreamHouse.customFloorHex}
+              furnitureColors={dreamHouse.customColors}
+              skyMode={skyMode}
+              lightsOn={dreamHouse.lightsOn}
+              fireplaceLit={dreamHouse.fireplaceLit}
+              placedFurnitureIds={placedInRoom}
+              treeLevel={treeState.level || 1}
+              activeSeasonalEvent={activeSeasonalEvent}
+              furnitureTransforms={dreamHouse.furnitureTransforms}
+              isEditMode={isEditMode && !isSpectator}
+              selectedFurnitureId={selectedFurnitureId}
+              furnitureGlbUrls={furnitureGlbUrls}
+              ownedPets={kitten.ownedPets}
+              deadPets={kitten.deadPets}
+              petColors={kitten.petColors}
+              petGlbUrl={catGlbUrl}
+              petHunger={petHunger}
+              petThirst={petThirst}
+              petLastFedTimestamp={kitten.lastFedAt}
+              aquarium={aquarium}
+              onTapAquarium={() => setExtendedView('aquario')}
+              onInteractFurniture={interactHouseFurniture}
+              onSelectFurniture={setSelectedFurnitureId}
+              onMoveFurniture={setHouseFurnitureTransform}
+            />
+          )}        </div>
 
         {/* Top-Left Room & Sky Spec Badge */}
         <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5">
+          {!isWorldView && (
+            <button
+              type="button"
+              onClick={() => { setIsWorldView(true); setIsEditMode(false); setSelectedFurnitureId(null); }}
+              aria-label="Voltar à planta da casa"
+              title="Planta da casa"
+              className="w-8 h-8 rounded-full bg-[#071126]/90 border border-sky-300/30 text-sky-100 flex items-center justify-center shadow-lg"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+          )}
           <div className="px-3 py-1.5 rounded-full bg-[#130627]/85 backdrop-blur-sm border border-pink-400/30 text-[11px] font-bold text-white flex items-center gap-1.5 pointer-events-none">
             <Sparkles className="w-3.5 h-3.5 text-pink-300" />
-            <span>{roomLabel}</span>
+            <span>{isWorldView ? 'Casa · visão 360°' : roomLabel}</span>
             {currentRoom === 'varanda' && (
               <span className="text-teal-300">· Árvore Nv.{treeState.level || 1}</span>
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setSkyMode((prev) => (prev === 'auto' ? 'eclipse' : 'auto'))}
-            className={`px-2.5 py-1.5 rounded-full backdrop-blur-sm border text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition ${
-              skyMode === 'eclipse'
-                ? 'bg-pink-600/80 border-pink-300 text-white shadow'
-                : 'bg-[#130627]/80 border-purple-400/35 text-purple-100 hover:text-white'
-            }`}
-            title="Alternar entre céu em tempo real e Eclipse Romântico"
-          >
-            {skyMode === 'eclipse' ? (
-              <EclipseSkyIcon className="w-3.5 h-3.5" />
-            ) : (
-              <CloudSun className="w-3.5 h-3.5 text-sky-300" />
-            )}
-            <span>{skyMode === 'eclipse' ? 'Eclipse Solar' : getRealtimeSkyLabel()}</span>
-          </button>
 
-          {currentRoom === 'sala' && (
+
+          {!isWorldView && currentRoom === 'sala' && (
             <button
               type="button"
               onClick={() => setExtendedView('aquario')}
@@ -291,17 +410,20 @@ export const DreamHouseView: React.FC = () => {
               <span>Aquário</span>
             </button>
           )}
+        </div>
 
+        {/* Return to the same house exterior without leaving the home module. */}
+        {isHouseInterior && (
           <button
             type="button"
-            onClick={() => setIsForestDioramaOpen(true)}
-            className="px-2.5 py-1.5 rounded-full bg-pink-600/80 hover:bg-pink-500 border border-pink-300/45 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer transition shadow"
-            title="Abrir Diorama da Floresta em Tela Cheia com Limbo e Climas Reais"
+            onClick={() => { setIsHouseInterior(false); setIsWorldView(true); setIsEditMode(false); setSelectedFurnitureId(null); }}
+            className="absolute top-3 right-[8.4rem] z-20 flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/20 bg-[#10182a]/85 px-3 text-[11px] font-bold text-amber-100 shadow-lg backdrop-blur-xl"
+            aria-label="Voltar ao exterior da casa"
           >
-            <Maximize2 className="w-3 h-3" />
-            <span>Tela Cheia 3D</span>
+            <Home className="h-3.5 w-3.5" />
+            <span>Jardim</span>
           </button>
-        </div>
+        )}
 
         {/* Snapshot Trigger Top-Right */}
         <button
@@ -492,36 +614,36 @@ export const DreamHouseView: React.FC = () => {
       {/* Unified Bottom Control Dock */}
       <div className="glass-card-glow rounded-3xl border border-purple-500/25 overflow-hidden">
         <div className="p-3 sm:p-4 border-b border-purple-500/15 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {ROOMS.map((r) => {
-              const isUnlocked = unlockedRooms.includes(r.id);
-              const price = HOUSE_ROOM_PRICES[r.id] ?? 30;
-              return (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => {
-                    if (isUnlocked) setHouseRoom(r.id);
-                    else unlockHouseRoom(r.id);
-                  }}
-                  className={`min-h-[40px] px-3.5 rounded-2xl text-xs font-bold transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
-                    currentRoom === r.id
-                      ? 'bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-md'
-                      : isUnlocked
-                      ? 'bg-purple-950/60 border border-purple-500/25 text-purple-200 hover:text-white'
-                      : 'bg-amber-500/15 border border-amber-400/35 text-amber-200 hover:bg-amber-500/25'
-                  }`}
-                  title={isUnlocked ? `Ir para ${r.label}` : `Desbloquear ${r.label} por ${price} diamantes`}
-                >
-                  {!isUnlocked && <Lock className="w-3 h-3 shrink-0" />}
-                  <span>{r.label}</span>
-                  {!isUnlocked && <span className="text-[10px] opacity-90">{price}◆</span>}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="px-3 py-2 rounded-xl bg-[#142440] border border-sky-300/15 text-slate-200 text-[11px] font-semibold">
+              {unlockedRooms.length} {unlockedRooms.length === 1 ? 'espaço construído' : 'espaços construídos'}
+            </span>
+
+            {!isSpectator && (
+              <button type="button" onClick={() => setIsBuildMenuOpen((open) => !open)} className="min-h-[40px] px-3.5 rounded-2xl text-xs font-bold bg-amber-300/15 border border-amber-200/35 text-amber-100">
+                + Construir
+              </button>
+            )}
+            {isBuildMenuOpen && !isSpectator && (
+              <div className="w-full flex flex-wrap gap-1.5 rounded-2xl bg-[#0b1730] border border-sky-300/15 p-2">
+                {ROOMS.filter((room) => !unlockedRooms.includes(room.id)).map((room) => (
+                  <button key={room.id} type="button" onClick={() => { unlockHouseRoom(room.id); setIsBuildMenuOpen(false); }} className="px-3 py-2 rounded-xl bg-[#172747] border border-sky-300/15 text-slate-100 text-[11px] font-semibold">
+                    {room.label} · {HOUSE_ROOM_PRICES[room.id] ?? 30}◆
+                  </button>
+                ))}
+              </div>
+            )}
+            {unlockedRooms.length === 0 && (
+              <p className="w-full text-[11px] text-slate-300/75">O terreno está vazio. Gire a câmera em 360° e comece a construir quando quiser.</p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            {isWorldView && <button type="button" disabled={isSpectator || (dreamHouse.plotSize || 12) >= 24} onClick={expandHousePlot} className="min-h-[40px] px-3 rounded-2xl text-xs font-bold border border-amber-200/30 bg-amber-300/10 text-amber-100 disabled:opacity-40">
+              Aumentar terreno · 20◆
+            </button>}
+            {unlockedRooms.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               disabled={isSpectator}
@@ -538,10 +660,10 @@ export const DreamHouseView: React.FC = () => {
               }`}
             >
               <Move className="w-3.5 h-3.5" />
-              <span>{isEditMode ? 'Modo Explorar' : 'Modo Decorar'}</span>
+              <span>{isEditMode ? 'Concluir organização' : isWorldView ? 'Organizar cômodos' : 'Modo Decorar'}</span>
             </button>
 
-            <button
+            {!isWorldView && <button
               type="button"
               disabled={isSpectator}
               onClick={toggleHouseLights}
@@ -553,9 +675,9 @@ export const DreamHouseView: React.FC = () => {
             >
               <Lightbulb className="w-3.5 h-3.5" />
               <span>{dreamHouse.lightsOn ? 'Luzes Acesas' : 'Penumbra'}</span>
-            </button>
+            </button>}
 
-            {currentRoom === 'sala' && (
+            {!isWorldView && currentRoom === 'sala' && (
               <button
                 type="button"
                 disabled={isSpectator}
@@ -579,10 +701,12 @@ export const DreamHouseView: React.FC = () => {
             >
               {hudExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
             </button>
+              </div>
+            )}
           </div>
         </div>
 
-        {hudExpanded && (
+        {!isWorldView && unlockedRooms.length > 0 && hudExpanded && (
           <div className="p-4 space-y-4">
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
               {[
@@ -833,13 +957,6 @@ export const DreamHouseView: React.FC = () => {
           </div>
         )}
       </div>
-
-      <LimboDioramaFullscreenModal
-        isOpen={isForestDioramaOpen}
-        initialDioramaId="forest_house"
-        onClose={() => setIsForestDioramaOpen(false)}
-        onCapturePhoto={captureVirtualPhoto}
-      />
     </motion.div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   Play,
   Pause,
@@ -33,6 +34,8 @@ export const MiniMusicPlayer: React.FC = () => {
     setExtendedView,
   } = useApp();
   const [audioState, setAudioState] = useState(realAudio.getState());
+  const prefersReducedMotion = useReducedMotion();
+  const isAudioPlaying = audioState.isPlaying || isPlaying;
   const resolvedCoverUrl = useResolvedMediaUrl(
     currentSong?.coverUrl || getCouplePhotoUrl(photos, 0)
   );
@@ -67,11 +70,11 @@ export const MiniMusicPlayer: React.FC = () => {
               Nossa Trilha Sonora ♡
             </h3>
             <p className="text-xs text-purple-200/75 mt-0.5 line-clamp-2">
-              Adicione músicas pelo link do YouTube ou MP3 para tocar aqui e em todo o app.
+              As músicas que fazem parte da nossa história ficam reunidas aqui.
             </p>
             <div className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-pink-600 to-purple-600 text-white text-xs font-bold shadow-md group-hover:scale-105 transition-transform">
               <Plus className="w-3.5 h-3.5" />
-              <span>Adicionar Música</span>
+              <span>Explorar músicas</span>
             </div>
           </div>
         </div>
@@ -82,14 +85,6 @@ export const MiniMusicPlayer: React.FC = () => {
   const activeDuration = audioState.duration || currentSong.duration || 210;
   const activeCurrentTime = audioState.currentTime || playbackTime || 0;
   const progressPercent = activeDuration > 0 ? Math.min(100, (activeCurrentTime / activeDuration) * 100) : 0;
-
-  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
-    e.stopPropagation();
-    const rect = e.currentTarget.getBoundingClientRect();
-    const clickX = e.clientX - rect.left;
-    const ratio = Math.max(0, Math.min(1, clickX / rect.width));
-    realAudio.seek(ratio * activeDuration);
-  };
 
   const handlePlayToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -105,8 +100,21 @@ export const MiniMusicPlayer: React.FC = () => {
 
       <div className="flex items-start gap-4">
         {/* Album Artwork Cover */}
-        <div
+        <motion.button
+          type="button"
           onClick={() => setExtendedView('musica')}
+          aria-label={`Abrir música: ${currentSong.title}`}
+          animate={
+            prefersReducedMotion || !isAudioPlaying
+              ? { y: 0, rotate: 0, scale: 1 }
+              : { y: [0, -2, 0], rotate: [0, 0.35, 0] }
+          }
+          transition={
+            prefersReducedMotion || !isAudioPlaying
+              ? { duration: 0.2 }
+              : { duration: 4.8, repeat: Infinity, ease: 'easeInOut' }
+          }
+          whileHover={prefersReducedMotion ? undefined : { scale: 1.035 }}
           className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden flex-shrink-0 relative border border-purple-500/30 shadow-md bg-gradient-to-tr from-purple-900/80 to-pink-700/40 flex items-center justify-center cursor-pointer"
         >
           {resolvedCoverUrl ? (
@@ -114,14 +122,15 @@ export const MiniMusicPlayer: React.FC = () => {
               src={resolvedCoverUrl}
               alt={currentSong.title}
               referrerPolicy="no-referrer"
-              className={`w-full h-full object-cover transition-transform duration-500 ${
-                audioState.isPlaying || isPlaying ? 'scale-105' : ''
+              className={`w-full h-full object-cover transition-transform duration-700 ${
+                isAudioPlaying ? 'scale-105' : ''
               }`}
             />
           ) : (
             <Music className="w-8 h-8 text-pink-300" />
           )}
-        </div>
+          <span className="absolute inset-0 pointer-events-none bg-gradient-to-tr from-black/20 via-transparent to-white/10" />
+        </motion.button>
 
         {/* Right Info: Title, Artist, Heart, Scrubber */}
         <div className="flex-1 min-w-0 flex flex-col justify-between h-full">
@@ -130,9 +139,18 @@ export const MiniMusicPlayer: React.FC = () => {
               onClick={() => setExtendedView('musica')}
               className="min-w-0 flex-1 cursor-pointer"
             >
-              <h3 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
-                {currentSong.title}
-              </h3>
+              <div className="flex items-center gap-2 min-w-0">
+                <h3 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
+                  {currentSong.title}
+                </h3>
+                {isAudioPlaying && (
+                  <span className="flex items-end gap-0.5 h-3.5 shrink-0" aria-label="Música tocando">
+                    <span className="eq-bar-1 w-0.5 rounded-full bg-violet-300" />
+                    <span className="eq-bar-2 w-0.5 rounded-full bg-sky-300" />
+                    <span className="eq-bar-3 w-0.5 rounded-full bg-amber-200" />
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-purple-200/75 truncate mt-0.5">
                 {currentSong.artist}
               </p>
@@ -152,16 +170,18 @@ export const MiniMusicPlayer: React.FC = () => {
           </div>
 
           {/* Progress Bar / Scrubber */}
-          <div className="w-full my-1 cursor-pointer" onClick={handleSeek}>
-            <div className="w-full h-1.5 bg-purple-950/80 rounded-full overflow-hidden relative">
-              <div
-                className="h-full bg-gradient-to-r from-purple-400 via-pink-400 to-pink-500 rounded-full transition-all duration-150 relative"
-                style={{ width: `${progressPercent}%` }}
-              >
-                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-white shadow-[0_0_6px_rgba(244,114,182,1)]" />
-              </div>
-            </div>
-
+          <div className="w-full my-1">
+            <input
+              type="range"
+              min={0}
+              max={Math.max(1, activeDuration)}
+              step={1}
+              value={Math.min(activeCurrentTime, activeDuration)}
+              onChange={(event) => realAudio.seek(Number(event.target.value))}
+              aria-label={`Posição da música ${currentSong.title}`}
+              className="nm-audio-scrubber"
+              style={{ '--progress': `${progressPercent}%` } as React.CSSProperties}
+            />
             <div className="flex justify-between items-center text-[10px] text-purple-200/60 font-mono mt-1">
               <span>{formatTime(activeCurrentTime)}</span>
               <span>{formatTime(activeDuration)}</span>

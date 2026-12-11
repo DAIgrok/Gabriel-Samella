@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DEFAULT_GOLDEN_CARP_GLB_URL } from '../../data/initialData';
 import { AQUARIUM_SPECIES_CATALOG } from '../../data/initialData';
 import { AquariumLightMode } from '../../types';
 import {
@@ -23,7 +25,7 @@ interface AquariumCanvas3DProps {
 
 interface SwimActor {
   group: THREE.Group;
-  tailObj: THREE.Object3D;
+  tailObj?: THREE.Object3D;
   finL?: THREE.Object3D;
   finR?: THREE.Object3D;
   fishName: string;
@@ -91,6 +93,41 @@ function createCausticsTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function createFishScaleTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1.15;
+    for (let row = 0; row < 12; row++) {
+      const offset = row % 2 ? 10 : 0;
+      for (let col = -1; col < 13; col++) {
+        const x = col * 21 + offset;
+        const y = row * 22 + 8;
+        ctx.beginPath();
+        ctx.arc(x, y, 13, 0.12, Math.PI - 0.12);
+        ctx.stroke();
+      }
+    }
+    const sheen = ctx.createLinearGradient(0, 0, 0, 256);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.20)');
+    sheen.addColorStop(0.48, 'rgba(255,255,255,0.02)');
+    sheen.addColorStop(1, 'rgba(0,0,0,0.12)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, 256, 256);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(1.5, 1);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 function buildFishMesh(fishId: string): {
   group: THREE.Group;
   tailObj: THREE.Object3D;
@@ -105,8 +142,9 @@ function buildFishMesh(fishId: string): {
 
   const mainMat = new THREE.MeshStandardMaterial({
     color: spec.colorHex,
-    roughness: 0.55,
-    metalness: 0.05,
+    map: createFishScaleTexture(),
+    roughness: 0.48,
+    metalness: 0.04,
   });
   const accMat = new THREE.MeshStandardMaterial({
     color: spec.accentHex,
@@ -164,8 +202,19 @@ function buildFishMesh(fishId: string): {
     tailObj = fin;
   } else {
     // Cozy Stylized Chibi Swimmer with articulated pectoral & caudal fins + catchlight eyes
-    const bodyGeo = new THREE.SphereGeometry(0.17, 22, 16);
-    bodyGeo.scale(1.55, fishId === 'angelfish' ? 1.34 : 0.94, 0.74);
+    // Corpo hidrodinâmico alongado e afilado, em vez de uma esfera redonda.
+    const bodyProfile = [
+      new THREE.Vector2(0, -0.28),
+      new THREE.Vector2(0.055, -0.25),
+      new THREE.Vector2(0.105, -0.16),
+      new THREE.Vector2(0.13, -0.02),
+      new THREE.Vector2(0.115, 0.12),
+      new THREE.Vector2(0.07, 0.22),
+      new THREE.Vector2(0, 0.28),
+    ];
+    const bodyGeo = new THREE.LatheGeometry(bodyProfile, 24);
+    bodyGeo.rotateZ(-Math.PI / 2);
+    if (fishId === 'angelfish') bodyGeo.scale(0.86, 1.35, 1);
     const body = new THREE.Mesh(bodyGeo, mainMat);
     body.castShadow = true;
 
@@ -173,50 +222,79 @@ function buildFishMesh(fishId: string): {
     belly.scale.set(1.22, 0.56, 0.68);
     belly.position.set(0.02, -0.055, 0);
 
-    const dorsalGeo = new THREE.SphereGeometry(0.095, 14, 12);
-    dorsalGeo.scale(1.25, 0.9, 0.25);
-    const dorsal = new THREE.Mesh(dorsalGeo, accMat);
-    dorsal.position.set(-0.02, 0.14, 0);
-    dorsal.rotation.z = -0.35;
+    // Dorsal fin with a natural swept silhouette (not a rounded blob).
+    const dorsalShape = new THREE.Shape();
+    dorsalShape.moveTo(0.12, 0.02);
+    dorsalShape.quadraticCurveTo(0.02, 0.16, -0.13, 0.21);
+    dorsalShape.quadraticCurveTo(-0.19, 0.11, -0.16, 0.015);
+    dorsalShape.closePath();
+    const dorsal = new THREE.Mesh(new THREE.ShapeGeometry(dorsalShape, 12), accMat);
+    dorsal.position.set(-0.02, 0.12, 0.008);
+    dorsal.rotation.z = -0.12;
+    dorsal.material.side = THREE.DoubleSide;
 
-    // Articulated Pectoral Fins
-    const pectGeo = new THREE.SphereGeometry(0.075, 12, 10);
-    pectGeo.scale(1.3, 0.65, 0.18);
+    // Fine lateral stripe and gill arc give the body a recognisable fish anatomy.
+    const stripeMat = new THREE.MeshBasicMaterial({ color: spec.accentHex, transparent: true, opacity: 0.72 });
+    const stripeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.17, -0.005, 0.105),
+      new THREE.Vector3(0.05, -0.012, 0.125),
+      new THREE.Vector3(-0.08, -0.018, 0.115),
+      new THREE.Vector3(-0.2, -0.012, 0.075),
+    ]);
+    const stripe = new THREE.Mesh(new THREE.TubeGeometry(stripeCurve, 16, 0.006, 5, false), stripeMat);
+    const gillCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.105, 0.105, 0.103),
+      new THREE.Vector3(0.065, 0.055, 0.126),
+      new THREE.Vector3(0.052, -0.015, 0.126),
+      new THREE.Vector3(0.085, -0.085, 0.105),
+    ]);
+    const gill = new THREE.Mesh(new THREE.TubeGeometry(gillCurve, 12, 0.008, 5, false), stripeMat);
+
+    // Thin, tapered pectoral fins, animated from their shoulder pivots.
+    const pectShape = new THREE.Shape();
+    pectShape.moveTo(0.035, 0.035);
+    pectShape.quadraticCurveTo(-0.005, -0.055, -0.17, -0.16);
+    pectShape.quadraticCurveTo(-0.115, -0.015, 0.035, 0.035);
+    const pectGeo = new THREE.ShapeGeometry(pectShape, 10);
     const lFinPivot = new THREE.Group();
-    lFinPivot.position.set(0.04, -0.02, 0.11);
+    lFinPivot.position.set(0.025, -0.005, 0.115);
     const lFin = new THREE.Mesh(pectGeo, accMat);
-    lFin.position.set(-0.04, 0, 0.03);
-    lFin.rotation.y = 0.45;
+    lFin.material.side = THREE.DoubleSide;
     lFinPivot.add(lFin);
     finL = lFinPivot;
 
     const rFinPivot = new THREE.Group();
-    rFinPivot.position.set(0.04, -0.02, -0.11);
+    rFinPivot.position.set(0.025, -0.005, -0.115);
     const rFin = new THREE.Mesh(pectGeo, accMat);
-    rFin.position.set(-0.04, 0, -0.03);
-    rFin.rotation.y = -0.45;
+    rFin.material = accMat.clone();
+    rFin.material.side = THREE.DoubleSide;
+    rFin.rotation.y = Math.PI;
     rFinPivot.add(rFin);
     finR = rFinPivot;
 
-    // Articulated Flowing Caudal Tail
+    // Forked caudal fin with two tapered lobes, driven by a single tail pivot.
     const tailGroup = new THREE.Group();
-    tailGroup.position.set(-0.22, 0, 0);
-    const tailGeo = new THREE.SphereGeometry(fishId === 'betta' ? 0.155 : 0.115, 14, 12);
-    tailGeo.scale(1.35, 1.1, 0.24);
-    const tailFin = new THREE.Mesh(tailGeo, accMat);
-    tailFin.position.x = -0.08;
+    tailGroup.position.set(-0.285, 0, 0);
+    const tailShape = new THREE.Shape();
+    tailShape.moveTo(0.025, 0);
+    tailShape.quadraticCurveTo(-0.07, 0.105, -0.255, 0.19);
+    tailShape.quadraticCurveTo(-0.215, 0.055, -0.17, 0);
+    tailShape.quadraticCurveTo(-0.215, -0.055, -0.255, -0.19);
+    tailShape.quadraticCurveTo(-0.07, -0.105, 0.025, 0);
+    const tailFin = new THREE.Mesh(new THREE.ShapeGeometry(tailShape, 16), accMat);
+    tailFin.material.side = THREE.DoubleSide;
     tailGroup.add(tailFin);
 
     // Glossy eyes with white catchlight
     const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 12), eyeMat);
-    eyeL.position.set(0.16, 0.042, 0.085);
+    eyeL.position.set(0.225, 0.042, 0.085);
     const hlL = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8), catchlightMat);
     hlL.position.set(0.01, 0.01, 0.022);
     eyeL.add(hlL);
     const eyeR = eyeL.clone();
-    eyeR.position.z = -0.085;
+    eyeR.position.set(0.225, 0.042, -0.085);
 
-    g.add(body, belly, dorsal, lFinPivot, rFinPivot, tailGroup, eyeL, eyeR);
+    g.add(body, belly, dorsal, stripe, gill, lFinPivot, rFinPivot, tailGroup, eyeL, eyeR);
     tailObj = tailGroup;
   }
 
@@ -225,6 +303,36 @@ function buildFishMesh(fishId: string): {
   });
 
   return { group: g, tailObj, finL, finR, fishName: spec.name };
+}
+
+function buildGlbFishMesh(template: THREE.Object3D, fishId: string): {
+  group: THREE.Group;
+  tailObj?: THREE.Object3D;
+  finL?: THREE.Object3D;
+  finR?: THREE.Object3D;
+  fishName: string;
+} {
+  const spec = AQUARIUM_SPECIES_CATALOG.find((f) => f.id === fishId) || AQUARIUM_SPECIES_CATALOG[0];
+  const group = new THREE.Group();
+  const model = template.clone(true);
+  const bounds = new THREE.Box3().setFromObject(model);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const scale = 0.72 / Math.max(size.x, size.y, size.z, 0.001);
+  model.scale.setScalar(scale);
+  model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+  model.traverse((obj) => {
+    obj.userData.fishName = spec.name;
+    const mesh = obj as THREE.Mesh;
+    if (mesh.isMesh) {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+    }
+  });
+  group.userData.fishName = spec.name;
+  group.userData.sharedGlbFish = true;
+  group.add(model);
+  return { group, fishName: spec.name };
 }
 
 function buildDecorMesh(decorId: string): THREE.Group {
@@ -338,12 +446,15 @@ export const AquariumCanvas3D: React.FC<AquariumCanvas3DProps> = ({
     onTapFish,
   };
 
+  const koiTemplateRef = useRef<THREE.Object3D | null>(null);
+  const [goldenCarpFailed, setGoldenCarpFailed] = useState(false);
   const rebuildFnRef = useRef<(() => void) | null>(null);
   const spawnFoodFnRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    let disposed = false;
 
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
@@ -556,7 +667,7 @@ export const AquariumCanvas3D: React.FC<AquariumCanvas3DProps> = ({
       while (dynamicGroup.children.length > 0) {
         const ch = dynamicGroup.children[0];
         dynamicGroup.remove(ch);
-        disposeObject3D(ch);
+        if (!ch.userData.sharedGlbFish) disposeObject3D(ch);
       }
       swimActors.length = 0;
 
@@ -583,9 +694,12 @@ export const AquariumCanvas3D: React.FC<AquariumCanvas3DProps> = ({
         dynamicGroup.add(dec);
       });
 
-      // Fish with articulated pectoral & caudal fins
+      // A carpa dourada usa o GLB real; outras espécies mantêm seus modelos próprios.
       fishes.forEach((fId, idx) => {
-        const built = buildFishMesh(fId);
+        if (fId === 'koifish' && !koiTemplateRef.current) return;
+        const built = fId === 'koifish' && koiTemplateRef.current
+          ? buildGlbFishMesh(koiTemplateRef.current, fId)
+          : buildFishMesh(fId);
         dynamicGroup.add(built.group);
         swimActors.push({
           group: built.group,
@@ -605,6 +719,23 @@ export const AquariumCanvas3D: React.FC<AquariumCanvas3DProps> = ({
 
     rebuildFnRef.current = rebuildAquarium;
     rebuildAquarium();
+    const koiLoader = new GLTFLoader();
+    koiLoader.load(
+      DEFAULT_GOLDEN_CARP_GLB_URL,
+      (gltf) => {
+        if (disposed) {
+          disposeObject3D(gltf.scene);
+          return;
+        }
+        koiTemplateRef.current = gltf.scene;
+        setGoldenCarpFailed(false);
+        rebuildAquarium();
+      },
+      undefined,
+      () => {
+        if (!disposed) setGoldenCarpFailed(true);
+      }
+    );
 
     // Pointer raycasting for tapping fish
     const raycaster = new THREE.Raycaster();
@@ -699,7 +830,7 @@ export const AquariumCanvas3D: React.FC<AquariumCanvas3DProps> = ({
           a.group.rotation.x = Math.sin(ang * 1.6) * 0.08;
           a.group.rotation.z = Math.max(-0.22, Math.min(0.22, dy * 0.45));
 
-          a.tailObj.rotation.y = Math.sin(t * 10.2 * boostMult + a.phase) * 0.44;
+          if (a.tailObj) a.tailObj.rotation.y = Math.sin(t * 10.2 * boostMult + a.phase) * 0.44;
           const finFlutter = Math.sin(t * 8.5 * boostMult + a.phase) * 0.36;
           if (a.finL) a.finL.rotation.y = 0.35 + finFlutter;
           if (a.finR) a.finR.rotation.y = -0.35 - finFlutter;
@@ -760,9 +891,17 @@ export const AquariumCanvas3D: React.FC<AquariumCanvas3DProps> = ({
       renderer.domElement.removeEventListener('pointerup', handlePointerUp);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
+      disposed = true;
       controls.dispose();
       disposeObject3D(tankStaticGroup);
-      disposeObject3D(dynamicGroup);
+      for (const child of [...dynamicGroup.children]) {
+        dynamicGroup.remove(child);
+        if (!child.userData.sharedGlbFish) disposeObject3D(child);
+      }
+      if (koiTemplateRef.current) {
+        disposeObject3D(koiTemplateRef.current);
+        koiTemplateRef.current = null;
+      }
       bubbleGeo.dispose();
       bubbleMat.dispose();
       pelletGeo.dispose();
@@ -794,6 +933,11 @@ export const AquariumCanvas3D: React.FC<AquariumCanvas3DProps> = ({
       {contextLost && (
         <div className="absolute inset-0 flex items-center justify-center bg-[#0c1f42]/90 text-xs text-cyan-200 font-semibold p-4 text-center">
           Restaurando Aquário Mágico 3D...
+        </div>
+      )}
+      {goldenCarpFailed && activeFishIds.includes('koifish') && (
+        <div className="absolute bottom-3 right-3 rounded-full border border-amber-200/20 bg-slate-950/75 px-3 py-1.5 text-[10px] font-semibold text-amber-100 backdrop-blur-xl">
+          A carpa dourada não conseguiu carregar.
         </div>
       )}
     </div>

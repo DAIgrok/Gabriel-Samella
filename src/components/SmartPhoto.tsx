@@ -108,7 +108,7 @@ export const SmartPhoto: React.FC<SmartPhotoProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`relative overflow-hidden rounded-2xl group transition-all duration-300 ${aspectClasses} ${className} ${
+      className={`relative overflow-hidden rounded-2xl select-none group transition-all duration-300 ${aspectClasses} ${className} ${
         onClick ? 'cursor-pointer' : ''
       }`}
     >

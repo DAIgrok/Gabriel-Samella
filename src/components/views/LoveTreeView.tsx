@@ -14,6 +14,7 @@ import {
   Orbit,
   Camera,
   Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import {
   useApp,
@@ -22,13 +23,11 @@ import {
 } from '../../context/AppContext';
 import { motion, AnimatePresence } from 'motion/react';
 import { soundEngine } from '../../utils/audioSynth';
+import { resolveTreeGlbUrl, resolveHouseGlbUrl } from '../../data/initialData';
 import { LoveTree2D } from '../tree/LoveTree2D';
 import { LoveTreeDesign } from '../tree/LoveTreeDesign';
 import { FantasyTreeCanvas } from '../3d/FantasyTreeCanvas';
-import {
-  LimboDioramaCanvas,
-  LimboDioramaFullscreenModal,
-} from '../3d/LimboDioramaCanvas';
+import { GlbModelStage } from '../3d/GlbModelStage';
 
 interface PromiseRibbon {
   id: string;
@@ -84,7 +83,9 @@ export const LoveTreeView: React.FC = () => {
     storeItems,
     captureVirtualPhoto,
     isSpectator,
+    activeSeasonalEvent,
   } = useApp();
+  const treeGlbUrl = resolveTreeGlbUrl(config);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const currentLevel = treeState.level || 1;
@@ -100,9 +101,8 @@ export const LoveTreeView: React.FC = () => {
   const [harvestedFruits, setHarvestedFruits] = useState<number[]>([]);
   const [isAddingRibbon, setIsAddingRibbon] = useState(false);
   const [newRibbonText, setNewRibbonText] = useState('');
-  const [treeViewMode, setTreeViewMode] = useState<'design' | '3d' | '2d'>('design');
-  const [tree3dVariant, setTree3dVariant] = useState<'diorama' | 'interactive'>('diorama');
-  const [isDioramaFullscreen, setIsDioramaFullscreen] = useState(false);
+  const [treeViewMode] = useState<'design' | '3d' | '2d'>('3d');
+  const [isTreeGlbFullscreen, setIsTreeGlbFullscreen] = useState(true);
   const [, setTick] = useState(0);
 
   // Live 1s ticker for cooldown countdowns
@@ -123,7 +123,7 @@ export const LoveTreeView: React.FC = () => {
   }, [config.anniversaryDate]);
 
   // Store unlocks
-  const hasSakuraTheme = Boolean(storeItems.find((i) => i.id === 'item-tree-sakura')?.purchased);
+  const hasSakuraTheme = false;
   const hasGoldenApples = Boolean(storeItems.find((i) => i.id === 'item-tree-golden-apples')?.purchased);
   const hasFairyLights = Boolean(storeItems.find((i) => i.id === 'item-tree-fairy-lights')?.purchased);
   const hasSwing = Boolean(storeItems.find((i) => i.id === 'item-tree-swing')?.purchased);
@@ -139,7 +139,7 @@ export const LoveTreeView: React.FC = () => {
   const getStageLabel = (lvl: number) => {
     if (lvl === 1) return 'Semente do Amor';
     if (lvl <= 3) return 'Muda em Crescimento';
-    if (lvl <= 6) return 'Cerejeira Florida';
+    if (lvl <= 6) return 'Árvore em Desenvolvimento';
     if (lvl <= 9) return 'Árvore das Promessas';
     return 'Árvore da Eternidade';
   };
@@ -209,7 +209,7 @@ export const LoveTreeView: React.FC = () => {
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.92, y: 16 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl glass-card-glow p-6 border border-pink-400/40 shadow-2xl relative text-center space-y-4 bg-[#120624]"
+            className="w-full max-w-md rounded-3xl glass-card-glow p-6 border border-sky-400/40 shadow-2xl relative text-center space-y-4 bg-[#120624]"
           >
             <button
               onClick={() => setIsAddingRibbon(false)}
@@ -217,7 +217,7 @@ export const LoveTreeView: React.FC = () => {
             >
               <X className="w-4 h-4" />
             </button>
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-pink-500/30 border border-pink-400/40 flex items-center justify-center text-pink-300">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-sky-500/30 border border-sky-400/40 flex items-center justify-center text-sky-300">
               <Ribbon className="w-6 h-6" />
             </div>
             <h4 className="text-lg font-bold text-white font-display">Amarre uma Nova Promessa ♡</h4>
@@ -228,12 +228,12 @@ export const LoveTreeView: React.FC = () => {
                 placeholder="Escreva uma promessa sincera para ficar gravada nos galhos..."
                 rows={3}
                 maxLength={200}
-                className="w-full p-3 rounded-2xl bg-purple-950/60 border border-pink-500/40 text-white text-xs md:text-sm placeholder-purple-400/50 outline-none focus:border-pink-400"
+                className="w-full p-3 rounded-2xl bg-purple-950/60 border border-sky-500/40 text-white text-xs md:text-sm placeholder-purple-400/50 outline-none focus:border-sky-400"
               />
               <button
                 type="submit"
                 disabled={!newRibbonText.trim() || cdRibbon > 0}
-                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white text-xs font-bold shadow-md hover:brightness-110 disabled:opacity-50 cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-purple-600 text-white text-xs font-bold shadow-md hover:brightness-110 disabled:opacity-50 cursor-pointer"
               >
                 {cdRibbon > 0
                   ? `Aguarde ${formatCooldownMs(cdRibbon)}`
@@ -257,7 +257,7 @@ export const LoveTreeView: React.FC = () => {
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.92, y: 16 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl glass-card-glow p-6 border border-pink-400/40 shadow-2xl relative text-center space-y-4 bg-[#120624]"
+            className="w-full max-w-md rounded-3xl glass-card-glow p-6 border border-sky-400/40 shadow-2xl relative text-center space-y-4 bg-[#120624]"
           >
             <button
               onClick={() => setSelectedRibbon(null)}
@@ -300,7 +300,7 @@ export const LoveTreeView: React.FC = () => {
             >
               <X className="w-4 h-4" />
             </button>
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-tr from-amber-500 to-rose-500 flex items-center justify-center text-white shadow-lg">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-500 flex items-center justify-center text-white shadow-lg">
               <Apple className="w-6 h-6" />
             </div>
             <h4 className="text-lg font-bold text-white font-display">Fruto do Amor Colhido ♡</h4>
@@ -309,7 +309,7 @@ export const LoveTreeView: React.FC = () => {
             </div>
             <button
               onClick={() => setHarvestedFruitMsg(null)}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 text-white text-xs font-bold shadow-md hover:brightness-110 cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-500 text-white text-xs font-bold shadow-md hover:brightness-110 cursor-pointer"
             >
               Guardar no Coração ♡
             </button>
@@ -328,41 +328,7 @@ export const LoveTreeView: React.FC = () => {
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         className="space-y-3 pb-32 sm:pb-24 max-w-xl mx-auto"
       >
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setIsDioramaFullscreen(true)}
-            className="min-h-[34px] px-3 rounded-full bg-[#120624]/90 border border-pink-400/40 text-pink-200 hover:text-white text-[11px] font-bold flex items-center gap-1.5 shadow cursor-pointer transition"
-          >
-            <Maximize2 className="w-3.5 h-3.5 text-pink-400" />
-            <span>Diorama 3D · Tela Cheia</span>
-          </button>
-
-          <div className="flex items-center bg-black/50 border border-teal-400/30 rounded-full p-0.5 text-[10px] font-bold">
-            <button
-              type="button"
-              onClick={() => setTreeViewMode('design')}
-              className="px-2.5 py-1 rounded-full bg-gradient-to-r from-teal-500 to-pink-500 text-white shadow cursor-pointer"
-            >
-              Novo ♡
-            </button>
-            <button
-              type="button"
-              onClick={() => setTreeViewMode('3d')}
-              className="px-2.5 py-1 rounded-full flex items-center gap-1 text-purple-200/75 hover:text-white transition cursor-pointer"
-            >
-              <Orbit className="w-3 h-3" />
-              <span>3D</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTreeViewMode('2d')}
-              className="px-2.5 py-1 rounded-full text-purple-200/75 hover:text-white transition cursor-pointer"
-            >
-              2D
-            </button>
-          </div>
-        </div>
+        <div className="flex justify-end"><p className="text-[10px] text-teal-100/70">Árvore do Amor · modo 3D</p></div>
 
         <LoveTreeDesign
           coins={coins}
@@ -409,12 +375,40 @@ export const LoveTreeView: React.FC = () => {
         />
 
         {typeof document !== 'undefined' && createPortal(modalsPortal, document.body)}
-        <LimboDioramaFullscreenModal
-          isOpen={isDioramaFullscreen}
-          initialDioramaId="stylized_tree"
-          onClose={() => setIsDioramaFullscreen(false)}
-          onCapturePhoto={captureVirtualPhoto}
-        />
+      </motion.div>
+    );
+  }
+
+  if (treeGlbUrl && treeViewMode === '3d') {
+    return (
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={isTreeGlbFullscreen ? "fixed inset-0 z-[90] h-[100dvh] w-screen overflow-hidden bg-[#100923]" : "w-full pb-24"}>
+        <div ref={stageRef} className={isTreeGlbFullscreen ? "relative h-[100dvh] w-full overflow-hidden bg-[#100923]" : "relative overflow-hidden rounded-3xl border border-teal-300/20 bg-[#100923]"}>
+          <GlbModelStage
+            src={treeGlbUrl}
+            label="Árvore do Amor"
+            seasonalEvent={activeSeasonalEvent}
+            sceneMode="tree"
+            companionSrc={resolveHouseGlbUrl(config)}
+            isWatering={isWatering}
+            isSunbathing={isSunbathing}
+            isPruning={isPruning}
+            className={isTreeGlbFullscreen ? "h-[100dvh] min-h-0 rounded-none" : "h-[min(78vh,760px)] min-h-[420px] rounded-none"}
+          />
+          <div className="absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-[#090414]/85 to-transparent px-4 pb-9 pt-[max(env(safe-area-inset-top),1rem)]">
+            <div className="min-w-0"><p className="text-sm font-extrabold text-white">Árvore do Amor ♡</p><p className="text-[10px] text-teal-100/70">Nível {currentLevel} · {daysTogether} dias juntos</p></div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button type="button" onClick={() => captureVirtualPhoto(stageRef.current, 'Árvore do Amor 3D', `Nível ${currentLevel}`)} aria-label="Fotografar árvore" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><Camera className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setIsTreeGlbFullscreen((value) => !value)} aria-label={isTreeGlbFullscreen ? "Sair da tela cheia" : "Expandir para tela cheia"} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl">{isTreeGlbFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
+            </div>
+          </div>
+          <div className="nm-scene-controls absolute bottom-5 inset-x-0 z-30 flex flex-wrap justify-center gap-2 px-3">
+            <button type="button" disabled={isSpectator || cdWater > 0 || isWatering} onClick={handleWater} className="nm-scene-action flex min-h-11 items-center gap-2 rounded-full px-4 text-xs font-bold text-white disabled:opacity-45"><Droplets className="h-4 w-4" />{cdWater > 0 ? formatCooldownMs(cdWater) : "Regar"}</button>
+            <button type="button" disabled={isSpectator || cdSun > 0 || isSunbathing} onClick={handleSun} className="nm-scene-action flex min-h-11 items-center gap-2 rounded-full px-4 text-xs font-bold text-white disabled:opacity-45"><Sun className="h-4 w-4" />{cdSun > 0 ? formatCooldownMs(cdSun) : "Sol"}</button>
+            <button type="button" disabled={isSpectator || cdPrune > 0 || isPruning} onClick={handlePrune} className="nm-scene-action flex min-h-11 items-center gap-2 rounded-full px-4 text-xs font-bold text-white disabled:opacity-45"><Scissors className="h-4 w-4" />{cdPrune > 0 ? formatCooldownMs(cdPrune) : "Podar"}</button>
+            {(currentLevel >= 3 || hasGoldenApples) && <button type="button" disabled={isSpectator || cdFruit > 0} onClick={() => handleHarvestFruit(harvestedFruits.length % 5)} className="nm-scene-action flex min-h-11 items-center gap-2 rounded-full px-4 text-xs font-bold text-white disabled:opacity-45"><Apple className="h-4 w-4" />{cdFruit > 0 ? formatCooldownMs(cdFruit) : "Colher"}</button>}
+          </div>
+        </div>
+        {typeof document !== 'undefined' && createPortal(modalsPortal, document.body)}
       </motion.div>
     );
   }
@@ -432,7 +426,7 @@ export const LoveTreeView: React.FC = () => {
         <div
           className={`absolute inset-0 transition-opacity duration-700 pointer-events-none ${
             isSunbathing
-              ? 'bg-gradient-to-b from-amber-500/15 via-pink-600/10 to-transparent'
+              ? 'bg-gradient-to-b from-amber-500/15 via-sky-600/10 to-transparent'
               : isWatering
               ? 'bg-gradient-to-b from-cyan-600/15 via-teal-900/20 to-black/50'
               : isPruning
@@ -455,117 +449,38 @@ export const LoveTreeView: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center bg-black/50 border border-teal-400/30 rounded-full p-0.5 text-[10px] font-bold shrink-0">
-            <button
-              type="button"
-              onClick={() => setTreeViewMode('design')}
-              className="px-2.5 py-1 rounded-full text-purple-200/75 hover:text-white transition cursor-pointer"
-            >
-              Novo ♡
-            </button>
-            <button
-              type="button"
-              onClick={() => setTreeViewMode('3d')}
-              className={`px-2.5 py-1 rounded-full flex items-center gap-1 transition cursor-pointer ${
-                treeViewMode === '3d'
-                  ? 'bg-gradient-to-r from-teal-500 to-pink-500 text-white shadow'
-                  : 'text-purple-200/75 hover:text-white'
-              }`}
-            >
-              <Orbit className="w-3 h-3" />
-              <span>3D</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTreeViewMode('2d')}
-              className={`px-2.5 py-1 rounded-full transition cursor-pointer ${
-                treeViewMode === '2d'
-                  ? 'bg-gradient-to-r from-teal-500 to-pink-500 text-white shadow'
-                  : 'text-purple-200/75 hover:text-white'
-              }`}
-            >
-              2D
-            </button>
-          </div>
+          <p className="text-[10px] text-teal-100/70">Modelo 3D da árvore · visualização em 360°</p>
         </div>
 
         {/* Clean Unobstructed Tree Stage */}
-        <div className="relative w-full my-1 space-y-2">
-          {treeViewMode === '3d' && (
-            <div className="flex items-center justify-center gap-1.5">
+        <div className="relative w-full my-1">
+          {treeViewMode === '3d' ? (
+            <div ref={stageRef} className="w-full relative">
+              {config.customGlbModels?.tree?.trim() ? (
+                <GlbModelStage src={treeGlbUrl} label="Árvore do Amor" seasonalEvent={activeSeasonalEvent} />
+              ) : (
+                <div className="flex min-h-[min(64vh,520px)] w-full flex-col items-center justify-center gap-4 rounded-3xl border border-teal-200/15 bg-[radial-gradient(ellipse_at_50%_35%,rgba(45,212,191,.16),transparent_58%),linear-gradient(160deg,#10252d,#0b1023_70%)] px-6 text-center">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full border border-teal-100/20 bg-teal-200/10 text-teal-100 shadow-[0_0_50px_rgba(45,212,191,.14)]"><Trees className="h-9 w-9" /></div>
+                  <div className="max-w-xs space-y-2"><p className="text-base font-extrabold text-white">A Árvore do Amor está esperando seu modelo 3D</p><p className="text-xs leading-relaxed text-teal-100/65">O arquivo GLB ainda não foi conectado ao site. Não vamos substituir sua árvore por um desenho 2D ou cenário genérico.</p></div>
+                  <span className="rounded-full border border-teal-100/15 bg-black/20 px-3 py-1.5 text-[10px] font-bold text-teal-100/70">Nível {currentLevel} · {currentXp} XP preservados</span>
+                </div>
+              )}
               <button
                 type="button"
-                onClick={() => setTree3dVariant('diorama')}
-                className={`px-3 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition ${
-                  tree3dVariant === 'diorama'
-                    ? 'bg-gradient-to-r from-pink-600 to-purple-600 text-white border-pink-400/50 shadow'
-                    : 'bg-black/50 text-purple-200/80 border-purple-500/25 hover:text-white'
-                }`}
+                onClick={() =>
+                  captureVirtualPhoto(
+                    stageRef.current,
+                    'Árvore do Amor 3D',
+                    `${getStageLabel(currentLevel)} · Nível ${currentLevel}`
+                  )
+                }
+                className="absolute bottom-3 right-3 z-20 min-h-[38px] px-3 rounded-full bg-black/70 border border-teal-400/40 text-teal-100 hover:text-white text-[11px] font-bold flex items-center gap-1.5 shadow-lg cursor-pointer"
+                title="Fotografar Árvore 3D para a Galeria"
               >
-                Diorama Real · Limbo 3D
-              </button>
-              <button
-                type="button"
-                onClick={() => setTree3dVariant('interactive')}
-                className={`px-3 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition ${
-                  tree3dVariant === 'interactive'
-                    ? 'bg-gradient-to-r from-teal-500 to-pink-500 text-white border-teal-300/50 shadow'
-                    : 'bg-black/50 text-purple-200/80 border-purple-500/25 hover:text-white'
-                }`}
-              >
-                Árvore Interativa
+                <Camera className="w-3.5 h-3.5 text-teal-300" />
+                <span>Foto Virtual</span>
               </button>
             </div>
-          )}
-
-          {treeViewMode === '3d' ? (
-            tree3dVariant === 'diorama' ? (
-              <LimboDioramaCanvas
-                initialDioramaId="stylized_tree"
-                heightClass="h-[360px] sm:h-[420px]"
-                onCapturePhoto={captureVirtualPhoto}
-              />
-            ) : (
-              <div ref={stageRef} className="w-full relative">
-                <FantasyTreeCanvas
-                  level={currentLevel}
-                  isWatering={isWatering}
-                  isSunbathing={isSunbathing}
-                  isPruning={isPruning}
-                  hasSakuraTheme={hasSakuraTheme}
-                  hasGoldenApples={hasGoldenApples}
-                  hasFairyLights={hasFairyLights}
-                  hasSwing={hasSwing}
-                  hasLanterns={hasLanterns}
-                  hasCrystals={hasCrystals}
-                  hasButterfly={hasButterfly}
-                  hasSongbird={hasSongbird}
-                  ribbons={allRibbons}
-                  harvestedFruits={harvestedFruits}
-                  onHarvestFruit={handleHarvestFruit}
-                  onTreeInteract={() => {
-                    soundEngine.playSparkle();
-                    triggerHeartExplosion();
-                    showToast('A Árvore do Amor vibra com o carinho de vocês! ♡', 'sparkles');
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    captureVirtualPhoto(
-                      stageRef.current,
-                      'Árvore do Amor 3D',
-                      `${getStageLabel(currentLevel)} · Nível ${currentLevel}`
-                    )
-                  }
-                  className="absolute bottom-3 right-3 z-20 min-h-[38px] px-3 rounded-full bg-black/70 border border-teal-400/40 text-teal-100 hover:text-white text-[11px] font-bold flex items-center gap-1.5 shadow-lg cursor-pointer"
-                  title="Fotografar Árvore 3D para a Galeria"
-                >
-                  <Camera className="w-3.5 h-3.5 text-teal-300" />
-                  <span>Foto Virtual</span>
-                </button>
-              </div>
-            )
           ) : (
             <LoveTree2D
               level={currentLevel}
@@ -591,25 +506,24 @@ export const LoveTreeView: React.FC = () => {
           )}
 
           {/* Fruit Harvest Floating Trigger */}
-          {(currentLevel >= 3 || hasGoldenApples) &&
-            (treeViewMode !== '3d' || tree3dVariant === 'interactive') && (
-              <button
-                type="button"
-                onClick={() => handleHarvestFruit(harvestedFruits.length % 5)}
-                disabled={isSpectator || cdFruit > 0}
-                className="absolute top-3 right-3 z-20 px-3 min-h-[36px] rounded-full bg-gradient-to-r from-amber-500 to-rose-500 text-white text-[11px] font-bold shadow-lg flex items-center gap-1.5 cursor-pointer border border-amber-300/40 disabled:opacity-65"
-              >
-                <Apple className="w-3.5 h-3.5 fill-amber-200" />
-                <span>{cdFruit > 0 ? formatCooldownMs(cdFruit) : 'Colher Fruto'}</span>
-              </button>
-            )}
+          {(currentLevel >= 3 || hasGoldenApples) && (
+            <button
+              type="button"
+              onClick={() => handleHarvestFruit(harvestedFruits.length % 5)}
+              disabled={isSpectator || cdFruit > 0}
+              className="absolute top-3 right-3 z-20 px-3 min-h-[36px] rounded-full bg-gradient-to-r from-amber-500 to-amber-500 text-white text-[11px] font-bold shadow-lg flex items-center gap-1.5 cursor-pointer border border-amber-300/40 disabled:opacity-65"
+            >
+              <Apple className="w-3.5 h-3.5 fill-amber-200" />
+              <span>{cdFruit > 0 ? formatCooldownMs(cdFruit) : 'Colher Fruto'}</span>
+            </button>
+          )}
         </div>
 
         {/* Clean XP Bar */}
         <div className="w-full space-y-1.5 mt-2 z-10 px-1">
           <div className="h-2 w-full bg-purple-950 rounded-full overflow-hidden border border-teal-500/25">
             <div
-              className="h-full bg-gradient-to-r from-teal-400 via-pink-400 to-rose-400 rounded-full transition-all duration-500"
+              className="h-full bg-gradient-to-r from-teal-400 via-sky-400 to-amber-400 rounded-full transition-all duration-500"
               style={{ width: `${xpPercent}%` }}
             />
           </div>
@@ -635,7 +549,7 @@ export const LoveTreeView: React.FC = () => {
             type="button"
             onClick={handleSun}
             disabled={isSpectator || isSunbathing || cdSun > 0}
-            className="min-h-[56px] p-2.5 rounded-2xl bg-gradient-to-r from-amber-600/80 to-rose-600/80 text-white font-bold text-xs shadow-md flex flex-col items-center justify-center gap-1 hover:brightness-110 transition-all disabled:opacity-55 cursor-pointer"
+            className="min-h-[56px] p-2.5 rounded-2xl bg-gradient-to-r from-amber-600/80 to-amber-600/80 text-white font-bold text-xs shadow-md flex flex-col items-center justify-center gap-1 hover:brightness-110 transition-all disabled:opacity-55 cursor-pointer"
           >
             <Sun className="w-4 h-4 text-amber-100" />
             <span>{cdSun > 0 ? formatCooldownMs(cdSun) : 'Sol'}</span>
@@ -657,13 +571,13 @@ export const LoveTreeView: React.FC = () => {
       <div className="glass-card-glow rounded-3xl p-4 sm:p-5 border border-purple-500/25 text-left space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Ribbon className="w-4 h-4 text-pink-400" />
+            <Ribbon className="w-4 h-4 text-sky-400" />
             <h3 className="text-sm font-bold text-white">Fitas de Promessas ({allRibbons.length})</h3>
           </div>
           {!isSpectator && (
             <button
               onClick={() => setIsAddingRibbon(true)}
-              className="px-3 py-1.5 rounded-xl bg-pink-500/20 text-pink-300 border border-pink-400/40 text-xs font-bold flex items-center gap-1 hover:bg-pink-500/30 transition cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-400/40 text-xs font-bold flex items-center gap-1 hover:bg-sky-500/30 transition cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{cdRibbon > 0 ? formatCooldownMs(cdRibbon) : 'Nova Fita'}</span>
@@ -679,14 +593,14 @@ export const LoveTreeView: React.FC = () => {
                 soundEngine.playEnvelopeOpen();
                 setSelectedRibbon(ribbon);
               }}
-              className="p-3 rounded-2xl glass-panel border border-purple-500/20 hover:border-pink-400/40 flex items-center justify-between text-left group transition-all cursor-pointer"
+              className="p-3 rounded-2xl glass-panel border border-purple-500/20 hover:border-sky-400/40 flex items-center justify-between text-left group transition-all cursor-pointer"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
                   className="w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: ribbon.color }}
                 />
-                <span className="text-xs font-semibold text-purple-100 group-hover:text-pink-300 truncate">
+                <span className="text-xs font-semibold text-purple-100 group-hover:text-sky-300 truncate">
                   {ribbon.title}
                 </span>
               </div>

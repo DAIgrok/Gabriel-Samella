@@ -3,6 +3,8 @@ export type ViewerRole = 'samella' | 'gabriel_spectator';
 export interface CustomGlbModelsConfig {
   pets?: Partial<Record<PetType, string>>;
   furniture?: Record<string, string>;
+  tree?: string;
+  house?: string;
 }
 
 export interface CoupleConfig {
@@ -243,7 +245,6 @@ export interface KittenState {
   petColors?: Partial<Record<PetType, string>>;
   petPartColors?: Partial<Record<PetType, Record<string, string>>>;
   accessoryColors?: Record<string, string>;
-  foodInventory?: Record<string, number>;
 }
 
 export interface TreeDecorationItem {
@@ -286,8 +287,6 @@ export interface ChatMessage {
   audioDuration?: string;
   isAudio?: boolean;
   attachmentImg?: string;
-  isViewOnce?: boolean;
-  viewOnceOpened?: boolean;
 }
 
 export interface EasterEgg {
@@ -397,6 +396,8 @@ export interface HouseFurnitureTransform {
 export interface DreamHouseState {
   activeRoom: HouseRoomId;
   unlockedRooms?: HouseRoomId[];
+  plotSize?: number;
+  roomTransforms?: Partial<Record<HouseRoomId, HouseFurnitureTransform>>;
   wallTheme: HouseWallTheme;
   floorTheme: HouseFloorTheme;
   customWallHex?: string;

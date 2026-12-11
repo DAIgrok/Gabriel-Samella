@@ -21,26 +21,26 @@ import {
   Camera,
   PawPrint,
   Sparkles,
-  Music,
-  RefreshCw,
-  ArrowUp,
-  Hand,
   Sofa,
   BedDouble,
+  Gamepad2,
   Lock,
   Home,
+  Activity,
 } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import {
+  useApp,
+} from '../../context/AppContext';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { soundEngine } from '../../utils/audioSynth';
 import { PetCharacter } from '../pets/PetCharacter';
+import { StoreItemArtwork } from '../store/StoreItemArtwork';
 import { ModelViewerPetStage } from '../pets/ModelViewerPetStage';
+import { RoomEnvironment3D } from '../pets/RoomEnvironment3D';
 import { PetPaintBucketButton } from '../pets/PetPaintBucketButton';
-import { PetFoodTable } from '../pets/PetFoodTable';
 import { PetCanvas3D, PetDanceMove } from '../3d/PetCanvas3D';
 import { PET_SPECIES_CATALOG, resolvePetGlbUrl } from '../../data/initialData';
 import { getPetDialogue } from '../../data/petPersonalities';
-import type { PetKeyboardFood } from '../../data/petFoodsCatalog';
 import { PetType } from '../../types';
 import { DiamondGemIcon, VectorGlyphIcon } from '../icons/CustomIcons';
 import {
@@ -48,17 +48,8 @@ import {
   type PetActionCueType,
   type PetAnimationCue,
 } from '../../utils/petGlbAnimations';
-import {
-  CatCoatPreset,
-  DEFAULT_CAT_COAT,
-  PET_PAINT_PARTS,
-  PaintableCatPart,
-} from '../../utils/petCoatPainter';
-import { translateGlbClipLabel } from '../../utils/glbAnalyzer';
 
 type PetRoom = 'sala' | 'cozinha' | 'banheiro' | 'quarto';
-
-const ROOM_ORDER: PetRoom[] = ['sala', 'cozinha', 'banheiro', 'quarto'];
 
 const ROOM_META: Record<PetRoom, { label: string; title: string; iconKey: string }> = {
   sala: { label: 'Sala', title: 'Sala de Estar', iconKey: 'sofa' },
@@ -66,6 +57,8 @@ const ROOM_META: Record<PetRoom, { label: string; title: string; iconKey: string
   banheiro: { label: 'Banho', title: 'Banheiro', iconKey: 'bath' },
   quarto: { label: 'Quarto', title: 'Quarto', iconKey: 'bed' },
 };
+
+const ROOM_ORDER: PetRoom[] = ['sala', 'cozinha', 'banheiro', 'quarto'];
 
 export const KittenView: React.FC = () => {
   const {
@@ -83,7 +76,7 @@ export const KittenView: React.FC = () => {
     switchPet,
     renamePet,
     setPetColor,
-    setPetPartColorsBatch,
+    setPetPartColor,
     clearPetPartColors,
     setAccessoryColor,
     storeItems,
@@ -96,14 +89,13 @@ export const KittenView: React.FC = () => {
   } = useApp();
 
   const prefersReducedMotion = useReducedMotion();
-
   const [currentRoom, setCurrentRoom] = useState<PetRoom>('sala');
-  const [drawerModal, setDrawerModal] = useState<'none' | 'armario' | 'mascotes'>('none');
-  const [petViewMode, setPetViewMode] = useState<'design' | '3d' | '2d'>('design');
+  const [drawerModal, setDrawerModal] = useState<'none' | 'armario' | 'mascotes' | 'status'>('none');
+  const [petViewMode] = useState<'design' | '3d' | '2d'>('design');
   const [danceMove, setDanceMove] = useState<PetDanceMove>('idle');
+  const [isActionWheelOpen, setIsActionWheelOpen] = useState(false);
+  const [isFoodMenuOpen, setIsFoodMenuOpen] = useState(false);
   const [actionCue, setActionCue] = useState<PetAnimationCue>({ type: 'idle', tick: 0 });
-  const [detectedGlbClips, setDetectedGlbClips] = useState<string[]>([]);
-  const [requestedGlbClip, setRequestedGlbClip] = useState<{ name: string; tick: number } | null>(null);
   const danceTimerRef = useRef<number | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [wardrobeSlotFilter, setWardrobeSlotFilter] = useState<
@@ -111,8 +103,7 @@ export const KittenView: React.FC = () => {
   >('all');
 
   const [paintMode, setPaintMode] = useState(false);
-  const [paintHex, setPaintHex] = useState<string>(DEFAULT_CAT_COAT.parts.body);
-  const [activePaintPart, setActivePaintPart] = useState<PaintableCatPart>('body');
+  const [paintHex, setPaintHex] = useState('#d6b56d');
 
   const [isEditingName, setIsEditingName] = useState(false);
   const [customNameInput, setCustomNameInput] = useState(kitten.name || '');
@@ -129,6 +120,13 @@ export const KittenView: React.FC = () => {
 
   const [farewellPetTarget, setFarewellPetTarget] = useState<typeof PET_SPECIES_CATALOG[0] | null>(null);
   const [switchPetName, setSwitchPetName] = useState<string>('');
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setTick((t) => t + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+
 
   const currentPetType: PetType = (kitten.petType as PetType) || 'cat';
   const currentSpecies =
@@ -189,10 +187,27 @@ export const KittenView: React.FC = () => {
     }
   };
 
+  const triggerCue = (type: PetActionCueType) => {
+    setActionCue((previous) => ({ type, tick: Math.max(Date.now(), previous.tick + 1) }));
+  };
+
+  // One-shot menu cues expire with their matching GLB action. Sleep remains persistent.
+  useEffect(() => {
+    if (actionCue.type === 'idle' || actionCue.type === 'sleep') return;
+    const cueTick = actionCue.tick;
+    const timer = window.setTimeout(() => {
+      setActionCue((current) => current.tick === cueTick
+        ? { type: 'idle', tick: Math.max(Date.now(), current.tick + 1) }
+        : current);
+    }, 2400);
+    return () => window.clearTimeout(timer);
+  }, [actionCue.type, actionCue.tick]);
+
   const handleRoomCycle = (dir: -1 | 1) => {
     const idx = ROOM_ORDER.indexOf(currentRoom);
     const nextIdx = (idx + dir + ROOM_ORDER.length) % ROOM_ORDER.length;
     setCurrentRoom(ROOM_ORDER[nextIdx]);
+    triggerCue('room');
     setSpongeMode(false);
     soundEngine.playHeartPop();
   };
@@ -208,48 +223,11 @@ export const KittenView: React.FC = () => {
     setPetReaction(getPetDialogue(currentPetType, displayName, 'idle', petDialogueStats));
   }, [currentPetType]);
 
-  const triggerCue = (type: PetActionCueType) => {
-    setActionCue({ type, tick: Date.now() });
-  };
-
-  const resolveMappedPaintKey = (partKey: string): string => {
-    if (!partKey.startsWith('glb_')) return partKey;
-    const lower = partKey.toLowerCase();
-    if (/ear|orelha/.test(lower)) return 'ears';
-    if (/paw|foot|feet|pata/.test(lower)) return 'paws';
-    if (/eye|iris|pupil|olho/.test(lower)) return 'eyes';
-    if (/nose|nariz|snout/.test(lower)) return 'nose';
-    return activePaintPart;
-  };
-
-  const applyPaintColorToPart = (partKey: string, hex: string, label?: string) => {
-    if (isSpectator || isPetDead) return;
-    const targetKey = resolveMappedPaintKey(partKey);
-    const nextParts: Record<string, string> = {
-      ...currentPartColors,
-      [targetKey]: hex,
-    };
-    if (targetKey === 'body') {
-      nextParts.head = hex;
-    } else if (targetKey === 'head') {
-      nextParts.body = hex;
-    }
-    setPetPartColorsBatch(currentPetType, nextParts);
-    const activeMeta = PET_PAINT_PARTS.find((p) => p.key === targetKey);
-    const niceLabel = activeMeta?.label || label || formatPaintPartLabel(targetKey);
-    setPetReaction(`${niceLabel} com cor nova! ♡`);
-    triggerHeartExplosion(0.5, 0.45);
-  };
-
   const handlePaintPart = (partKey: string, label?: string) => {
-    applyPaintColorToPart(partKey, paintHex, label);
-  };
-
-  const handleApplyCoatPreset = (preset: CatCoatPreset) => {
     if (isSpectator || isPetDead) return;
-    setPetPartColorsBatch(currentPetType, { ...preset.parts }, `Pelagem ${preset.label} aplicada!`);
-    setPaintHex(preset.parts[activePaintPart] || preset.parts.body);
-    setPetReaction(`Pelagem ${preset.label} em ${displayName}! ♡`);
+    setPetPartColor(currentPetType, partKey, paintHex);
+    const niceLabel = label || formatPaintPartLabel(partKey);
+    setPetReaction(`${niceLabel} com cor nova! ♡`);
     triggerHeartExplosion(0.5, 0.45);
   };
 
@@ -281,16 +259,18 @@ export const KittenView: React.FC = () => {
     }
     if (currentRoom === 'banheiro' && spongeMode) return;
 
-    triggerCue('pet');
     if (part === 'head') {
+      triggerCue('petHead');
       playSpeciesSound();
       setPetReaction(getPetDialogue(currentPetType, displayName, 'pet_head', petDialogueStats));
       petKitten('head');
     } else if (part === 'belly') {
+      triggerCue('petBelly');
       soundEngine.playPurr();
       setPetReaction(getPetDialogue(currentPetType, displayName, 'pet_belly', petDialogueStats));
       petKitten('belly');
     } else {
+      triggerCue('highFive');
       soundEngine.playToyBoing();
       setPetReaction(getPetDialogue(currentPetType, displayName, 'pet_paw', petDialogueStats));
       petKitten('paw');
@@ -304,6 +284,7 @@ export const KittenView: React.FC = () => {
       return;
     }
     if (feedKitten(foodName, hungerBoost, happyBoost)) {
+      setIsFoodMenuOpen(false);
       triggerCue('feed');
       setFlyingFood({ iconKey, key: Date.now() });
       setPetReaction(getPetDialogue(currentPetType, displayName, 'feed', petDialogueStats));
@@ -318,32 +299,10 @@ export const KittenView: React.FC = () => {
       return;
     }
     if (giveWaterKitten()) {
+      setIsFoodMenuOpen(false);
       triggerCue('water');
       setFlyingFood({ iconKey: 'fish', key: Date.now() });
       setPetReaction(getPetDialogue(currentPetType, displayName, 'water', petDialogueStats));
-      setTimeout(() => setFlyingFood(null), 950);
-    }
-  };
-
-  const handleFeedFromKitchen = (food: PetKeyboardFood) => {
-    if (isSpectator) return;
-    if (kitten.isSleeping) {
-      setPetReaction(`Acorde ${displayName} no Quarto primeiro`);
-      return;
-    }
-    if (food.isDrink) {
-      if (giveWaterKitten(food.id, food.thirstBoost || 35)) {
-        triggerCue('water');
-        setFlyingFood({ iconKey: 'fish', key: Date.now() });
-        setPetReaction(`${displayName} amou ${food.name}! ♡`);
-        setTimeout(() => setFlyingFood(null), 950);
-      }
-      return;
-    }
-    if (feedKitten(food.name, food.hungerBoost, food.happyBoost, food.id)) {
-      triggerCue('feed');
-      setFlyingFood({ iconKey: 'utensils', key: Date.now() });
-      setPetReaction(`${displayName} saboreou ${food.name}! ♡`);
       setTimeout(() => setFlyingFood(null), 950);
     }
   };
@@ -381,7 +340,7 @@ export const KittenView: React.FC = () => {
     setPetReaction(msg);
     danceTimerRef.current = window.setTimeout(() => {
       setDanceMove('idle');
-    }, 2600);
+    }, 2400);
   };
 
   const handleStageSoapInteract = (clientX: number, clientY: number, currentTarget: HTMLDivElement) => {
@@ -434,13 +393,13 @@ export const KittenView: React.FC = () => {
   const getNeedColor = (value: number) => {
     if (value >= 65) return 'text-emerald-300 border-emerald-400/35 bg-emerald-500/10';
     if (value >= 35) return 'text-amber-300 border-amber-400/35 bg-amber-500/10';
-    return 'text-rose-300 border-rose-500/50 bg-rose-500/20 animate-pulse';
+    return 'text-amber-300 border-amber-500/50 bg-amber-500/20 animate-pulse';
   };
 
   const getNeedBarFill = (value: number) => {
     if (value >= 65) return 'from-emerald-400 to-teal-400';
     if (value >= 35) return 'from-amber-400 to-yellow-400';
-    return 'from-rose-500 to-pink-500';
+    return 'from-amber-500 to-sky-500';
   };
 
   const getFoodMenu = () => {
@@ -504,14 +463,14 @@ export const KittenView: React.FC = () => {
     }
     switch (currentRoom) {
       case 'cozinha':
-        return 'from-[#281238] via-[#1c0b2e] to-[#120620] border-amber-400/25';
+        return 'from-[#e9e1d5] via-[#d9cbb7] to-[#b9a88e] border-white/25';
       case 'banheiro':
-        return 'from-[#10223b] via-[#121638] to-[#0d0720] border-cyan-400/25';
+        return 'from-[#dce8e4] via-[#b9d0c9] to-[#8da99f] border-white/30';
       case 'quarto':
-        return 'from-[#1d0e3b] via-[#14082c] to-[#0a041a] border-indigo-400/30';
+        return 'from-[#d8d5e2] via-[#bcb6cb] to-[#91889f] border-white/30';
       case 'sala':
       default:
-        return 'from-[#2a0e42] via-[#1a082b] to-[#10041c] border-pink-400/25';
+        return 'from-[#e8dfd2] via-[#cdbda7] to-[#a58f76] border-white/30';
     }
   };
 
@@ -527,13 +486,19 @@ export const KittenView: React.FC = () => {
     currentWholeColor || Object.keys(currentPartColors).length > 0
   );
 
-  useEffect(() => {
-    setDetectedGlbClips([]);
-    setRequestedGlbClip(null);
-  }, [resolvedGlbUrl, currentPetType]);
-
   const drawersPortal = (
     <AnimatePresence>
+      {drawerModal === 'status' && (
+        <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/75 p-3 backdrop-blur-md" onClick={() => setDrawerModal('none')}>
+          <motion.section initial={{y:28,opacity:0}} animate={{y:0,opacity:1}} exit={{y:24,opacity:0}} onClick={(e)=>e.stopPropagation()} className="w-full max-w-md rounded-[28px] border border-[#c9b88f]/25 bg-gradient-to-b from-[#343a31] to-[#1c211c] p-5 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between"><div><p className="text-[10px] font-bold tracking-[.2em] text-[#d8bd88]">PAINEL DE CUIDADOS</p><h3 className="text-lg font-bold text-white">Status de {displayName}</h3></div><button type="button" onClick={()=>setDrawerModal('none')} className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white"><X className="h-5 w-5"/></button></div>
+            <div className="space-y-3">
+              {[{label:'Fome',value:hungerVal,icon:Utensils},{label:'Sede',value:thirstVal,icon:Droplets},{label:'Higiene',value:hygieneVal,icon:Bath},{label:'Energia',value:energyVal,icon:Moon},{label:'Diversão',value:funVal,icon:Heart}].map((item)=>{const Icon=item.icon;return <div key={item.label} className="rounded-2xl border border-white/10 bg-white/[.045] p-3"><div className="mb-2 flex items-center justify-between"><span className="flex items-center gap-2 text-xs font-semibold text-white/85"><Icon className="h-4 w-4 text-[#d8bd88]"/>{item.label}</span><span className="text-xs font-bold tabular-nums text-[#f0dfbb]">{item.value}%</span></div><div className="h-2 overflow-hidden rounded-full bg-black/40"><div className="h-full rounded-full bg-gradient-to-r from-[#76578f] via-[#b79ad8] to-[#d8bd88]" style={{width:`${item.value}%`}}/></div></div>})}
+            </div>
+            <p className="mt-4 text-center text-[10px] text-white/45">Nível {kitten.level || 1} · {kitten.xp || 0}/{kitten.maxXp || 100} XP</p>
+          </motion.section>
+        </div>
+      )}
       {drawerModal === 'armario' && (
         <div
           className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md"
@@ -544,12 +509,12 @@ export const KittenView: React.FC = () => {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 40, opacity: 0 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 bg-gradient-to-b from-[#1e0c36] to-[#0a0317] border border-pink-400/35 shadow-2xl max-h-[82vh] overflow-y-auto space-y-4"
+            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 bg-gradient-to-b from-[#1e0c36] to-[#0a0317] border border-sky-400/35 shadow-2xl max-h-[82vh] overflow-y-auto space-y-4"
           >
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <Shirt className="w-4 h-4 text-pink-400" />
+                  <Shirt className="w-4 h-4 text-sky-400" />
                   Armário de {displayName}
                 </h3>
                 <p className="text-[11px] text-purple-200/75">
@@ -569,7 +534,7 @@ export const KittenView: React.FC = () => {
                 { id: 'all' as const, label: 'Tudo' },
                 { id: 'hat' as const, label: 'Chapéus' },
                 { id: 'glasses' as const, label: 'Óculos' },
-                { id: 'collar' as const, label: 'Gravatas' },
+                { id: 'collar' as const, label: 'Coleiras' },
                 { id: 'outfit' as const, label: 'Roupas' },
                 { id: 'accessory' as const, label: 'Acessórios' },
               ].map((f) => (
@@ -579,7 +544,7 @@ export const KittenView: React.FC = () => {
                   onClick={() => setWardrobeSlotFilter(f.id)}
                   className={`px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 border transition cursor-pointer ${
                     wardrobeSlotFilter === f.id
-                      ? 'bg-pink-500 text-white border-pink-300 shadow'
+                      ? 'bg-sky-500 text-white border-sky-300 shadow'
                       : 'bg-purple-950/60 text-purple-200/80 border-purple-500/30 hover:text-white'
                   }`}
                 >
@@ -588,7 +553,7 @@ export const KittenView: React.FC = () => {
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
               {filteredWardrobeItems.map((item) => {
                 const equipped = isItemEquipped(item.id);
                 const slot =
@@ -604,14 +569,18 @@ export const KittenView: React.FC = () => {
                       !item.purchased
                         ? 'bg-purple-950/30 border-white/5 opacity-60'
                         : equipped
-                        ? 'bg-pink-500/25 border-pink-400 shadow-md'
+                        ? 'bg-sky-500/25 border-sky-400 shadow-md'
                         : 'glass-panel-interactive border-purple-500/30'
                     }`}
                   >
-                    <div className="w-10 h-10 rounded-xl bg-purple-950/70 border border-pink-400/25 flex items-center justify-center text-pink-300">
-                      <VectorGlyphIcon name={item.icon} className="w-5 h-5" />
+                    <div className="group/art relative w-full aspect-[1.35] min-h-[116px] sm:min-h-[124px] overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(ellipse_at_50%_70%,rgba(139,92,246,0.24),transparent_68%),linear-gradient(145deg,rgba(30,12,54,0.96),rgba(8,4,22,0.98))] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                      <div className="absolute inset-0 opacity-70" style={{ backgroundImage: 'radial-gradient(circle at 18% 22%, rgba(255,255,255,.28) 0 1px, transparent 1.5px), radial-gradient(circle at 82% 68%, rgba(216,180,254,.24) 0 1px, transparent 1.5px)', backgroundSize: '34px 34px, 46px 46px' }} />
+                      <div className="absolute inset-0 flex items-center justify-center p-2 transition-transform duration-700 group-hover/art:scale-105">
+                        <StoreItemArtwork item={item} colorHex={itemHex} compact />
+                      </div>
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/30 to-transparent" />
                     </div>
-                    <span className="text-xs font-bold text-white line-clamp-1">{item.title}</span>
+                    <span className="w-full min-h-8 flex items-center justify-center text-xs font-bold leading-tight text-white line-clamp-2">{item.title}</span>
 
                     {item.purchased && !isSpectator && (
                       <label className="w-full px-2 py-1 rounded-lg bg-black/30 border border-white/10 flex items-center justify-between text-[10px] text-purple-200 cursor-pointer">
@@ -630,7 +599,12 @@ export const KittenView: React.FC = () => {
                       type="button"
                       disabled={!item.purchased || isSpectator}
                       onClick={() => item.purchased && equipKittenItem(item.id, slot)}
-                      className="w-full min-h-[32px] rounded-xl bg-purple-900/70 border border-pink-400/25 text-[10px] font-bold text-pink-200 flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                      aria-pressed={equipped}
+                      className={`w-full min-h-[36px] rounded-xl border text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors disabled:opacity-50 ${
+                        equipped
+                          ? 'bg-sky-500/25 border-sky-300/60 text-white'
+                          : 'bg-purple-900/70 border-sky-400/25 text-sky-200 hover:bg-purple-800/80'
+                      }`}
                     >
                       {item.purchased ? (
                         equipped ? (
@@ -656,7 +630,7 @@ export const KittenView: React.FC = () => {
                 setDrawerModal('none');
                 setNavTab('loja');
               }}
-              className="w-full min-h-[44px] py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-pink-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full min-h-[44px] py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-sky-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4" />
               Ir para a Loja
@@ -675,7 +649,7 @@ export const KittenView: React.FC = () => {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 40, opacity: 0 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 bg-gradient-to-b from-[#1e0c36] to-[#0a0317] border border-pink-400/35 shadow-2xl max-h-[82vh] overflow-y-auto space-y-4"
+            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 bg-gradient-to-b from-[#1e0c36] to-[#0a0317] border border-sky-400/35 shadow-2xl max-h-[82vh] overflow-y-auto space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-white">
@@ -706,14 +680,14 @@ export const KittenView: React.FC = () => {
                     }}
                     className={`p-3 rounded-2xl border flex items-center justify-between gap-2 transition-all ${
                       isActive
-                        ? 'bg-gradient-to-r from-pink-500/30 to-purple-500/30 border-pink-400'
+                        ? 'bg-gradient-to-r from-sky-500/30 to-purple-500/30 border-sky-400'
                         : isOwned
                         ? 'glass-panel-interactive border-purple-500/30 cursor-pointer'
                         : 'bg-purple-950/20 border-white/5 opacity-60'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-purple-950/60 border border-purple-500/30 flex items-center justify-center text-pink-300 shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-purple-950/60 border border-purple-500/30 flex items-center justify-center text-[#d8c7a9] shrink-0">
                         <VectorGlyphIcon name={species.emoji} className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
@@ -722,7 +696,7 @@ export const KittenView: React.FC = () => {
                             {savedCustomName || species.name}
                           </span>
                           {isActive && (
-                            <span className="bg-pink-500 text-white text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase">
+                            <span className="bg-sky-500 text-white text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase">
                               Ativo
                             </span>
                           )}
@@ -761,13 +735,13 @@ export const KittenView: React.FC = () => {
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.92, opacity: 0, y: 12 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-3xl p-5 bg-gradient-to-b from-[#1b0a2f] via-[#120622] to-[#080214] border border-pink-400/40 shadow-2xl space-y-4 text-center"
+            className="w-full max-w-sm rounded-3xl p-5 bg-gradient-to-b from-[#1b0a2f] via-[#120622] to-[#080214] border border-sky-400/40 shadow-2xl space-y-4 text-center"
           >
             <div className="flex justify-center gap-3 pt-1">
               <span className="w-12 h-12 rounded-2xl bg-purple-950/80 border border-purple-500/30 shadow-md flex items-center justify-center text-purple-200">
                 <VectorGlyphIcon name={currentSpecies.emoji} className="w-6 h-6" />
               </span>
-              <span className="w-12 h-12 rounded-2xl bg-pink-950/80 border border-pink-500/30 shadow-md flex items-center justify-center text-pink-300">
+              <span className="w-12 h-12 rounded-2xl bg-sky-950/80 border border-sky-500/30 shadow-md flex items-center justify-center text-sky-300">
                 <VectorGlyphIcon name={farewellPetTarget.emoji} className="w-6 h-6" />
               </span>
             </div>
@@ -782,7 +756,7 @@ export const KittenView: React.FC = () => {
               onChange={(e) => setSwitchPetName(e.target.value)}
               placeholder={`Nome para ${farewellPetTarget.name.toLowerCase()} (opcional)`}
               maxLength={18}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-purple-950/80 border border-pink-500/40 text-white text-xs font-semibold focus:outline-none focus:border-pink-400 placeholder-purple-400/50"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-purple-950/80 border border-sky-500/40 text-white text-xs font-semibold focus:outline-none focus:border-sky-400 placeholder-purple-400/50"
             />
 
             <div className="flex gap-2.5">
@@ -805,7 +779,7 @@ export const KittenView: React.FC = () => {
                   soundEngine.playSparkle();
                   triggerHeartExplosion(0.5, 0.4);
                 }}
-                className="flex-1 min-h-[44px] rounded-xl bg-gradient-to-r from-pink-600 to-purple-600 text-white text-xs font-bold shadow-md cursor-pointer"
+                className="flex-1 min-h-[44px] rounded-xl bg-gradient-to-r from-sky-600 to-purple-600 text-white text-xs font-bold shadow-md cursor-pointer"
               >
                 Trocar ♡
               </button>
@@ -822,12 +796,12 @@ export const KittenView: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-      className="space-y-3 pb-32 sm:pb-24 max-w-xl mx-auto"
+      className="fixed inset-0 z-[60] h-[100svh] w-screen max-w-none overflow-hidden bg-[#171a16] text-[#f7f3ea]"
     >
       {/* Compact Unified Talking Tom Header */}
-      <div className="glass-panel px-3.5 py-2.5 rounded-2xl border border-pink-500/20 flex items-center justify-between gap-2">
+      <div className="fixed top-2 left-3 right-3 z-[95] mx-auto max-w-2xl glass-panel px-3.5 py-2.5 rounded-2xl border border-white/10 flex items-center justify-between gap-2 bg-[#282a25]/88 backdrop-blur-2xl">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-pink-500 to-purple-600 flex items-center justify-center text-white shadow relative shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#8c9b82] to-[#c3a47a] flex items-center justify-center text-white shadow relative shrink-0">
             <VectorGlyphIcon name={currentSpecies.emoji} className="w-5 h-5" />
             <span className="absolute -bottom-1 -right-1 bg-amber-400 text-purple-950 font-black text-[9px] px-1 py-0.2 rounded-full border border-purple-950">
               {kitten.level || 1}
@@ -844,11 +818,11 @@ export const KittenView: React.FC = () => {
                   placeholder="Nome do pet..."
                   maxLength={18}
                   autoFocus
-                  className="bg-purple-950/90 text-white text-xs font-bold px-2.5 py-1 rounded-lg border border-pink-400/60 outline-none w-28"
+                  className="bg-purple-950/90 text-white text-xs font-bold px-2.5 py-1 rounded-lg border border-sky-400/60 outline-none w-28"
                 />
                 <button
                   type="submit"
-                  className="w-7 h-7 flex items-center justify-center rounded-lg bg-pink-500 text-white cursor-pointer"
+                  className="w-7 h-7 flex items-center justify-center rounded-lg bg-sky-500 text-white cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                 </button>
@@ -862,7 +836,7 @@ export const KittenView: React.FC = () => {
                       setCustomNameInput(kitten.name || '');
                       setIsEditingName(true);
                     }}
-                    className="p-1 text-pink-300/75 hover:text-white cursor-pointer"
+                    className="p-1 text-[#c8b99f]/90 hover:text-white cursor-pointer"
                     title="Renomear"
                   >
                     <Edit2 className="w-3 h-3" />
@@ -874,7 +848,7 @@ export const KittenView: React.FC = () => {
             <div className="flex items-center gap-2">
               <div className="w-20 bg-purple-950/70 h-1.5 rounded-full overflow-hidden">
                 <div
-                  className="bg-gradient-to-r from-pink-400 to-purple-400 h-full transition-all duration-500 rounded-full"
+                  className="bg-gradient-to-r from-[#8eaa8b] to-[#d6bd91] h-full transition-all duration-500 rounded-full"
                   style={{ width: `${Math.min(100, ((kitten.xp || 0) / (kitten.maxXp || 100)) * 100)}%` }}
                 />
               </div>
@@ -891,8 +865,17 @@ export const KittenView: React.FC = () => {
             <span>{coins}</span>
           </div>
           <button
+            type="button"
+            onClick={() => setDrawerModal('status')}
+            className="min-w-[40px] min-h-[40px] rounded-xl glass-panel border border-[#d8bd88]/25 text-[#f0dfbb] flex items-center justify-center cursor-pointer"
+            title="Status do pet"
+            aria-label="Abrir status do pet"
+          >
+            <Activity className="w-4 h-4" />
+          </button>
+          <button
             onClick={() => setDrawerModal('armario')}
-            className="min-w-[40px] min-h-[40px] px-2.5 rounded-xl glass-panel border border-pink-500/25 text-pink-200 hover:text-white flex items-center justify-center gap-1 text-xs font-bold cursor-pointer"
+            className="min-w-[40px] min-h-[40px] px-2.5 rounded-xl glass-panel border border-[#d8c7a9]/25 text-sky-200 hover:text-white flex items-center justify-center gap-1 text-xs font-bold cursor-pointer"
             title="Armário"
           >
             <Shirt className="w-4 h-4" />
@@ -900,7 +883,7 @@ export const KittenView: React.FC = () => {
           </button>
           <button
             onClick={() => setDrawerModal('mascotes')}
-            className="min-w-[40px] min-h-[40px] px-2.5 rounded-xl glass-panel border border-purple-500/25 text-purple-200 hover:text-white flex items-center justify-center gap-1 text-xs font-bold cursor-pointer"
+            className="min-w-[40px] min-h-[40px] px-2.5 rounded-xl glass-panel border border-purple-500/25 text-[#d8c7a9] hover:text-white flex items-center justify-center gap-1 text-xs font-bold cursor-pointer"
             title="Mascotes"
           >
             <PawPrint className="w-4 h-4" />
@@ -911,7 +894,7 @@ export const KittenView: React.FC = () => {
               triggerCue('pet');
               setPetReaction(`${displayName} mandou um som fofo ♡`);
             }}
-            className="min-w-[40px] min-h-[40px] rounded-xl glass-panel border border-pink-500/25 text-pink-300 hover:text-white flex items-center justify-center cursor-pointer"
+            className="min-w-[40px] min-h-[40px] rounded-xl glass-panel border border-sky-500/25 text-sky-300 hover:text-white flex items-center justify-center cursor-pointer"
             title="Ouvir Som"
           >
             <Volume2 className="w-4 h-4" />
@@ -927,7 +910,7 @@ export const KittenView: React.FC = () => {
       )}
 
       {isPetDead && (
-        <div className="p-4 rounded-2xl bg-rose-950/60 border border-rose-400/40 text-center space-y-2">
+        <div className="p-4 rounded-2xl bg-amber-950/60 border border-amber-400/40 text-center space-y-2">
           <p className="text-sm font-bold text-white">{displayName} virou uma estrelinha ♡</p>
           <p className="text-xs text-purple-200/80">
             Adote um novo mascote na Loja para cuidar novamente com a Cozinha e o Pote!
@@ -936,7 +919,7 @@ export const KittenView: React.FC = () => {
             <button
               type="button"
               onClick={() => setExtendedView('loja')}
-              className="min-h-[38px] px-4 rounded-xl bg-gradient-to-r from-pink-600 to-purple-600 text-white text-xs font-bold cursor-pointer"
+              className="min-h-[38px] px-4 rounded-xl bg-gradient-to-r from-sky-600 to-purple-600 text-white text-xs font-bold cursor-pointer"
             >
               Ir para a Loja ♡
             </button>
@@ -947,7 +930,7 @@ export const KittenView: React.FC = () => {
       {needsNaming && !isEditingName && !isSpectator && (
         <form
           onSubmit={handleSaveName}
-          className="flex items-center gap-2 p-2 rounded-2xl bg-pink-500/15 border border-pink-400/35"
+          className="flex items-center gap-2 p-2 rounded-2xl bg-sky-500/15 border border-sky-400/35"
         >
           <input
             type="text"
@@ -955,25 +938,25 @@ export const KittenView: React.FC = () => {
             onChange={(e) => setCustomNameInput(e.target.value)}
             placeholder={`Dê um nome para ${currentSpecies.name.toLowerCase()} ♡`}
             maxLength={18}
-            className="flex-1 bg-purple-950/70 text-white text-xs font-semibold px-3 py-2 rounded-xl border border-pink-400/35 outline-none"
+            className="flex-1 bg-purple-950/70 text-white text-xs font-semibold px-3 py-2 rounded-xl border border-sky-400/35 outline-none"
           />
           <button
             type="submit"
-            className="min-h-[36px] px-3.5 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white text-xs font-bold cursor-pointer"
+            className="min-h-[36px] px-3.5 rounded-xl bg-gradient-to-r from-sky-500 to-purple-600 text-white text-xs font-bold cursor-pointer"
           >
             Salvar
           </button>
         </form>
       )}
 
-      {/* Compact 5 Gauges */}
-      <div className="grid grid-cols-5 gap-1.5">
+      {/* Status fora do palco; será acessado pelo painel de opções. */}
+      <div className="hidden">
         {[
           { label: 'Fome', value: hungerVal, icon: Utensils, targetRoom: 'cozinha' as PetRoom },
           { label: 'Sede', value: thirstVal, icon: Droplets, targetRoom: 'cozinha' as PetRoom },
-          { label: 'Banho', value: hygieneVal, icon: Bath, targetRoom: 'banheiro' as PetRoom },
-          { label: 'Sono', value: energyVal, icon: Moon, targetRoom: 'quarto' as PetRoom },
-          { label: 'Feliz', value: funVal, icon: Heart, targetRoom: 'sala' as PetRoom },
+          { label: 'Higiene', value: hygieneVal, icon: Bath, targetRoom: 'banheiro' as PetRoom },
+          { label: 'Energia', value: energyVal, icon: Moon, targetRoom: 'quarto' as PetRoom },
+          { label: 'Diversão', value: funVal, icon: Heart, targetRoom: 'sala' as PetRoom },
         ].map((meter) => {
           const Icon = meter.icon;
           const isRoomActive = currentRoom === meter.targetRoom;
@@ -985,15 +968,15 @@ export const KittenView: React.FC = () => {
                 setSpongeMode(false);
                 soundEngine.playHeartPop();
               }}
-              className={`min-h-[52px] p-1.5 rounded-2xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${getNeedColor(
+              className={`min-h-[68px] p-2 rounded-2xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${getNeedColor(
                 meter.value
-              )} ${isRoomActive ? 'ring-1 ring-pink-400/80' : 'opacity-85 hover:opacity-100'}`}
+              )} ${isRoomActive ? 'ring-1 ring-sky-400/80' : 'opacity-85 hover:opacity-100'}`}
             >
-              <div className="flex items-center gap-1 text-[10px] font-bold">
+              <div className="flex items-center gap-1 text-[11px] font-bold">
                 <Icon className="w-3 h-3" />
                 <span>{meter.label}</span>
               </div>
-              <div className="w-full bg-black/40 h-1 rounded-full overflow-hidden">
+              <div className="w-full bg-black/40 h-1.5 rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full bg-gradient-to-r ${getNeedBarFill(meter.value)} transition-all duration-500`}
                   style={{ width: `${meter.value}%` }}
@@ -1015,9 +998,11 @@ export const KittenView: React.FC = () => {
           if (touch) handleStageSoapInteract(touch.clientX, touch.clientY, e.currentTarget);
         }}
         onClick={(e) => handleStageSoapInteract(e.clientX, e.clientY, e.currentTarget)}
-        className={`relative rounded-3xl p-3.5 sm:p-4 border bg-gradient-to-b transition-all duration-500 overflow-hidden select-none min-h-[370px] flex flex-col justify-between ${getRoomBackdropClass()}`}
+        className={`fixed inset-0 z-[70] h-[100svh] w-screen rounded-none p-3.5 sm:p-4 border-0 bg-gradient-to-b transition-all duration-500 overflow-hidden select-none flex flex-col justify-between ${getRoomBackdropClass()}`}
       >
-        <div className="relative z-20 flex items-center justify-between gap-2">
+        {/* Cenário 3D real com geometria, materiais, iluminação e sombras por cômodo. */}
+        <RoomEnvironment3D room={currentRoom} sleeping={Boolean(kitten.isSleeping)} />
+        <div className="fixed top-[4.8rem] left-3 right-3 z-[92] flex items-center justify-between gap-2">
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -1030,50 +1015,12 @@ export const KittenView: React.FC = () => {
           </button>
 
           <div className="px-3 py-1 rounded-full bg-black/45 border border-white/10 text-xs font-bold text-white flex items-center gap-1.5">
-            <VectorGlyphIcon name={ROOM_META[currentRoom].iconKey} className="w-3.5 h-3.5 text-pink-300" />
+            <VectorGlyphIcon name={ROOM_META[currentRoom].iconKey} className="w-3.5 h-3.5 text-sky-300" />
             <span>{ROOM_META[currentRoom].title}</span>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="flex items-center bg-black/50 border border-pink-400/30 rounded-full p-0.5 text-[10px] font-bold"
-            >
-              <button
-                type="button"
-                onClick={() => setPetViewMode('design')}
-                className={`px-2 py-0.5 rounded-full transition cursor-pointer ${
-                  petViewMode === 'design'
-                    ? 'bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow'
-                    : 'text-purple-200/75 hover:text-white'
-                }`}
-              >
-                Novo ♡
-              </button>
-              <button
-                type="button"
-                onClick={() => setPetViewMode('3d')}
-                className={`px-2 py-0.5 rounded-full flex items-center gap-1 transition cursor-pointer ${
-                  petViewMode === '3d'
-                    ? 'bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow'
-                    : 'text-purple-200/75 hover:text-white'
-                }`}
-              >
-                <Orbit className="w-3 h-3" />
-                <span>3D</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setPetViewMode('2d')}
-                className={`px-2 py-0.5 rounded-full transition cursor-pointer ${
-                  petViewMode === '2d'
-                    ? 'bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow'
-                    : 'text-purple-200/75 hover:text-white'
-                }`}
-              >
-                2D
-              </button>
-            </div>
+
 
             <button
               onClick={(e) => {
@@ -1088,8 +1035,23 @@ export const KittenView: React.FC = () => {
           </div>
         </div>
 
+        {/* Indicadores compactos em bolhas, sempre visíveis como no jogo de mascote. */}
+        <div className="fixed top-[7.55rem] left-3 right-3 z-[93] flex items-center justify-center gap-2 pointer-events-none">
+          {[
+            { label: 'Fome', value: hungerVal, icon: Utensils },
+            { label: 'Sede', value: thirstVal, icon: Droplets },
+            { label: 'Banho', value: hygieneVal, icon: Bath },
+            { label: 'Energia', value: energyVal, icon: Moon },
+            { label: 'Diversão', value: funVal, icon: Heart },
+          ].map((item) => { const Icon = item.icon; return (
+            <div key={item.label} title={item.label} className="flex h-10 min-w-10 flex-col items-center justify-center rounded-full border-[1.5px] border-emerald-400/90 bg-[#17231e]/85 px-2 text-emerald-50 shadow-[0_2px_12px_rgba(16,185,129,.16)] backdrop-blur-md">
+              <div className="flex items-center gap-1"><Icon className="h-3 w-3 text-emerald-300"/><span className="text-[10px] font-extrabold tabular-nums">{Math.round(item.value)}</span></div>
+            </div>
+          ); })}
+        </div>
+
         {/* Speech Bubble + Corner Paint Bucket */}
-        <div className="relative z-30 flex items-start justify-between gap-2 mt-2">
+        <div className="fixed top-[10.35rem] left-3 right-3 z-[92] flex items-start justify-between gap-2 mt-2 pointer-events-none">
           <div className="w-10 shrink-0" />
           <motion.div
             key={petReaction}
@@ -1102,8 +1064,6 @@ export const KittenView: React.FC = () => {
           <PetPaintBucketButton
             paintMode={paintMode}
             selectedHex={paintHex}
-            activePart={activePaintPart}
-            currentPartColors={currentPartColors}
             hasCustomColors={hasCustomColors}
             disabled={isSpectator || isPetDead}
             onTogglePaintMode={() => {
@@ -1114,9 +1074,6 @@ export const KittenView: React.FC = () => {
               });
             }}
             onSelectHex={setPaintHex}
-            onSelectPart={setActivePaintPart}
-            onPaintActivePart={(part, hex) => applyPaintColorToPart(part, hex)}
-            onApplyCoatPreset={handleApplyCoatPreset}
             onFillAll={(hex) => {
               if (isSpectator) return;
               setPetColor(currentPetType, hex);
@@ -1125,14 +1082,13 @@ export const KittenView: React.FC = () => {
             onClearColors={() => {
               if (isSpectator) return;
               clearPetPartColors(currentPetType);
-              setPaintHex(DEFAULT_CAT_COAT.parts[activePaintPart] || DEFAULT_CAT_COAT.parts.body);
-              setPetReaction(`Pelagem natural de ${displayName} restaurada! ♡`);
+              setPetReaction(`Cores originais de ${displayName} restauradas! ♡`);
             }}
           />
         </div>
 
-        {/* Center Pet Stage (Unified across Novo ♡, 3D, and 2D) */}
-        <div ref={stageRef} className="relative z-20 flex items-center justify-center my-1 min-h-[245px]">
+        {/* Palco 3D principal do mascote GLB */}
+        <div ref={stageRef} className="absolute inset-0 z-20 flex items-center justify-center min-h-0 pointer-events-none">
           <AnimatePresence>
             {floatingBubbles.map((bubble) => (
               <motion.button
@@ -1158,7 +1114,7 @@ export const KittenView: React.FC = () => {
                 initial={{ y: 90, scale: 1.3, opacity: 1 }}
                 animate={{ y: -5, scale: 0.5, opacity: 0 }}
                 transition={{ duration: 0.75, ease: 'easeInOut' }}
-                className="absolute z-40 p-3 rounded-full bg-pink-500/80 text-white shadow-lg pointer-events-none"
+                className="absolute z-40 p-3 rounded-full bg-sky-500/80 text-white shadow-lg pointer-events-none"
               >
                 <VectorGlyphIcon name={flyingFood.iconKey} className="w-7 h-7" />
               </motion.div>
@@ -1173,7 +1129,7 @@ export const KittenView: React.FC = () => {
                   : { rotate: [0, 360], x: [-24, 24, -24], y: [0, -24, 0] }
               }
               transition={{ duration: 1.4, repeat: Infinity }}
-              className="absolute z-30 top-6 left-8 p-2.5 rounded-full bg-purple-600/80 text-pink-200 pointer-events-none"
+              className="absolute z-30 top-6 left-8 p-2.5 rounded-full bg-purple-600/80 text-sky-200 pointer-events-none"
             >
               <VectorGlyphIcon name={activeToyIcon} className="w-6 h-6" />
             </motion.div>
@@ -1184,7 +1140,7 @@ export const KittenView: React.FC = () => {
               onClick={(e) => {
                 e.stopPropagation();
                 toggleSleepKitten();
-                triggerCue(kitten.isSleeping ? 'idle' : 'sleep');
+                triggerCue(kitten.isSleeping ? 'wake' : 'sleep');
               }}
               className={`absolute left-2 bottom-2 z-30 min-w-[52px] min-h-[52px] p-2 rounded-2xl border flex flex-col items-center gap-0.5 transition-all cursor-pointer shadow-lg ${
                 kitten.isSleeping
@@ -1194,13 +1150,18 @@ export const KittenView: React.FC = () => {
             >
               <Lamp className="w-5 h-5" />
               <span className="text-[10px] font-bold">
-                {kitten.isSleeping ? 'Acordar' : 'Dormir'}
+{kitten.isSleeping ? 'Acordar' : 'Dormir'}
               </span>
             </button>
           )}
 
           {petViewMode === 'design' ? (
             <div className="w-full relative">
+              {!isSpectator && currentPetType === 'cat' && (
+                <>
+
+                </>
+              )}
               <ModelViewerPetStage
                 embedded
                 src={resolvedGlbUrl}
@@ -1220,25 +1181,18 @@ export const KittenView: React.FC = () => {
                 isShowering={isShowering}
                 danceMove={danceMove}
                 actionCue={actionCue}
-                requestedClip={requestedGlbClip}
-                onAnimationsDetected={setDetectedGlbClips}
                 onPaintPart={handlePaintPart}
                 onPetTap={() => handleBodyClick('head')}
                 fallback={
-                  <PetCanvas3D
-                    petType={currentPetType}
-                    kitten={kitten}
-                    danceMove={danceMove}
-                    hasSoapFoam={soapFoamActive}
-                    isShowering={isShowering}
-                    customModelUrl={resolvedGlbUrl}
-                    paintMode={paintMode}
-                    actionCue={actionCue}
-                    requestedClip={requestedGlbClip}
-                    onAnimationsDetected={setDetectedGlbClips}
-                    onPetTouch={handleBodyClick}
-                    onPaintPart={handlePaintPart}
-                  />
+                  <div className="flex min-h-[270px] w-full flex-col items-center justify-center gap-3 rounded-[28px] border border-violet-200/15 bg-slate-950/35 px-6 text-center">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-full border border-violet-200/20 bg-violet-300/10 text-violet-100">
+                      <Sparkles className="h-6 w-6" aria-hidden="true" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm font-semibold text-white">Preparando o modelo 3D</p>
+                      <p className="max-w-[240px] text-xs leading-relaxed text-white/60">O gatinho aparecerá aqui assim que o GLB terminar de carregar.</p>
+                    </div>
+                  </div>
                 }
               />
             </div>
@@ -1253,8 +1207,6 @@ export const KittenView: React.FC = () => {
                 customModelUrl={resolvedGlbUrl}
                 paintMode={paintMode}
                 actionCue={actionCue}
-                requestedClip={requestedGlbClip}
-                onAnimationsDetected={setDetectedGlbClips}
                 onPetTouch={handleBodyClick}
                 onPaintPart={handlePaintPart}
               />
@@ -1283,92 +1235,87 @@ export const KittenView: React.FC = () => {
                 `${currentSpecies.name} · Nível ${kitten.level || 1}`
               );
             }}
-            className="absolute bottom-2 right-2 z-30 min-h-[36px] px-3 rounded-full bg-black/70 border border-pink-400/40 text-pink-200 hover:text-white text-[11px] font-bold flex items-center gap-1.5 shadow-lg cursor-pointer"
+            className="absolute bottom-2 right-2 z-30 min-h-[36px] px-3 rounded-full bg-black/70 border border-sky-400/40 text-sky-200 hover:text-white text-[11px] font-bold flex items-center gap-1.5 shadow-lg cursor-pointer"
             title="Fotografar Mascote para Galeria"
           >
-            <Camera className="w-3.5 h-3.5 text-pink-400" />
+            <Camera className="w-3.5 h-3.5 text-sky-400" />
             <span>Foto Virtual</span>
           </button>
         </div>
 
-        {/* Compact Dance Strip */}
-        <div className="relative z-20 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-          {[
-            { move: 'dance' as const, Icon: Music, label: 'Dançar', msg: `${displayName} dançando ao som do amor ♡` },
-            { move: 'spin' as const, Icon: RefreshCw, label: 'Pirueta', msg: `Pirueta perfeita de ${displayName}!` },
-            { move: 'jump' as const, Icon: ArrowUp, label: 'Pular', msg: `Pulo alegre de felicidade!` },
-            { move: 'wave' as const, Icon: Hand, label: 'Acenar', msg: `${displayName} está acenando pra você ♡` },
-            { move: 'kiss' as const, Icon: Heart, label: 'Beijo', msg: `Muuuack! Um beijinho pra você ♡` },
-          ].map((btn) => {
-            const active = danceMove === btn.move;
-            const BtnIcon = btn.Icon;
-            return (
-              <button
-                key={btn.move}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  triggerDanceMove(btn.move, btn.label, btn.msg);
-                }}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1 shrink-0 border transition cursor-pointer active:scale-95 ${
-                  active
-                    ? 'bg-gradient-to-r from-pink-500 to-purple-600 text-white border-pink-300'
-                    : 'bg-black/45 border-white/15 text-pink-100 hover:bg-white/10'
-                }`}
-              >
-                <BtnIcon className="w-3 h-3" />
-                <span>{btn.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Auto-Detected Embedded .GLB Animations Strip */}
-        {detectedGlbClips.length > 0 && petViewMode !== '2d' && (
-          <div className="relative z-20 pt-1">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-              <span className="px-2 py-1 rounded-md bg-white/10 border border-white/15 text-[9px] font-bold uppercase tracking-wider text-zinc-200 shrink-0">
-                Animações .GLB ({detectedGlbClips.length})
-              </span>
-              {detectedGlbClips.map((clipName) => {
-                const isSelected = requestedGlbClip?.name === clipName;
-                const friendly = translateGlbClipLabel(clipName);
-                return (
-                  <button
-                    key={clipName}
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setRequestedGlbClip({ name: clipName, tick: Date.now() });
-                      soundEngine.playHeartPop();
-                      setPetReaction(`${displayName}: ${friendly} ♡`);
-                    }}
-                    className={`px-2.5 py-1 rounded-full text-[10px] font-semibold shrink-0 border transition cursor-pointer active:scale-95 ${
-                      isSelected
-                        ? 'bg-white text-zinc-950 border-white shadow'
-                        : 'bg-black/50 border-white/15 text-zinc-200 hover:bg-white/10'
-                    }`}
-                    title={`Reproduzir animação "${clipName}" do .GLB`}
-                  >
-                    {friendly}
-                  </button>
-                );
-              })}
-            </div>
+        {/* Menu radial de ações rápidas do pet */}
+        <div className="nm-pet-action-wheel fixed bottom-[5.7rem] left-1/2 z-[92] flex -translate-x-1/2 justify-center py-1">
+          <div className="relative h-44 w-64 max-w-full">
+            <AnimatePresence>
+              {isActionWheelOpen && (
+                <>
+                  {[
+                    { move: 'dance' as const, emoji: '💃', label: 'Dançar', msg: displayName + ' dançando ao som do amor ♡', top: '2%', left: '50%' },
+                    { move: 'spin' as const, emoji: '🌀', label: 'Pirueta', msg: 'Pirueta perfeita de ' + displayName + '!', top: '24%', left: '88%' },
+                    { move: 'jump' as const, emoji: '🐾', label: 'Pular', msg: 'Um pulinho de felicidade!', top: '76%', left: '76%' },
+                    { move: 'wave' as const, emoji: '🐕', label: currentPetType === 'dog' ? 'Dar a pata' : 'Acenar', msg: displayName + ' está mandando um carinho pra você ♡', top: '76%', left: '24%' },
+                    { move: 'kiss' as const, emoji: '💋', label: 'Beijo', msg: 'Um beijinho só seu ♡', top: '24%', left: '12%' },
+                    { move: 'special' as const, emoji: currentPetType === 'dog' ? '🐶' : '🔊', label: currentPetType === 'dog' ? 'Latir' : currentPetType === 'cat' ? 'Ronronar' : 'Fazer som', msg: displayName + ' respondeu ao seu chamado!', top: '98%', left: '50%' },
+                  ].map((action) => (
+                    <motion.button
+                      key={action.move}
+                      type="button"
+                      initial={{ opacity: 0, scale: 0.35, x: '-50%', y: '-50%' }}
+                      animate={{ opacity: 1, scale: 1, x: '-50%', y: '-50%' }}
+                      exit={{ opacity: 0, scale: 0.35, x: '-50%', y: '-50%' }}
+                      transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (action.move === 'special') {
+                          if (currentPetType === 'dog') soundEngine.playBark();
+                          else if (currentPetType === 'cat') soundEngine.playPurr();
+                          else playSpeciesSound();
+                          triggerCue('pet');
+                          setPetReaction(action.msg);
+                        } else {
+                          triggerDanceMove(action.move, action.label, action.msg);
+                        }
+                        setIsActionWheelOpen(false);
+                      }}
+                      style={{ position: 'absolute', top: action.top, left: action.left }}
+                      className={danceMove === action.move
+                        ? "w-[68px] min-h-[62px] rounded-2xl border border-amber-200/70 bg-gradient-to-br from-blue-500/85 to-violet-600/90 text-white backdrop-blur-xl shadow-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer active:scale-95"
+                        : "w-[68px] min-h-[62px] rounded-2xl border border-white/20 bg-[#0b1730]/95 text-white hover:border-amber-200/60 backdrop-blur-xl shadow-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer active:scale-95"}
+                    >
+                      <span className="text-xl leading-none">{action.emoji}</span>
+                      <span className="text-[9px] font-bold leading-tight">{action.label}</span>
+                      
+                    </motion.button>
+                  ))}
+                </>
+              )}
+            </AnimatePresence>
+            <motion.button
+              type="button"
+              aria-expanded={isActionWheelOpen}
+              aria-label={isActionWheelOpen ? 'Fechar ações do pet' : 'Abrir ações do pet'}
+              onClick={() => setIsActionWheelOpen((open) => !open)}
+              whileTap={{ scale: 0.92 }}
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-[70px] h-[70px] rounded-full bg-gradient-to-br from-sky-500 via-violet-600 to-[#b79658] border-2 border-amber-100/70 text-white shadow-[0_8px_28px_rgba(96,165,250,.35)] flex flex-col items-center justify-center gap-0.5"
+            >
+              <PawPrint className="w-6 h-6" />
+              <span className="text-[9px] font-extrabold">{isActionWheelOpen ? 'Fechar' : 'Ações'}</span>
+            </motion.button>
           </div>
-        )}
-
+        </div>
         {/* Room Action Tray */}
-        <div className="relative z-20 pt-2">
+        <div className="nm-pet-room-tray fixed bottom-[5.6rem] left-3 right-3 z-[92] pt-2">
           {currentRoom === 'sala' && (
             <div className="grid grid-cols-4 gap-2">
               <button
                 disabled={isSpectator}
                 onClick={() => handleBodyClick('head')}
-                className="min-h-[58px] p-2 rounded-2xl bg-pink-500/20 hover:bg-pink-500/30 border border-pink-400/30 flex flex-col items-center justify-center gap-1 cursor-pointer active:scale-95 transition disabled:opacity-50"
+                className="min-h-[58px] p-2 rounded-2xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 flex flex-col items-center justify-center gap-1 cursor-pointer active:scale-95 transition disabled:opacity-50"
               >
-                <Heart className="w-5 h-5 text-pink-300" />
-                <span className="text-[10px] font-bold text-white">Carinho</span>
+                <Heart className="w-5 h-5 text-sky-300" />
+                <span className="text-[10px] font-bold text-white">
+                  Carinho
+                </span>
               </button>
               {[
                 { name: 'Novelo de Lã', label: 'Novelo', iconKey: 'sparkles' },
@@ -1382,56 +1329,17 @@ export const KittenView: React.FC = () => {
                   className="min-h-[58px] p-2 rounded-2xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/30 flex flex-col items-center justify-center gap-1 cursor-pointer active:scale-95 transition disabled:opacity-50"
                 >
                   <VectorGlyphIcon name={toy.iconKey} className="w-5 h-5 text-purple-200" />
-                  <span className="text-[10px] font-bold text-white">{toy.label}</span>
+                  <span className="text-[10px] font-bold text-white">
+                    {toy.label}
+                  </span>
                 </button>
               ))}
             </div>
           )}
 
           {currentRoom === 'cozinha' && (
-            <div className="space-y-2.5">
-              {!hasKitchenAndBowl && !isSpectator && (
-                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-amber-500/15 border border-amber-400/35 text-[11px] text-amber-100">
-                  <span>Compre a Cozinha e coloque o Pote de Ração na Casa dos Sonhos para alimentar!</span>
-                  <button
-                    type="button"
-                    onClick={() => setExtendedView('casa')}
-                    className="px-2.5 py-1 rounded-xl bg-amber-500/30 hover:bg-amber-500/45 text-white font-bold flex items-center gap-1 shrink-0 cursor-pointer"
-                  >
-                    <Home className="w-3 h-3" />
-                    <span>Casa</span>
-                  </button>
-                </div>
-              )}
-              <div className="grid grid-cols-4 gap-2">
-                {getFoodMenu().map((food) => (
-                  <button
-                    key={food.name}
-                    onClick={() => handleFeed(food.name, food.iconKey, food.hunger, food.happy)}
-                    disabled={isSpectator}
-                    className="min-h-[60px] p-2 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 flex flex-col items-center justify-center gap-1 cursor-pointer active:scale-95 transition disabled:opacity-50"
-                  >
-                    <VectorGlyphIcon name={food.iconKey} className="w-5 h-5 text-amber-300" />
-                    <span className="text-[10px] font-bold text-white leading-tight line-clamp-1">
-                      {food.name}
-                    </span>
-                  </button>
-                ))}
-                <button
-                  onClick={handleDrinkWater}
-                  disabled={isSpectator}
-                  className="min-h-[60px] p-2 rounded-2xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/35 flex flex-col items-center justify-center gap-1 cursor-pointer active:scale-95 transition disabled:opacity-50"
-                >
-                  <Droplets className="w-5 h-5 text-cyan-300" />
-                  <span className="text-[10px] font-bold text-white leading-tight">Água</span>
-                </button>
-              </div>
-
-              <PetFoodTable
-                mode="kitchen"
-                compactHeader
-                onFeedFromKitchen={handleFeedFromKitchen}
-              />
+            <div className="rounded-2xl border border-amber-300/20 bg-amber-950/15 px-3 py-2 text-center text-[11px] text-amber-100/80">
+              A cozinha está pronta. Use Comida no menu inferior para escolher um alimento.
             </div>
           )}
 
@@ -1478,7 +1386,9 @@ export const KittenView: React.FC = () => {
                   className="min-h-[56px] px-3 py-2 rounded-2xl bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/40 text-white flex items-center justify-center gap-2 cursor-pointer transition active:scale-95 disabled:opacity-50"
                 >
                   <ShowerHead className="w-5 h-5 text-sky-300" />
-                  <span className="text-xs font-bold">Chuveiro</span>
+                  <span className="text-xs font-bold">
+                    Chuveiro
+                  </span>
                 </button>
               </div>
             </div>
@@ -1498,7 +1408,7 @@ export const KittenView: React.FC = () => {
               <button
                 onClick={() => {
                   toggleSleepKitten();
-                  triggerCue(kitten.isSleeping ? 'idle' : 'sleep');
+                  triggerCue(kitten.isSleeping ? 'wake' : 'sleep');
                 }}
                 disabled={isSpectator}
                 className={`min-h-[42px] px-4 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50 ${
@@ -1508,39 +1418,53 @@ export const KittenView: React.FC = () => {
                 }`}
               >
                 {kitten.isSleeping ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-                <span>{kitten.isSleeping ? 'Acordar' : 'Dormir'}</span>
+                <span>
+{kitten.isSleeping ? 'Acordar' : 'Dormir'}
+                </span>
               </button>
             </div>
           )}
         </div>
       </div>
 
-      {/* Bottom 4-Room Dock */}
-      <div className="grid grid-cols-4 gap-2 glass-panel p-1.5 rounded-2xl border border-pink-500/20">
-        {ROOM_ORDER.map((room) => {
-          const meta = ROOM_META[room];
-          const isActive = currentRoom === room;
-          const RoomIcon =
-            room === 'sala' ? Sofa : room === 'cozinha' ? Utensils : room === 'banheiro' ? Bath : BedDouble;
-          return (
-            <button
-              key={room}
-              onClick={() => {
-                setCurrentRoom(room);
-                setSpongeMode(false);
-                soundEngine.playHeartPop();
-              }}
-              className={`min-h-[46px] rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold transition-all cursor-pointer ${
-                isActive
-                  ? 'bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-md'
-                  : 'text-purple-200/75 hover:text-white hover:bg-white/5'
-              }`}
+      {/* Painel de alimentação: abre pelo item central da barra de jogo inferior */}
+      <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.6rem)] left-1/2 z-[110] w-[min(340px,calc(100vw-1.5rem))] -translate-x-1/2">
+        <AnimatePresence>
+          {isFoodMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: 14, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.96 }}
+              className="rounded-3xl border border-amber-200/25 bg-[#170d29]/96 p-3 shadow-[0_18px_55px_rgba(0,0,0,.55)] backdrop-blur-2xl"
             >
-              <RoomIcon className="w-4 h-4" />
-              <span className="hidden xs:inline sm:inline">{meta.label}</span>
-            </button>
-          );
-        })}
+              <div className="mb-2 flex items-center justify-between px-1">
+                <div><p className="text-sm font-extrabold text-white">Comidinhas de {displayName}</p><p className="text-[10px] text-amber-100/65">Escolha algo gostoso para ele</p></div>
+                <button type="button" onClick={() => setIsFoodMenuOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white" aria-label="Fechar comidas"><X className="h-4 w-4" /></button>
+              </div>
+              {!hasKitchenAndBowl && !isSpectator && <button type="button" onClick={() => { setIsFoodMenuOpen(false); setExtendedView('casa'); }} className="mb-2 w-full rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-left text-[10px] text-amber-100">A cozinha e o pote da Casa liberam a alimentação completa. Abrir a Casa.</button>}
+              <div className="grid grid-cols-2 gap-2">
+                {getFoodMenu().map((food) => <button key={food.name} type="button" onClick={() => handleFeed(food.name, food.iconKey, food.hunger, food.happy)} disabled={isSpectator} className="flex min-h-[56px] items-center gap-2 rounded-2xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-left transition active:scale-95 disabled:opacity-45"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-300/15 text-amber-200"><VectorGlyphIcon name={food.iconKey} className="h-5 w-5" /></span><span className="min-w-0"><span className="block truncate text-xs font-bold text-white">{food.name}</span><span className="text-[9px] text-amber-100/65">`+ ${food.hunger} fome`</span></span></button>)}
+                <button type="button" onClick={handleDrinkWater} disabled={isSpectator} className="flex min-h-[56px] items-center gap-2 rounded-2xl border border-cyan-300/25 bg-cyan-400/10 px-3 py-2 text-left transition active:scale-95 disabled:opacity-45"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-300/15 text-cyan-200"><Droplets className="h-5 w-5" /></span><span><span className="block text-xs font-bold text-white">Água fresca</span><span className="text-[9px] text-cyan-100/65">Matar a sede</span></span></button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* Barra de jogo inferior inspirada no fluxo de cuidados do My Talking Tom */}
+      <div className="nm-pet-controls fixed inset-x-0 bottom-0 z-[115] px-2 pb-[max(env(safe-area-inset-bottom),.45rem)] pt-2">
+        <div className="nm-pet-dock mx-auto grid max-w-md grid-cols-5 gap-1.5 rounded-[26px] border border-white/15 bg-[#100a20]/95 p-1.5 shadow-[0_-8px_36px_rgba(8,5,20,.55)] backdrop-blur-2xl">
+          {[
+            { key: 'loja', label: 'Loja', icon: ShoppingBag, active: false, run: () => setExtendedView('loja'), tone: 'text-amber-200' },
+            { key: 'brincar', label: 'Brincar', icon: Gamepad2, active: currentRoom === 'sala', run: () => { setCurrentRoom('sala'); setIsFoodMenuOpen(false); setIsActionWheelOpen(true); }, tone: 'text-violet-200' },
+            { key: 'comida', label: 'Comida', icon: Utensils, active: currentRoom === 'cozinha' || isFoodMenuOpen, run: () => { setCurrentRoom('cozinha'); setIsFoodMenuOpen((open) => !open); setSpongeMode(false); setIsActionWheelOpen(false); }, tone: 'text-amber-200' },
+            { key: 'banho', label: 'Banho', icon: Bath, active: currentRoom === 'banheiro', run: () => { setCurrentRoom('banheiro'); setIsFoodMenuOpen(false); setSpongeMode(false); setIsActionWheelOpen(false); }, tone: 'text-cyan-200' },
+            { key: 'dormir', label: kitten.isSleeping ? 'Acordar' : 'Dormir', icon: Moon, active: currentRoom === 'quarto', run: () => { setCurrentRoom('quarto'); setIsFoodMenuOpen(false); setIsActionWheelOpen(false); if (!isSpectator) { toggleSleepKitten(); triggerCue(kitten.isSleeping ? 'wake' : 'sleep'); } }, tone: 'text-indigo-200' },
+          ].map((item) => {
+            const Icon = item.icon;
+            return <button key={item.key} type="button" onClick={item.run} aria-label={item.label} className={`flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-[19px] px-1 text-[9px] font-extrabold transition-all active:scale-95 ${item.active ? 'bg-gradient-to-b from-violet-500/35 to-sky-500/25 text-white ring-1 ring-white/20 shadow-inner' : 'text-white/70 hover:bg-white/5 hover:text-white'}`}><Icon className={`h-5 w-5 ${item.tone}`} /><span>{item.label}</span></button>;
+          })}
+        </div>
       </div>
 
       {typeof document !== 'undefined' && createPortal(drawersPortal, document.body)}

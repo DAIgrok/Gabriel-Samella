@@ -3,11 +3,16 @@ import type { PetDanceMove } from '../components/3d/PetCanvas3D';
 export type PetActionCueType =
   | 'idle'
   | 'pet'
+  | 'petHead'
+  | 'petBelly'
+  | 'highFive'
   | 'feed'
   | 'water'
   | 'bath'
   | 'play'
   | 'sleep'
+  | 'wake'
+  | 'room'
   | 'dance'
   | 'spin'
   | 'jump'
@@ -20,14 +25,14 @@ export interface PetAnimationCue {
 }
 
 export const PET_PAINT_SWATCHES = [
-  { hex: '#e69f58', label: 'Caramelo Natural' },
-  { hex: '#ffffff', label: 'Branco Neve' },
-  { hex: '#fde68a', label: 'Creme Doce' },
-  { hex: '#94a3b8', label: 'Cinza Rajado' },
-  { hex: '#f472b6', label: 'Rosa Doce' },
-  { hex: '#a855f7', label: 'Roxo Mágico' },
-  { hex: '#38bdf8', label: 'Azul Celeste' },
-  { hex: '#1e1b2e', label: 'Preto Noite' },
+  { hex: '#f8fafc', label: 'Branco Pérola' },
+  { hex: '#a78bfa', label: 'Lavanda' },
+  { hex: '#6d5bd0', label: 'Violeta Profundo' },
+  { hex: '#d6b56d', label: 'Dourado Champagne' },
+  { hex: '#f2dca3', label: 'Ouro Claro' },
+  { hex: '#60a5fa', label: 'Safira' },
+  { hex: '#7dd3c7', label: 'Menta Suave' },
+  { hex: '#172033', label: 'Azul Noite' },
 ];
 
 export const PAINT_PART_LABELS: Record<string, string> = {
@@ -38,7 +43,6 @@ export const PAINT_PART_LABELS: Record<string, string> = {
   belly: 'Barriguinha',
   paws: 'Patinhas',
   tail: 'Rabinho',
-  eyes: 'Olhos',
   cheeks: 'Bochechas',
   nose: 'Narizinho',
 };
@@ -132,8 +136,28 @@ export function getDesiredGlbClipCandidates(params: {
 
   if (isBathing || cueType === 'bath') {
     return {
-      candidates: ['Happy', 'Dig', 'Jump', 'Shake', 'Stand', 'Idle'],
+      candidates: ['Dig', 'Happy', 'Stand', 'Jump', 'Idle'],
     };
+  }
+
+  if (cueType === 'petHead') {
+    return { candidates: ['Happy', 'Stand', 'Idle'] };
+  }
+
+  if (cueType === 'petBelly') {
+    return { candidates: ['SitIdle', 'Happy', 'Sit', 'Idle'] };
+  }
+
+  if (cueType === 'highFive') {
+    return { candidates: ['Happy', 'Stand', 'SitStandUp', 'Idle'] };
+  }
+
+  if (cueType === 'wake') {
+    return { candidates: ['SitStandUp', 'Stand', 'Happy', 'Idle'] };
+  }
+
+  if (cueType === 'room') {
+    return { candidates: ['Walk', 'Walk_2', 'Run', 'Idle'] };
   }
 
   if (danceMove === 'jump' || cueType === 'jump') {
