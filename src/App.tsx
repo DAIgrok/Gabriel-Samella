@@ -242,7 +242,7 @@ const MainAppContent: React.FC = () => {
             {extendedView === 'metas' && <GoalsView />}
             {extendedView === 'calendario' && <CalendarView />}
             {extendedView === 'jogos' && <GamesView />}
-            {extendedView === 'gatinho' && <KittenView />}
+            {extendedView === 'gatinho' && <MaintenanceView title="Nosso Pet" description="O cantinho do nosso pet está temporariamente fechado para manutenção. Estamos preparando uma nova experiência e o seu progresso e os dados do pet continuam preservados." />}
             {extendedView === 'loja' && <StoreView />}
             {extendedView === 'conversas' && <ChatView />}
             {(extendedView === 'perfil' || extendedView === 'config') && (
