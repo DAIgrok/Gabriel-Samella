@@ -41,7 +41,7 @@ export const Sidebar: React.FC = () => {
 
   return (
     <aside
-      className="hidden lg:flex flex-col items-center justify-between w-24 flex-shrink-0 min-h-screen py-5 border-r border-purple-500/20 bg-[#090314]/90 backdrop-blur-xl z-30 select-none sticky top-0"
+      className="hidden lg:flex flex-col items-center justify-between w-24 flex-shrink-0 min-h-screen py-5 nm-side-rail border-r border-purple-300/15 z-30 select-none sticky top-0"
       style={{ maxHeight: '100vh' }}
     >
       {/* Top: Hamburger Menu */}
