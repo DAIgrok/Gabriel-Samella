@@ -478,6 +478,9 @@ export const LoginScreen: React.FC = () => {
           <div className="nm-liquid-refract-rim" aria-hidden="true" />
           <div className="nm-liquid-meniscus" aria-hidden="true" />
           <div className="nm-liquid-grain" aria-hidden="true" />
+          <div className="nm-login-prism-glow" aria-hidden="true" />
+          <div className="nm-login-vfx-stars" aria-hidden="true" />
+          <div className="nm-login-edge-glint" aria-hidden="true" />
 
           {/* Top luminous champagne-white hairline gleam */}
           <div
