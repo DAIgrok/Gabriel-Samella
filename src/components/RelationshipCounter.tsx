@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Gift, Heart, Clock } from 'lucide-react';
+import { Calendar, Heart, Clock } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   PumpkinCrestIcon,
@@ -95,7 +95,6 @@ export const RelationshipCounter: React.FC = () => {
     triggerEasterEgg,
     triggerHeartExplosion,
     activeSeasonalEvent,
-    claimSeasonalProp,
   } = useApp();
   const startIso = config.anniversaryDate || '2023-06-12T00:00:00';
 
@@ -152,27 +151,7 @@ export const RelationshipCounter: React.FC = () => {
       : 'border-purple-500/25 shadow-[0_10px_35px_rgba(0,0,0,0.6)]';
 
   return (
-    <div className="relative pt-3 sm:pt-3">
-      {/* Presente sazonal preservado sem duplicar o mascote 3D */}
-      {activeSeasonalEvent === 'natal' && (
-        <button
-          type="button"
-          onClick={() =>
-            claimSeasonalProp(
-              'santa-counter-topper',
-              6,
-              'Presente de Natal encontrado no contador!'
-            )
-          }
-          title="Resgatar mimo de Natal"
-          aria-label="Resgatar mimo de Natal"
-          className="absolute -top-2 right-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-amber-200/35 bg-[#17243b]/95 px-3 py-1.5 text-[10px] font-semibold text-amber-100 shadow-[0_8px_22px_rgba(0,0,0,.28)] transition hover:-translate-y-0.5 hover:border-amber-100/60"
-        >
-          <Gift className="h-3.5 w-3.5" />
-          <span>Mimo de Natal</span>
-        </button>
-      )}
-
+    <div className="relative">
       <div
         className={`rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-[#160a2c]/90 via-[#0e051c]/90 to-[#070210]/95 border ${borderTheme} relative overflow-hidden backdrop-blur-xl flex flex-col justify-between`}
       >
@@ -187,19 +166,15 @@ export const RelationshipCounter: React.FC = () => {
               <Heart className="w-4 h-4 text-pink-400 stroke-[2.2]" />
             )}
             <h3 className="text-sm font-semibold text-white tracking-wide">
-              Nosso tempo juntos
+              Quanto tempo estamos juntos
             </h3>
           </div>
 
-          <div
-            className="flex items-center gap-2"
-          >
-            <span className="whitespace-nowrap text-[10px] font-semibold text-amber-100/75 tabular-nums">
-              {timeDiff.totalDays.toLocaleString('pt-BR')} dias de nós
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded-full bg-pink-500/15 border border-pink-400/30 text-[10px] font-bold text-pink-200 tabular-nums">
+              {timeDiff.totalDays} dias no total
             </span>
             <button
-              type="button"
-              aria-label="Enviar carinho ao contador"
               onClick={handleHeartClick}
               className="text-pink-400/70 hover:text-pink-300 transition-colors cursor-pointer"
               title="Surpresa do coração"
@@ -210,33 +185,36 @@ export const RelationshipCounter: React.FC = () => {
         </div>
 
       {/* Detailed Chronometer: Years / Months / Days + Hours / Minutes / Seconds */}
-      <div className="space-y-3 my-2">
-        <div className="grid grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-white/[0.025]">
+      <div className="space-y-2 my-1">
+        <div className="grid grid-cols-3 gap-2">
           {topUnits.map((unit) => (
-            <div key={unit.label} className="px-1 py-3 text-center">
-              <span className={`block font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums ${unit.accent}`}>
+            <div
+              key={unit.label}
+              className="rounded-2xl py-2 px-1 bg-purple-950/55 border border-purple-500/25 text-center shadow-inner"
+            >
+              <span className={`text-xl sm:text-2xl font-bold tracking-tight font-display block tabular-nums ${unit.accent}`}>
                 {unit.value}
               </span>
-              <span className="mt-0.5 block text-[9px] sm:text-[10px] uppercase tracking-[0.14em] text-purple-200/70">
+              <span className="text-[11px] text-purple-200/75 font-medium">
                 {unit.label}
               </span>
             </div>
           ))}
         </div>
 
-        <div aria-live="off" className="flex items-center justify-center gap-1.5 sm:gap-2.5 rounded-full border border-pink-300/15 bg-black/25 px-2.5 py-2">
-          {liveUnits.map((unit, index) => (
-            <React.Fragment key={unit.label}>
-              {index > 0 && <span aria-hidden="true" className="text-sm text-pink-200/40">:</span>}
-              <div className="flex items-baseline gap-1">
-                <span className="font-mono text-base sm:text-lg font-semibold tracking-tight text-white tabular-nums">
-                  {unit.value}
-                </span>
-                <span className="text-[9px] sm:text-[10px] text-purple-200/65">
-                  {unit.label}
-                </span>
-              </div>
-            </React.Fragment>
+        <div className="grid grid-cols-3 gap-2">
+          {liveUnits.map((unit) => (
+            <div
+              key={unit.label}
+              className="rounded-2xl py-2 px-1 bg-black/35 border border-pink-500/20 text-center"
+            >
+              <span className="text-lg sm:text-xl font-bold text-white tracking-tight font-mono block tabular-nums">
+                {unit.value}
+              </span>
+              <span className="text-[10px] text-pink-300/80 font-medium">
+                {unit.label}
+              </span>
+            </div>
           ))}
         </div>
       </div>

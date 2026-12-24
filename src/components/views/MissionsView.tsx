@@ -94,10 +94,10 @@ export const MissionsView: React.FC = () => {
           </div>
           <div className="min-w-0">
             <h2 className="text-lg sm:text-xl font-bold text-white truncate">
-              Missões & Eventos Sazonais
+              Desafios e datas especiais
             </h2>
             <p className="text-xs text-purple-200/75 truncate">
-              Temporadas ativadas automaticamente pelo calendário real
+              Os desafios diários também ficam lá no seu Perfil com níveis e XP
             </p>
           </div>
         </div>
@@ -130,7 +130,7 @@ export const MissionsView: React.FC = () => {
         </div>
 
         <p className="text-[11px] text-purple-300/75 leading-relaxed">
-          Quando chegam Outubro (Halloween), Dezembro (Natal), Dia dos Namorados (12/06 &amp; 14/02) ou Aniversário de Namoro, os efeitos e personagens especiais aparecem sozinhos na tela inicial!
+          Quando chegam Outubro (Halloween), Dezembro (Natal), Virada de Ano, Dia dos Namorados (12/06 &amp; 14/02), Aniversário de Namoro e as quatro estações do ano, os efeitos e mascote 3D único aparecem automaticamente!
         </p>
       </div>
 
@@ -219,6 +219,14 @@ export const MissionsView: React.FC = () => {
                         <Calendar className="w-3.5 h-3.5" />
                         <span>Abre na temporada</span>
                       </span>
+                    ) : m.id === 'mis-house-decorator' || m.id === 'mis-virtual-photo' ? (
+                      <button
+                        type="button"
+                        onClick={() => navigateForMission(m.id)}
+                        className="min-h-[42px] px-4 rounded-2xl bg-amber-950/40 border border-amber-400/35 text-amber-200 hover:text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <span>Em manutenção</span>
+                      </button>
                     ) : (
                       <button
                         type="button"

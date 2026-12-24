@@ -139,7 +139,7 @@ export const BottomCards: React.FC = () => {
           className="relative w-14 h-14 flex-shrink-0 cursor-pointer flex items-center justify-center select-none"
           title="Toque no coração de amor"
         >
-          <div className="absolute inset-0 rounded-full bg-pink-500/20 blur-md animate-pulse" />
+          <div className="absolute inset-0 rounded-full bg-pink-500/20 blur-md" />
           <Heart className="w-9 h-9 text-pink-400 fill-pink-400/80 drop-shadow-[0_0_12px_rgba(244,114,182,0.9)]" />
         </motion.div>
       </div>

@@ -99,6 +99,12 @@ export function getYouTubeThumbnailUrl(youtubeId: string): string {
   return `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`;
 }
 
+export function getYouTubeWatchUrl(song?: Song | null): string | null {
+  if (!song) return null;
+  const id = song.youtubeId || extractYouTubeId(song.audioUrl);
+  return id ? `https://www.youtube.com/watch?v=${id}` : null;
+}
+
 export async function fetchYouTubeMetadata(
   rawUrl: string
 ): Promise<{ youtubeId: string; title: string; artist: string; coverUrl: string } | null> {
@@ -154,12 +160,14 @@ class RealAudioService {
   private ytPlayerReadyPromise: Promise<YTPlayerInstance | null> | null = null;
   private ytContainerId = 'nossomundo-yt-hidden-player';
   private ytPollInterval: number | null = null;
+  private ytBufferTimer: number | null = null;
   private activeEngine: 'none' | 'html5' | 'youtube' = 'none';
   private pendingYtVideoId: string | null = null;
   private pendingYtAutoPlay: boolean = false;
 
   private currentSong: Song | null = null;
   private isPlaying: boolean = false;
+  private isBuffering: boolean = false;
   private currentTime: number = 0;
   private duration: number = 0;
   private volume: number = 0.85;
@@ -197,6 +205,22 @@ class RealAudioService {
         }
       });
 
+      this.audio.addEventListener('waiting', () => {
+        if (this.activeEngine === 'html5') {
+          this.isBuffering = true;
+          this.notify();
+        }
+      });
+
+      this.audio.addEventListener('playing', () => {
+        if (this.activeEngine === 'html5') {
+          this.isBuffering = false;
+          this.isPlaying = true;
+          this.fileNotFoundNotice = '';
+          this.notify();
+        }
+      });
+
       this.audio.addEventListener('play', () => {
         if (this.activeEngine === 'html5') {
           this.isPlaying = true;
@@ -207,6 +231,7 @@ class RealAudioService {
       this.audio.addEventListener('pause', () => {
         if (this.activeEngine === 'html5') {
           this.isPlaying = false;
+          this.isBuffering = false;
           this.notify();
         }
       });
@@ -214,6 +239,7 @@ class RealAudioService {
       this.audio.addEventListener('ended', () => {
         if (this.activeEngine === 'html5') {
           this.isPlaying = false;
+          this.isBuffering = false;
           this.notify();
           window.dispatchEvent(new CustomEvent('realaudio:ended'));
         }
@@ -222,9 +248,10 @@ class RealAudioService {
       this.audio.addEventListener('error', () => {
         if (this.activeEngine === 'html5') {
           this.isPlaying = false;
+          this.isBuffering = false;
           this.isFileAvailable = false;
           const failedSong = this.currentSong;
-          this.fileNotFoundNotice = 'Áudio indisponível — pulando faixa...';
+          this.fileNotFoundNotice = 'Áudio indisponível — verifique o arquivo ou cole outro link.';
           this.notify();
           if (failedSong) {
             window.dispatchEvent(new CustomEvent('realaudio:invalid', { detail: { songId: failedSong.id } }));
@@ -343,6 +370,31 @@ class RealAudioService {
     }
   }
 
+  private clearYtBufferTimer() {
+    if (this.ytBufferTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.ytBufferTimer);
+      this.ytBufferTimer = null;
+    }
+  }
+
+  private startYtBufferTimer(songId: string) {
+    this.clearYtBufferTimer();
+    if (typeof window === 'undefined') return;
+    this.ytBufferTimer = window.setTimeout(() => {
+      this.ytBufferTimer = null;
+      if (this.activeEngine !== 'youtube') return;
+      if (this.currentSong?.id !== songId) return;
+      if (this.isPlaying && !this.isBuffering) return;
+      this.isBuffering = false;
+      this.isPlaying = false;
+      this.isFileAvailable = false;
+      this.stopYtPolling();
+      this.fileNotFoundNotice =
+        'O YouTube demorou ou bloqueou o player aqui. Toque em "Abrir no YouTube" ou envie um MP3.';
+      this.notify();
+    }, 7000);
+  }
+
   private async ensureYouTubePlayer(initialVideoId: string): Promise<YTPlayerInstance | null> {
     if (this.ytPlayer) return this.ytPlayer;
     if (this.ytPlayerReadyPromise) return this.ytPlayerReadyPromise;
@@ -355,20 +407,27 @@ class RealAudioService {
       return await new Promise<YTPlayerInstance | null>((resolve) => {
         const timeout = window.setTimeout(() => resolve(null), 9000);
         try {
+          const isHttpsRemote =
+            window.location.protocol === 'https:' &&
+            !/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+          const playerVars: Record<string, string | number> = {
+            autoplay: 0,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            modestbranding: 1,
+            playsinline: 1,
+            rel: 0,
+          };
+          if (isHttpsRemote) {
+            playerVars.origin = window.location.origin;
+          }
+
           const player = new YT.Player(this.ytContainerId, {
             height: 2,
             width: 2,
             videoId: initialVideoId,
-            playerVars: {
-              autoplay: 0,
-              controls: 0,
-              disablekb: 1,
-              fs: 0,
-              modestbranding: 1,
-              playsinline: 1,
-              rel: 0,
-              origin: window.location.origin,
-            },
+            playerVars,
             events: {
               onReady: (e) => {
                 window.clearTimeout(timeout);
@@ -385,8 +444,14 @@ class RealAudioService {
               onStateChange: (e) => {
                 if (this.activeEngine !== 'youtube') return;
                 // YT states: -1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering, 5 cued
-                if (e.data === 1) {
+                if (e.data === 3) {
+                  this.isBuffering = true;
+                  if (this.currentSong) this.startYtBufferTimer(this.currentSong.id);
+                  this.notify();
+                } else if (e.data === 1) {
+                  this.clearYtBufferTimer();
                   this.isPlaying = true;
+                  this.isBuffering = false;
                   this.isFileAvailable = true;
                   this.fileNotFoundNotice = '';
                   try {
@@ -398,22 +463,39 @@ class RealAudioService {
                   this.startYtPolling();
                   this.notify();
                 } else if (e.data === 2) {
+                  this.clearYtBufferTimer();
                   this.isPlaying = false;
+                  this.isBuffering = false;
                   this.stopYtPolling();
                   this.notify();
                 } else if (e.data === 0) {
+                  this.clearYtBufferTimer();
                   this.isPlaying = false;
+                  this.isBuffering = false;
                   this.stopYtPolling();
                   this.notify();
                   window.dispatchEvent(new CustomEvent('realaudio:ended'));
+                } else if (e.data === 5) {
+                  this.clearYtBufferTimer();
+                  this.isBuffering = false;
+                  this.notify();
                 }
               },
-              onError: () => {
+              onError: (e) => {
                 if (this.activeEngine !== 'youtube') return;
+                this.clearYtBufferTimer();
                 this.isPlaying = false;
+                this.isBuffering = false;
                 this.isFileAvailable = false;
                 this.stopYtPolling();
-                this.fileNotFoundNotice = 'Vídeo do YouTube indisponível para reprodução — pulando...';
+                const code = e?.data;
+                if (code === 101 || code === 150) {
+                  this.fileNotFoundNotice =
+                    'Este vídeo bloqueou reprodução incorporada. Abra no YouTube ou envie um MP3.';
+                } else {
+                  this.fileNotFoundNotice =
+                    'Não foi possível tocar este link aqui. Abra no YouTube ou envie um MP3.';
+                }
                 this.notify();
                 const failedSong = this.currentSong;
                 if (failedSong) {
@@ -436,6 +518,7 @@ class RealAudioService {
 
   public stopAll() {
     this.stopYtPolling();
+    this.clearYtBufferTimer();
     if (this.audio) {
       this.audio.pause();
     }
@@ -447,6 +530,7 @@ class RealAudioService {
       }
     }
     this.isPlaying = false;
+    this.isBuffering = false;
     this.activeEngine = 'none';
     this.currentTime = 0;
     this.duration = 0;
@@ -468,7 +552,8 @@ class RealAudioService {
       }
       this.activeEngine = 'youtube';
       this.isFileAvailable = true;
-      this.fileNotFoundNotice = autoPlay ? 'Carregando música do YouTube...' : '';
+      this.isBuffering = autoPlay;
+      this.fileNotFoundNotice = autoPlay ? 'Carregando música...' : '';
       this.pendingYtVideoId = ytId;
       this.pendingYtAutoPlay = autoPlay;
       this.notify();
@@ -479,8 +564,9 @@ class RealAudioService {
 
       if (!player) {
         this.isPlaying = false;
+        this.isBuffering = false;
         this.isFileAvailable = false;
-        this.fileNotFoundNotice = 'Player do YouTube indisponível — pulando...';
+        this.fileNotFoundNotice = 'Player indisponível no momento — você pode enviar um MP3 do aparelho.';
         this.notify();
         window.dispatchEvent(new CustomEvent('realaudio:invalid', { detail: { songId: song.id } }));
         return;
@@ -488,20 +574,25 @@ class RealAudioService {
 
       try {
         if (this.pendingYtAutoPlay) {
+          this.isBuffering = true;
+          this.isPlaying = false;
+          this.fileNotFoundNotice = '';
+          this.startYtBufferTimer(song.id);
           player.loadVideoById(ytId);
           player.playVideo();
-          this.isPlaying = true;
-          this.startYtPolling();
         } else {
-          player.cueVideoById(ytId);
+          this.clearYtBufferTimer();
+          this.isBuffering = false;
           this.isPlaying = false;
+          player.cueVideoById(ytId);
         }
         this.isFileAvailable = true;
-        this.fileNotFoundNotice = '';
       } catch {
+        this.clearYtBufferTimer();
         this.isPlaying = false;
+        this.isBuffering = false;
         this.isFileAvailable = false;
-        this.fileNotFoundNotice = 'Falha ao tocar YouTube — pulando...';
+        this.fileNotFoundNotice = 'Falha ao iniciar o player. Abra no YouTube ou envie um MP3.';
         window.dispatchEvent(new CustomEvent('realaudio:invalid', { detail: { songId: song.id } }));
       }
       this.notify();
@@ -568,12 +659,14 @@ class RealAudioService {
     if (this.activeEngine === 'youtube' || this.currentSong.youtubeId || extractYouTubeId(this.currentSong.audioUrl)) {
       if (this.ytPlayer && this.activeEngine === 'youtube') {
         try {
+          this.isBuffering = true;
+          this.fileNotFoundNotice = '';
+          this.startYtBufferTimer(this.currentSong.id);
           this.ytPlayer.playVideo();
-          this.isPlaying = true;
-          this.startYtPolling();
           this.notify();
           return;
         } catch {
+          this.clearYtBufferTimer();
           // fallback to full playSong
         }
       }
@@ -605,6 +698,7 @@ class RealAudioService {
 
   public pause() {
     this.stopYtPolling();
+    this.clearYtBufferTimer();
     if (this.activeEngine === 'youtube' && this.ytPlayer) {
       try {
         this.ytPlayer.pauseVideo();
@@ -616,6 +710,7 @@ class RealAudioService {
       this.audio.pause();
     }
     this.isPlaying = false;
+    this.isBuffering = false;
     this.notify();
   }
 
@@ -689,6 +784,7 @@ class RealAudioService {
   public getState() {
     return {
       isPlaying: this.isPlaying,
+      isBuffering: this.isBuffering,
       currentTime: this.currentTime,
       duration: this.duration || this.currentSong?.duration || 0,
       volume: this.volume,

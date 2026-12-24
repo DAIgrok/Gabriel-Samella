@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
 import {
   Play,
   Pause,
@@ -10,10 +9,13 @@ import {
   Heart,
   Music,
   Plus,
+  Loader2,
+  Disc3,
+  ExternalLink,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { realAudio } from '../services/realAudio';
-import { getCouplePhotoUrl, REAL_PHOTO_SLOTS } from '../data/mediaAssets';
+import { realAudio, getYouTubeWatchUrl } from '../services/realAudio';
+import { getCouplePhotoUrl } from '../data/mediaAssets';
 import { useResolvedMediaUrl } from '../services/localMediaStore';
 
 export const MiniMusicPlayer: React.FC = () => {
@@ -34,8 +36,6 @@ export const MiniMusicPlayer: React.FC = () => {
     setExtendedView,
   } = useApp();
   const [audioState, setAudioState] = useState(realAudio.getState());
-  const prefersReducedMotion = useReducedMotion();
-  const isAudioPlaying = audioState.isPlaying || isPlaying;
   const resolvedCoverUrl = useResolvedMediaUrl(
     currentSong?.coverUrl || getCouplePhotoUrl(photos, 0)
   );
@@ -48,8 +48,9 @@ export const MiniMusicPlayer: React.FC = () => {
   }, []);
 
   const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
+    const safe = Number.isFinite(seconds) && seconds >= 0 ? seconds : 0;
+    const mins = Math.floor(safe / 60);
+    const secs = Math.floor(safe % 60);
     return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
   };
 
@@ -70,11 +71,11 @@ export const MiniMusicPlayer: React.FC = () => {
               Nossa Trilha Sonora ♡
             </h3>
             <p className="text-xs text-purple-200/75 mt-0.5 line-clamp-2">
-              As músicas que fazem parte da nossa história ficam reunidas aqui.
+              Adicione músicas pelo link do YouTube ou MP3 para tocar aqui e em todo o app.
             </p>
             <div className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-pink-600 to-purple-600 text-white text-xs font-bold shadow-md group-hover:scale-105 transition-transform">
               <Plus className="w-3.5 h-3.5" />
-              <span>Explorar músicas</span>
+              <span>Adicionar Música</span>
             </div>
           </div>
         </div>
@@ -82,9 +83,18 @@ export const MiniMusicPlayer: React.FC = () => {
     );
   }
 
-  const activeDuration = audioState.duration || currentSong.duration || 210;
+  const activeDuration = audioState.duration || currentSong.duration || 214;
   const activeCurrentTime = audioState.currentTime || playbackTime || 0;
-  const progressPercent = activeDuration > 0 ? Math.min(100, (activeCurrentTime / activeDuration) * 100) : 0;
+  const progressPercent =
+    activeDuration > 0 ? Math.min(100, (activeCurrentTime / activeDuration) * 100) : 0;
+
+  const handleRangeSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    e.stopPropagation();
+    const val = parseFloat(e.target.value);
+    if (Number.isFinite(val)) {
+      realAudio.seek(val);
+    }
+  };
 
   const handlePlayToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -92,29 +102,11 @@ export const MiniMusicPlayer: React.FC = () => {
   };
 
   return (
-    <div className="rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-[#160a2c]/90 via-[#0e051c]/90 to-[#070210]/95 border border-purple-500/25 shadow-[0_10px_35px_rgba(0,0,0,0.6)] relative overflow-hidden backdrop-blur-xl">
-      {/* Background soft magenta ambient glow */}
-      {(audioState.isPlaying || isPlaying) && (
-        <div className="absolute inset-0 bg-gradient-to-r from-pink-600/10 via-purple-600/10 to-transparent pointer-events-none animate-pulse" />
-      )}
-
+    <div className="rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-[#160a2c]/92 via-[#0e051c]/92 to-[#070210]/95 border border-purple-500/25 shadow-[0_12px_36px_rgba(0,0,0,0.6)] relative overflow-hidden backdrop-blur-xl">
       <div className="flex items-start gap-4">
         {/* Album Artwork Cover */}
-        <motion.button
-          type="button"
+        <div
           onClick={() => setExtendedView('musica')}
-          aria-label={`Abrir música: ${currentSong.title}`}
-          animate={
-            prefersReducedMotion || !isAudioPlaying
-              ? { y: 0, rotate: 0, scale: 1 }
-              : { y: [0, -2, 0], rotate: [0, 0.35, 0] }
-          }
-          transition={
-            prefersReducedMotion || !isAudioPlaying
-              ? { duration: 0.2 }
-              : { duration: 4.8, repeat: Infinity, ease: 'easeInOut' }
-          }
-          whileHover={prefersReducedMotion ? undefined : { scale: 1.035 }}
           className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden flex-shrink-0 relative border border-purple-500/30 shadow-md bg-gradient-to-tr from-purple-900/80 to-pink-700/40 flex items-center justify-center cursor-pointer"
         >
           {resolvedCoverUrl ? (
@@ -122,43 +114,42 @@ export const MiniMusicPlayer: React.FC = () => {
               src={resolvedCoverUrl}
               alt={currentSong.title}
               referrerPolicy="no-referrer"
-              className={`w-full h-full object-cover transition-transform duration-700 ${
-                isAudioPlaying ? 'scale-105' : ''
+              className={`w-full h-full object-cover transition-transform duration-500 ${
+                audioState.isPlaying || isPlaying ? 'scale-105' : ''
               }`}
             />
           ) : (
             <Music className="w-8 h-8 text-pink-300" />
           )}
-          <span className="absolute inset-0 pointer-events-none bg-gradient-to-tr from-black/20 via-transparent to-white/10" />
-        </motion.button>
+        </div>
 
         {/* Right Info: Title, Artist, Heart, Scrubber */}
         <div className="flex-1 min-w-0 flex flex-col justify-between h-full">
-          <div className="flex items-start justify-between gap-2 mb-2">
+          <div className="flex items-start justify-between gap-2 mb-1.5">
             <div
               onClick={() => setExtendedView('musica')}
               className="min-w-0 flex-1 cursor-pointer"
             >
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-1.5">
                 <h3 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
                   {currentSong.title}
                 </h3>
-                {isAudioPlaying && (
-                  <span className="flex items-end gap-0.5 h-3.5 shrink-0" aria-label="Música tocando">
-                    <span className="eq-bar-1 w-0.5 rounded-full bg-violet-300" />
-                    <span className="eq-bar-2 w-0.5 rounded-full bg-sky-300" />
-                    <span className="eq-bar-3 w-0.5 rounded-full bg-amber-200" />
+                {currentSong.id === 'song-te-vivo' && (
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#e8c589]/15 border border-[#e8c589]/35 text-[9px] font-bold text-[#f3dcb1] shrink-0">
+                    <Disc3 className="w-2.5 h-2.5" />
+                    <span>Principal</span>
                   </span>
                 )}
               </div>
-              <p className="text-xs text-purple-200/75 truncate mt-0.5">
+              <p className="text-xs text-purple-200/80 truncate mt-0.5">
                 {currentSong.artist}
               </p>
             </div>
 
             <button
+              type="button"
               onClick={() => toggleFavoriteSong(currentSong.id)}
-              className="p-1 text-pink-400 hover:scale-110 active:scale-95 transition-transform cursor-pointer"
+              className="p-1.5 text-pink-400 hover:scale-110 active:scale-95 transition-transform cursor-pointer"
               title="Favoritar"
             >
               <Heart
@@ -169,20 +160,43 @@ export const MiniMusicPlayer: React.FC = () => {
             </button>
           </div>
 
-          {/* Progress Bar / Scrubber */}
-          <div className="w-full my-1">
+          {(audioState.fileNotFoundNotice || !audioState.isFileAvailable) && (
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <p className="text-[11px] text-amber-200/90 truncate">
+                {audioState.fileNotFoundNotice || 'Áudio bloqueado aqui.'}
+              </p>
+              {getYouTubeWatchUrl(currentSong) && (
+                <a
+                  href={getYouTubeWatchUrl(currentSong)!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-500/25 border border-rose-300/40 text-[10px] font-bold text-rose-100 shrink-0"
+                >
+                  <ExternalLink className="w-2.5 h-2.5" />
+                  <span>YouTube</span>
+                </a>
+              )}
+            </div>
+          )}
+
+          {/* Scrubbable Range Slider */}
+          <div className="w-full my-1" onClick={(e) => e.stopPropagation()}>
             <input
               type="range"
               min={0}
               max={Math.max(1, activeDuration)}
               step={1}
-              value={Math.min(activeCurrentTime, activeDuration)}
-              onChange={(event) => realAudio.seek(Number(event.target.value))}
-              aria-label={`Posição da música ${currentSong.title}`}
-              className="nm-audio-scrubber"
-              style={{ '--progress': `${progressPercent}%` } as React.CSSProperties}
+              value={Math.min(activeCurrentTime, Math.max(1, activeDuration))}
+              onChange={handleRangeSeek}
+              aria-label="Progresso da música"
+              className="w-full h-1.5 rounded-full appearance-none cursor-pointer accent-pink-400"
+              style={{
+                background: `linear-gradient(to right, #e11d74 ${progressPercent}%, rgba(59, 7, 100, 0.75) ${progressPercent}%)`,
+              }}
             />
-            <div className="flex justify-between items-center text-[10px] text-purple-200/60 font-mono mt-1">
+
+            <div className="flex justify-between items-center text-[10px] text-purple-200/70 font-mono mt-1 tabular-nums">
               <span>{formatTime(activeCurrentTime)}</span>
               <span>{formatTime(activeDuration)}</span>
             </div>
@@ -191,11 +205,12 @@ export const MiniMusicPlayer: React.FC = () => {
       </div>
 
       {/* Control Buttons Row */}
-      <div className="flex items-center justify-between pt-3 mt-1 px-3 border-t border-purple-500/15">
+      <div className="flex items-center justify-between pt-3 mt-1 px-2 border-t border-purple-500/15">
         <button
+          type="button"
           onClick={toggleShuffle}
-          className={`p-1.5 transition-colors cursor-pointer ${
-            isShuffle ? 'text-pink-400' : 'text-purple-300/70 hover:text-white'
+          className={`p-2 min-w-[40px] min-h-[40px] flex items-center justify-center transition-colors cursor-pointer ${
+            isShuffle ? 'text-pink-400' : 'text-purple-300/75 hover:text-white'
           }`}
           title="Aleatório"
         >
@@ -203,19 +218,23 @@ export const MiniMusicPlayer: React.FC = () => {
         </button>
 
         <button
+          type="button"
           onClick={prevSong}
-          className="p-1.5 text-white/90 hover:text-pink-300 transition-colors cursor-pointer"
+          className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center text-white/90 hover:text-pink-300 transition-colors cursor-pointer"
           title="Anterior"
         >
           <SkipBack className="w-4 h-4 fill-current" />
         </button>
 
         <button
+          type="button"
           onClick={handlePlayToggle}
-          className="w-11 h-11 rounded-full bg-gradient-to-tr from-[#3b0764] to-[#6b21a8] border-2 border-pink-500/80 text-white flex items-center justify-center shadow-[0_0_18px_rgba(236,72,153,0.65)] hover:scale-105 active:scale-95 transition-all cursor-pointer"
+          className="w-11 h-11 rounded-full bg-gradient-to-tr from-[#3b0764] to-[#6b21a8] border-2 border-pink-500/80 text-white flex items-center justify-center shadow-[0_0_18px_rgba(225,29,116,0.55)] hover:scale-105 active:scale-95 transition-all cursor-pointer"
           title={audioState.isPlaying || isPlaying ? 'Pausar' : 'Tocar'}
         >
-          {audioState.isPlaying || isPlaying ? (
+          {audioState.isBuffering ? (
+            <Loader2 className="w-5 h-5 animate-spin" />
+          ) : audioState.isPlaying || isPlaying ? (
             <Pause className="w-5 h-5 fill-current" />
           ) : (
             <Play className="w-5 h-5 fill-current ml-0.5" />
@@ -223,17 +242,19 @@ export const MiniMusicPlayer: React.FC = () => {
         </button>
 
         <button
+          type="button"
           onClick={nextSong}
-          className="p-1.5 text-white/90 hover:text-pink-300 transition-colors cursor-pointer"
+          className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center text-white/90 hover:text-pink-300 transition-colors cursor-pointer"
           title="Próxima"
         >
           <SkipForward className="w-4 h-4 fill-current" />
         </button>
 
         <button
+          type="button"
           onClick={toggleLoop}
-          className={`p-1.5 transition-colors cursor-pointer ${
-            isLoop ? 'text-pink-400' : 'text-purple-300/70 hover:text-white'
+          className={`p-2 min-w-[40px] min-h-[40px] flex items-center justify-center transition-colors cursor-pointer ${
+            isLoop ? 'text-pink-400' : 'text-purple-300/75 hover:text-white'
           }`}
           title="Repetir"
         >

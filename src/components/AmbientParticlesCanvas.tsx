@@ -13,6 +13,8 @@ interface Particle {
   alpha: number;
   color: string;
   phase: number;
+  life?: number;
+  maxLife?: number;
 }
 
 export const AmbientParticlesCanvas: React.FC = () => {
@@ -33,7 +35,7 @@ export const AmbientParticlesCanvas: React.FC = () => {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
     const resize = () => {
       width = window.innerWidth;
@@ -50,20 +52,32 @@ export const AmbientParticlesCanvas: React.FC = () => {
     const baseCount =
       mode === 'snow'
         ? isMobile
-          ? 22
-          : 38
+          ? 24
+          : 56
+        : mode === 'fireworks'
+        ? isMobile
+          ? 20
+          : 44
         : mode === 'petals'
         ? isMobile
           ? 16
-          : 30
+          : 32
+        : mode === 'leaves'
+        ? isMobile
+          ? 14
+          : 28
+        : mode === 'sunbeams'
+        ? isMobile
+          ? 16
+          : 32
         : mode === 'ember-mist'
         ? isMobile
           ? 18
-          : 34
+          : 38
         : mode === 'confetti'
         ? isMobile
-          ? 20
-          : 38
+          ? 22
+          : 46
         : isMobile
         ? 12
         : 22;
@@ -72,10 +86,35 @@ export const AmbientParticlesCanvas: React.FC = () => {
 
     const palettes: Record<typeof mode, string[]> = {
       snow: ['#ffffff', '#e0f2fe', '#fce7f3'],
+      fireworks: ['#e8c589', '#fbbf24', '#f472b6', '#c084fc', '#fde68a'],
       'ember-mist': ['#fb923c', '#f97316', '#c084fc', '#fde047'],
       petals: ['#fb7185', '#f43f5e', '#f472b6', '#fda4af'],
+      leaves: ['#fb923c', '#f59e0b', '#e11d48', '#d97706'],
+      sunbeams: ['#e8c589', '#fde68a', '#f472b6', '#fbbf24'],
       confetti: ['#fbbf24', '#f472b6', '#c084fc', '#38bdf8', '#fde68a'],
       fireflies: ['#f472b6', '#c084fc', '#e879f9'],
+    };
+
+    const spawnFireworkSpark = (originX: number, originY: number, z: number): Particle => {
+      const palette = palettes.fireworks;
+      const color = palette[Math.floor(Math.random() * palette.length)];
+      const theta = Math.random() * Math.PI * 2;
+      const speed = (0.7 + Math.random() * 1.9) * z;
+      return {
+        x: originX,
+        y: originY,
+        z,
+        vx: Math.cos(theta) * speed,
+        vy: Math.sin(theta) * speed - 0.35,
+        size: (1.6 + Math.random() * 2.4) * z,
+        angle: theta,
+        spin: 0.02,
+        alpha: 0.9,
+        color,
+        phase: Math.random() * Math.PI * 2,
+        life: 0,
+        maxLife: 75 + Math.floor(Math.random() * 55),
+      };
     };
 
     const createParticle = (initial = false): Particle => {
@@ -83,17 +122,27 @@ export const AmbientParticlesCanvas: React.FC = () => {
       const palette = palettes[mode];
       const color = palette[Math.floor(Math.random() * palette.length)];
 
-      if (mode === 'ember-mist') {
+      if (mode === 'fireworks') {
+        const cx = width * (0.15 + Math.random() * 0.7);
+        const cy = height * (0.12 + Math.random() * 0.42);
+        const p = spawnFireworkSpark(cx, cy, z);
+        if (initial) {
+          p.life = Math.floor(Math.random() * 50);
+        }
+        return p;
+      }
+
+      if (mode === 'ember-mist' || mode === 'sunbeams') {
         return {
           x: Math.random() * width,
           y: initial ? Math.random() * height : height + 20,
           z,
-          vx: (Math.random() - 0.5) * 0.45 * z,
-          vy: -(0.35 + Math.random() * 0.9) * z,
-          size: (1.5 + Math.random() * 3.2) * z,
+          vx: (Math.random() - 0.5) * 0.4 * z,
+          vy: -(0.3 + Math.random() * (mode === 'sunbeams' ? 0.55 : 0.85)) * z,
+          size: (1.5 + Math.random() * 3.0) * z,
           angle: Math.random() * Math.PI * 2,
           spin: (Math.random() - 0.5) * 0.03,
-          alpha: 0.35 + Math.random() * 0.55,
+          alpha: 0.3 + Math.random() * 0.5,
           color,
           phase: Math.random() * Math.PI * 2,
         };
@@ -119,22 +168,22 @@ export const AmbientParticlesCanvas: React.FC = () => {
         x: Math.random() * width,
         y: initial ? Math.random() * height : -24 - Math.random() * 60,
         z,
-        vx: (Math.random() - 0.5) * (mode === 'petals' ? 0.7 : 0.45) * z,
+        vx: (Math.random() - 0.5) * (mode === 'petals' || mode === 'leaves' ? 0.72 : 0.45) * z,
         vy:
           mode === 'snow'
             ? (0.55 + Math.random() * 1.15) * z
-            : mode === 'petals'
-            ? (0.7 + Math.random() * 1.0) * z
+            : mode === 'petals' || mode === 'leaves'
+            ? (0.65 + Math.random() * 0.95) * z
             : (0.9 + Math.random() * 1.5) * z,
         size:
           mode === 'snow'
-            ? (1.0 + Math.random() * 2.2) * z
-            : mode === 'petals'
-            ? (5 + Math.random() * 6) * z
+            ? (1.6 + Math.random() * 3.5) * z
+            : mode === 'petals' || mode === 'leaves'
+            ? (5 + Math.random() * 5.5) * z
             : (2.8 + Math.random() * 3.8) * z,
         angle: Math.random() * Math.PI * 2,
         spin: (Math.random() - 0.5) * 0.04,
-        alpha: mode === 'snow' ? 0.22 + z * 0.34 : 0.38 + z * 0.52,
+        alpha: 0.38 + z * 0.5,
         color,
         phase: Math.random() * Math.PI * 2,
       };
@@ -143,20 +192,11 @@ export const AmbientParticlesCanvas: React.FC = () => {
     const particles: Particle[] = Array.from({ length: count }, () => createParticle(true));
     let rafId = 0;
     let time = 0;
-    let lastFrameTime = 0;
-    const frameInterval = isMobile ? 1000 / 30 : 1000 / 45;
 
-    const renderFrame = (timestamp: number) => {
-      if (timestamp - lastFrameTime < frameInterval) {
-        rafId = window.requestAnimationFrame(renderFrame);
-        return;
-      }
-      const frameScale = lastFrameTime === 0 ? 1 : Math.min(2, (timestamp - lastFrameTime) / 16.67);
-      lastFrameTime = timestamp;
-      time += 0.016 * frameScale;
+    const renderFrame = () => {
+      time += 0.016;
       ctx.clearRect(0, 0, width, height);
 
-      // Subtle drifting violet-amber mist wisps at bottom during Halloween
       if (mode === 'ember-mist') {
         const mistGrad = ctx.createLinearGradient(0, height * 0.72, 0, height);
         mistGrad.addColorStop(0, 'rgba(88, 28, 135, 0)');
@@ -165,16 +205,43 @@ export const AmbientParticlesCanvas: React.FC = () => {
         ctx.fillRect(0, height * 0.72, width, height * 0.28);
       }
 
+      const motionFactor = prefersReduced ? 0.25 : 1;
+
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        const motionFactor = prefersReduced ? 0.25 : 1;
 
-        p.phase += 0.02 * motionFactor * frameScale;
-        p.angle += p.spin * motionFactor * frameScale;
-        p.x += (p.vx + Math.sin(p.phase) * 0.35 * p.z) * motionFactor * frameScale;
-        p.y += p.vy * motionFactor * frameScale;
+        if (mode === 'fireworks') {
+          p.life = (p.life || 0) + motionFactor;
+          p.vy += 0.022 * motionFactor;
+          p.vx *= 0.985;
+          p.x += p.vx * motionFactor;
+          p.y += p.vy * motionFactor;
+          const ratio = 1 - Math.min(1, (p.life || 0) / (p.maxLife || 90));
+          if (ratio <= 0.03) {
+            particles[i] = createParticle(false);
+            continue;
+          }
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.globalAlpha = ratio * p.alpha;
+          const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, p.size * 3.1);
+          glow.addColorStop(0, '#ffffff');
+          glow.addColorStop(0.35, p.color);
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size * 3.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          continue;
+        }
 
-        if (mode === 'ember-mist') {
+        p.phase += 0.02 * motionFactor;
+        p.angle += p.spin * motionFactor;
+        p.x += (p.vx + Math.sin(p.phase) * 0.35 * p.z) * motionFactor;
+        p.y += p.vy * motionFactor;
+
+        if (mode === 'ember-mist' || mode === 'sunbeams') {
           if (p.y < -20) {
             particles[i] = createParticle(false);
             continue;
@@ -207,9 +274,9 @@ export const AmbientParticlesCanvas: React.FC = () => {
           grad.addColorStop(1, 'rgba(255,255,255,0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(0, 0, p.size * 1.55, 0, Math.PI * 2);
+          ctx.arc(0, 0, p.size * 1.9, 0, Math.PI * 2);
           ctx.fill();
-        } else if (mode === 'petals') {
+        } else if (mode === 'petals' || mode === 'leaves') {
           ctx.rotate(p.angle);
           ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(p.phase)));
           ctx.fillStyle = p.color;
@@ -223,7 +290,7 @@ export const AmbientParticlesCanvas: React.FC = () => {
           ctx.fillStyle = p.color;
           ctx.fillRect(-p.size * 0.6, -p.size * 0.35, p.size * 1.2, p.size * 0.7);
         } else {
-          // ember-mist & fireflies
+          // ember-mist, sunbeams & fireflies
           const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, p.size * 2.5);
           glow.addColorStop(0, '#ffffff');
           glow.addColorStop(0.35, p.color);

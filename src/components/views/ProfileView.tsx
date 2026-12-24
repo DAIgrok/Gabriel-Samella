@@ -17,6 +17,7 @@ import { useApp } from '../../context/AppContext';
 import { motion } from 'motion/react';
 import { getCouplePhotoUrl, REAL_PHOTO_SLOTS } from '../../data/mediaAssets';
 import { DiamondGemIcon } from '../icons/CustomIcons';
+import { ProfileProgressionPanel } from '../profile/ProfileProgressionPanel';
 
 export const ProfileView: React.FC = () => {
   const {
@@ -77,7 +78,7 @@ export const ProfileView: React.FC = () => {
                 className="w-full h-full object-cover rounded-full"
               />
             ) : (
-              <Heart className="w-11 h-11 text-pink-200 fill-pink-400/50 animate-pulse" />
+              <Heart className="w-11 h-11 text-pink-200 fill-pink-400/50" />
             )}
           </div>
           <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-gradient-to-tr from-purple-600 to-pink-500 border-2 border-[#0e051c] flex items-center justify-center shadow-md">
@@ -112,11 +113,14 @@ export const ProfileView: React.FC = () => {
         </div>
       </div>
 
+      {/* 1b. Game-style Levels, XP & Hideable Rotating Daily Missions */}
+      <ProfileProgressionPanel />
+
       {/* 2. Key Relationship Landmarks */}
       <div className="rounded-3xl p-5 bg-[#120524]/85 border border-purple-500/25 shadow-lg space-y-3">
         <h3 className="text-xs font-bold text-purple-300 uppercase tracking-wider flex items-center gap-2">
           <Heart className="w-3.5 h-3.5 text-pink-400" />
-          <span>Nosso Universo em Números & Datas</span>
+          <span>Nossas datas e detalhes</span>
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -172,7 +176,7 @@ export const ProfileView: React.FC = () => {
       <div className="rounded-3xl p-5 bg-[#120524]/85 border border-purple-500/25 shadow-lg space-y-3">
         <h3 className="text-xs font-bold text-purple-300 uppercase tracking-wider flex items-center gap-2">
           <Sparkles className="w-3.5 h-3.5 text-pink-400" />
-          <span>Atividades Realizadas no App</span>
+          <span>Tudo o que a gente já fez aqui</span>
         </h3>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -240,7 +244,7 @@ export const ProfileView: React.FC = () => {
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold text-purple-300 uppercase tracking-wider flex items-center gap-2">
             <ImageIcon className="w-3.5 h-3.5 text-pink-400" />
-            <span>Nossas Memórias Especiais</span>
+            <span>Algumas fotos nossas</span>
           </h3>
           <button
             onClick={() => setExtendedView('fotos')}

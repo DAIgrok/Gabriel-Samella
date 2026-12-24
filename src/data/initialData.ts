@@ -43,65 +43,53 @@ export {
   INITIAL_DREAM_HOUSE,
 };
 
-// Modelo 3D padrão do gatinho já salvo permanentemente para carregar automático na aba de pets
-export const DEFAULT_PET_GLB_URLS: Partial<Record<PetType, string>> = {
-  cat: 'https://res.cloudinary.com/r3vmqjwx/raw/upload/v1796813238/nosso-mundo/pets/cat-creations3d.glb',
-};
-
-export const DEFAULT_TREE_GLB_URL = '/glbbiel/tree-love.glb';
-export const DEFAULT_HOUSE_GLB_URL = '/glbbiel/cozy-home-exterior.glb';
-export const DEFAULT_GOLDEN_CARP_GLB_URL = '/glbbiel/golden-carp.glb';
-
-function isDirectModelSource(value?: string): boolean {
-  const source = value?.trim();
-  if (!source) return false;
-  if (source.startsWith('/') || source.startsWith('./')) {
-    return /\.(glb|gltf)(?:[?#]|$)/i.test(source);
-  }
-  if (!source.startsWith('https://') && !source.startsWith('http://')) return false;
-  const path = source.split(/[?#]/, 1)[0].toLowerCase();
-  return path.endsWith('.glb') || path.endsWith('.gltf') || path.includes('/raw/upload/');
-}
-
-export function resolveTreeGlbUrl(config?: CoupleConfig): string | undefined {
-  const custom = config?.customGlbModels?.tree?.trim();
-  return isDirectModelSource(custom) ? custom : DEFAULT_TREE_GLB_URL;
-}
-
-export function resolveHouseGlbUrl(config?: CoupleConfig): string | undefined {
-  const custom = config?.customGlbModels?.house?.trim();
-  return isDirectModelSource(custom) ? custom : DEFAULT_HOUSE_GLB_URL;
-}
+export const DEFAULT_PET_GLB_URLS: Partial<Record<PetType, string>> = {};
 export const DEFAULT_FURNITURE_GLB_URLS: Record<string, string> = {};
+export const DEFAULT_GOLDEN_CARP_GLB_URL = '/glbbiel/golden-carp.glb';
+export const DEFAULT_HOUSE_GLB_URL = '/glbbiel/cozy-home-exterior.glb';
+export const DEFAULT_TREE_GLB_URL = '/glbbiel/tree-love.glb';
 
-function isDirectPetGlbSource(value?: string): boolean {
-  const source = value?.trim();
-  if (!source) return false;
-  if (source.startsWith('idb://')) return true;
-  const isHttp = source.startsWith('https://') || source.startsWith('http://');
-  const path = source.split(/[?#]/, 1)[0].toLowerCase();
-  const hasGlbExtension = path.endsWith('.glb') || path.endsWith('.gltf');
-  return isHttp && hasGlbExtension;
+function isInvalidPagePlaceholderUrl(url: string): boolean {
+  const lower = url.toLowerCase();
+  return (
+    lower === 'https://supabase.co' ||
+    lower === 'https://supabase.co/' ||
+    lower === 'supabase-synced' ||
+    lower.includes('skfb.ly/') ||
+    lower.includes('sketchfab.com/')
+  );
 }
-
-const LEGACY_CAT_GLB_URL = 'https://nigimqjplcczxcbygjba.supabase.co/storage/v1/object/public/Cat/cat__toon_animated.glb';
-const LEGACY_LOCAL_CAT_GLB_URL = '/glbbiel/cat_toon_animated_pbr.glb';
-const CREATIONS3D_CAT_GLB_URL = 'https://res.cloudinary.com/r3vmqjwx/raw/upload/v1796813238/nosso-mundo/pets/cat-creations3d.glb';
 
 export function resolvePetGlbUrl(petType: PetType, config?: CoupleConfig): string | undefined {
-  const custom = config?.customGlbModels?.pets?.[petType]?.trim();
-  // Migrate existing saved configurations away from the legacy required Specular/Glossiness extension.
-  if (petType === 'cat' && (custom === LEGACY_CAT_GLB_URL || custom === LEGACY_LOCAL_CAT_GLB_URL)) return CREATIONS3D_CAT_GLB_URL;
-  if (isDirectPetGlbSource(custom)) return custom;
-  const fallback = DEFAULT_PET_GLB_URLS[petType]?.trim();
-  return isDirectPetGlbSource(fallback) ? fallback : undefined;
+  const customMap = config?.customGlbModels?.pets;
+  if (customMap && Object.prototype.hasOwnProperty.call(customMap, petType)) {
+    const custom = customMap[petType]?.trim();
+    if (custom && !isInvalidPagePlaceholderUrl(custom)) return custom;
+    return undefined;
+  }
+  const def = DEFAULT_PET_GLB_URLS[petType]?.trim();
+  if (def && !isInvalidPagePlaceholderUrl(def)) return def;
+  return undefined;
 }
 
 export function resolveFurnitureGlbUrl(furnitureId: string, config?: CoupleConfig): string | undefined {
   const custom = config?.customGlbModels?.furniture?.[furnitureId]?.trim();
-  if (custom) return custom;
+  if (custom && !isInvalidPagePlaceholderUrl(custom)) return custom;
   const def = DEFAULT_FURNITURE_GLB_URLS[furnitureId]?.trim();
-  return def || undefined;
+  if (def && !isInvalidPagePlaceholderUrl(def)) return def;
+  return undefined;
+}
+
+export function resolveHouseGlbUrl(config?: CoupleConfig): string {
+  const custom = config?.customGlbModels?.house?.trim();
+  if (custom && !isInvalidPagePlaceholderUrl(custom)) return custom;
+  return DEFAULT_HOUSE_GLB_URL;
+}
+
+export function resolveTreeGlbUrl(config?: CoupleConfig): string {
+  const custom = config?.customGlbModels?.tree?.trim();
+  if (custom && !isInvalidPagePlaceholderUrl(custom)) return custom;
+  return DEFAULT_TREE_GLB_URL;
 }
 
 export const INITIAL_COUPLE_CONFIG: CoupleConfig = {
@@ -109,13 +97,11 @@ export const INITIAL_COUPLE_CONFIG: CoupleConfig = {
   myName: 'Gabriel',
   anniversaryDate: '2023-06-12T00:00:00',
   subtitle: 'Que bom ter você aqui de novo ♡',
-  passcode: '120623', // 12/06/2023
-  creatorPasscode: '2010', // Modo Espectador oculto do Gabriel
-  themeGlowColor: '#a78bfa',
+  passcode: '120623',
+  creatorPasscode: '2010',
+  themeGlowColor: '#c084fc',
   customGlbModels: {
-    pets: { cat: 'https://res.cloudinary.com/r3vmqjwx/raw/upload/v1796813238/nosso-mundo/pets/cat-creations3d.glb' },
-    tree: DEFAULT_TREE_GLB_URL,
-    house: DEFAULT_HOUSE_GLB_URL,
+    pets: {},
     furniture: {},
   },
 };
@@ -418,79 +404,24 @@ export const INITIAL_LETTERS: Letter[] = [];
 // Galeria começa limpa (zero fotos estáticas ou de IA); apenas fotos reais adicionadas pelo casal permanecem salvas para sempre
 export const INITIAL_PHOTOS: MemoryPhoto[] = [];
 
-// Seleção inicial: somente as músicas que a Samella pediu, com capas oficiais do YouTube
+// Trilha principal: "Te Vivo" — Luan Santana (preserva todas as demais músicas adicionadas pelo casal)
 export const INITIAL_SONGS: Song[] = [
-  {
-    id: 'song-incondicional-luan',
-    title: 'Incondicional',
-    artist: 'Luan Santana',
-    duration: 190,
-    durationFormatted: '3:10',
-    coverUrl: 'https://img.youtube.com/vi/36W_wRuPYbs/hqdefault.jpg',
-    audioUrl: 'https://www.youtube.com/watch?v=36W_wRuPYbs',
-    youtubeId: '36W_wRuPYbs',
-    sourceType: 'youtube',
-    lyrics: [],
-  },
-  {
-    id: 'song-na-hora-da-raiva',
-    title: 'Na Hora da Raiva',
-    artist: 'Henrique & Juliano',
-    duration: 174,
-    durationFormatted: '2:54',
-    coverUrl: 'https://img.youtube.com/vi/X8jD3F9PI7Q/hqdefault.jpg',
-    audioUrl: 'https://www.youtube.com/watch?v=X8jD3F9PI7Q',
-    youtubeId: 'X8jD3F9PI7Q',
-    sourceType: 'youtube',
-    lyrics: [],
-  },
-  {
-    id: 'song-na-linha-do-tempo',
-    title: 'Na Linha do Tempo',
-    artist: 'Victor & Leo',
-    duration: 248,
-    durationFormatted: '4:08',
-    coverUrl: 'https://img.youtube.com/vi/DULQudMe7vA/hqdefault.jpg',
-    audioUrl: 'https://www.youtube.com/watch?v=DULQudMe7vA',
-    youtubeId: 'DULQudMe7vA',
-    sourceType: 'youtube',
-    lyrics: [],
-  },
-  {
-    id: 'song-te-esperando',
-    title: 'Te Esperando',
-    artist: 'Luan Santana',
-    duration: 262,
-    durationFormatted: '4:22',
-    coverUrl: 'https://img.youtube.com/vi/tPmS-CfIeNk/hqdefault.jpg',
-    audioUrl: 'https://www.youtube.com/watch?v=tPmS-CfIeNk',
-    youtubeId: 'tPmS-CfIeNk',
-    sourceType: 'youtube',
-    lyrics: [],
-  },
   {
     id: 'song-te-vivo',
     title: 'Te Vivo',
     artist: 'Luan Santana',
-    duration: 210,
-    durationFormatted: '3:30',
-    coverUrl: 'https://img.youtube.com/vi/dWpGsK8Md28/hqdefault.jpg',
+    duration: 214,
+    durationFormatted: '3:34',
+    coverUrl: 'https://i.ytimg.com/vi/dWpGsK8Md28/hqdefault.jpg',
     audioUrl: 'https://www.youtube.com/watch?v=dWpGsK8Md28',
     youtubeId: 'dWpGsK8Md28',
     sourceType: 'youtube',
-    lyrics: [],
-  },
-  {
-    id: 'song-chuva-de-arroz',
-    title: 'Chuva de Arroz',
-    artist: 'Luan Santana',
-    duration: 203,
-    durationFormatted: '3:23',
-    coverUrl: 'https://img.youtube.com/vi/xfwXJxf839w/hqdefault.jpg',
-    audioUrl: 'https://www.youtube.com/watch?v=xfwXJxf839w',
-    youtubeId: 'xfwXJxf839w',
-    sourceType: 'youtube',
-    lyrics: [],
+    isFavorite: true,
+    isLocalAvailable: true,
+    lyrics: [
+      'Trilha principal do Nosso Mundo — Gabriel ♡ Samella.',
+      'Você pode ouvir aqui, personalizar a letra ou adicionar novas canções da nossa história.',
+    ],
   },
 ];
 
@@ -1046,6 +977,116 @@ export const INITIAL_ACHIEVEMENTS: Achievement[] = [
     progress: 0,
     maxProgress: 1,
   },
+  {
+    id: 'ach-story-scroll',
+    title: 'Até o fim da nossa história',
+    description: 'Rolou a tela inicial inteira e viu a parte cinematográfica.',
+    icon: 'sparkles',
+    category: 'special',
+    rewardCoins: 4,
+    unlocked: false,
+    progress: 0,
+    maxProgress: 1,
+  },
+  {
+    id: 'ach-level-3',
+    title: 'Subindo de fase',
+    description: 'Alcançou o nível 3 no perfil cumprindo desafios.',
+    icon: 'trophy',
+    category: 'special',
+    rewardCoins: 6,
+    unlocked: false,
+    progress: 0,
+    maxProgress: 3,
+  },
+  {
+    id: 'ach-level-5',
+    title: 'Coração de ouro',
+    description: 'Chegou ao nível 5 cuidando de cada detalhe por aqui.',
+    icon: 'star',
+    category: 'special',
+    rewardCoins: 10,
+    unlocked: false,
+    progress: 0,
+    maxProgress: 5,
+  },
+  {
+    id: 'ach-level-10',
+    title: 'Rainha do nosso cantinho',
+    description: 'Alcançou o nível 10 no sistema de níveis do perfil.',
+    icon: 'crown',
+    category: 'special',
+    rewardCoins: 15,
+    unlocked: false,
+    progress: 0,
+    maxProgress: 10,
+  },
+  {
+    id: 'ach-daily-first',
+    title: 'Primeiro desafio do dia',
+    description: 'Completou e resgatou um desafio diário pela primeira vez.',
+    icon: 'sparkles',
+    category: 'special',
+    rewardCoins: 4,
+    unlocked: false,
+    progress: 0,
+    maxProgress: 1,
+  },
+  {
+    id: 'ach-daily-5',
+    title: 'Ritmo bom todo dia',
+    description: 'Resgatou cinco desafios diários diferentes.',
+    icon: 'star',
+    category: 'special',
+    rewardCoins: 8,
+    unlocked: false,
+    progress: 0,
+    maxProgress: 5,
+  },
+  {
+    id: 'ach-daily-15',
+    title: 'Sempre por aqui',
+    description: 'Resgatou quinze desafios diários e virou lenda do casal.',
+    icon: 'trophy',
+    category: 'special',
+    rewardCoins: 14,
+    unlocked: false,
+    progress: 0,
+    maxProgress: 15,
+  },
+  {
+    id: 'ach-streak-3',
+    title: 'Três dias seguidos',
+    description: 'Manteve a sequência ativa por três dias seguidos.',
+    icon: 'flame',
+    category: 'special',
+    rewardCoins: 6,
+    unlocked: false,
+    progress: 0,
+    maxProgress: 3,
+  },
+  {
+    id: 'ach-streak-7',
+    title: 'Uma semana inteira juntos',
+    description: 'Completou sete dias seguidos marcando presença aqui.',
+    icon: 'heart',
+    category: 'special',
+    rewardCoins: 12,
+    unlocked: false,
+    progress: 0,
+    maxProgress: 7,
+  },
+  {
+    id: 'ach-phrases-visit',
+    title: 'Coisas que eu te diria',
+    description: 'Visitou o cantinho de palavras que eu guardei para você.',
+    icon: 'heart',
+    category: 'special',
+    rewardCoins: 3,
+    unlocked: false,
+    progress: 0,
+    maxProgress: 1,
+  },
 ];
 
 // Species Catalog for all Pets (User chooses custom names & colors)
@@ -1091,163 +1132,247 @@ export const INITIAL_TREE_STATE: LoveTreeState = {
   cooldowns: {},
 };
 
-// Initial Store Items (Zero emojis, custom colors, rebalanced economy + full categorized Dream House)
+// Initial Store Items — Somente interações e vales reais do casal (sem pets, casa, móveis ou itens virtuais)
 export const INITIAL_STORE_ITEMS: StoreItem[] = [
-  // --- Vales do Amor Interativos ---
-  {
-    id: 'item-gift-love-voucher',
-    title: 'Vale Massagem & Cafuné Ilimitado',
-    description: 'Sessão completa de massagem relaxante nos pés e ombros com cafuné até dormir.',
-    longDescription: 'Este cupom garante a Samella uma sessão de massagem relaxante com óleos essenciais, massagem nos pés, ombros e cafuné sem limite de tempo até ela pegar no sono! Válido a qualquer momento.',
-    price: 38,
-    icon: 'heart',
-    category: 'vales',
-    purchased: false,
-    voucherCode: 'AMOR-MASSAGEM-2023',
-    actionLabel: 'Resgatar Massagem',
-  },
-  {
-    id: 'item-gift-cinema-night',
-    title: 'Vale Noite de Cinema & Pipoca Gourmet',
-    description: 'Você escolhe o filme, a sobremesa e o lugar do sofá sem discussão!',
-    longDescription: 'Direito a maratona dos seus filmes favoritos, com pipoca doce e salgada quentinha, doces que você mais ama e cobertor no sofá.',
-    price: 30,
-    icon: 'tv',
-    category: 'vales',
-    purchased: false,
-    voucherCode: 'AMOR-CINEMA-VIP',
-    actionLabel: 'Iniciar Sessão Pipoca',
-  },
-  {
-    id: 'item-gift-breakfast-bed',
-    title: 'Vale Café da Manhã dos Sonhos na Cama',
-    description: 'Café, frutas cortadinhas, suco e pão na chapa servidos na cama com bilhetinho.',
-    longDescription: 'Você acorda como a rainha que é: café quentinho, frutas frescas, pãozinho especial e um bilhete romântico servidos na cama.',
-    price: 42,
-    icon: 'coffee',
-    category: 'vales',
-    purchased: false,
-    voucherCode: 'AMOR-CAFE-CAMA',
-    actionLabel: 'Pedir Café na Cama',
-  },
-  {
-    id: 'item-gift-pizza-night',
-    title: 'Vale Rodada de Pizza & Sobremesa',
-    description: 'Seus sabores de pizza prediletos + sobremesa especial por minha conta.',
-    longDescription: 'Vale uma noite inteira de pizza com borda recheada, seus sabores preferidos e uma sobremesa deliciosa para comermos juntinhos.',
-    price: 34,
-    icon: 'table',
-    category: 'vales',
-    purchased: false,
-    voucherCode: 'AMOR-PIZZA-NIGHT',
-    actionLabel: 'Pedir Minha Pizza',
-  },
+  // --- Carinho, Beijos & Abraços ---
   {
     id: 'item-gift-hug-5min',
     title: 'Vale Abraço de Urso de 5 Minutos',
     description: 'Aquele abraço quentinho, apertado e silencioso para recarregar todas as energias.',
-    longDescription: 'Para aqueles momentos de cansaço ou pura saudade: 5 minutos ininterruptos de abraço bem apertado.',
-    price: 16,
+    longDescription: 'Para aqueles momentos de cansaço ou pura saudade: 5 minutos ininterruptos de abraço bem apertado, sem celular e sem pressa.',
+    price: 12,
     icon: 'heart',
     category: 'vales',
     purchased: false,
     voucherCode: 'AMOR-ABRACO-RECARGA',
     actionLabel: 'Cobrar Meu Abraço',
+    defaultColor: '#ec4899',
+  },
+  {
+    id: 'item-gift-kisses-10',
+    title: 'Vale Chuva de Beijos',
+    description: '10 beijos onde você quiser — na testa, bochecha, pescoço ou daquele jeitinho demorado.',
+    longDescription: 'Vale dez beijos caprichados, sem economizar carinho e com direito a repeteco se você pedir com sorriso.',
+    price: 14,
+    icon: 'heart',
+    category: 'vales',
+    purchased: false,
+    voucherCode: 'AMOR-CHUVA-BEIJOS',
+    actionLabel: 'Cobrar Meus Beijos',
+    defaultColor: '#f43f5e',
+  },
+  {
+    id: 'item-gift-forehead-kiss',
+    title: 'Vale Beijo na Testa & Cheirinho',
+    description: 'Um abraço por trás com cheirinho no cabelo, beijo na testa e sussurro no ouvido.',
+    longDescription: 'Para quando você quiser se sentir a pessoa mais protegida, cuidada e amada deste mundo inteiro.',
+    price: 10,
+    icon: 'sparkles',
+    category: 'vales',
+    purchased: false,
+    voucherCode: 'AMOR-TESTA-CHEIRINHO',
+    actionLabel: 'Quero Meu Carinho',
+    defaultColor: '#c084fc',
+  },
+  {
+    id: 'item-gift-cafune-vip',
+    title: 'Vale Cafuné até Dormir',
+    description: 'Dedinhos no cabelo no ritmo perfeito, silêncio gostoso e paz total até pegar no sono.',
+    longDescription: 'O Gabriel fica dedicado só a fazer cafuné bem devagar enquanto você descansa ou assiste alguma coisa.',
+    price: 18,
+    icon: 'moon',
+    category: 'vales',
+    purchased: false,
+    voucherCode: 'AMOR-CAFUNE-SONO',
+    actionLabel: 'Pedir Meu Cafuné',
+    defaultColor: '#a855f7',
+  },
+  {
+    id: 'item-gift-love-voucher',
+    title: 'Vale Massagem & Cafuné Ilimitado',
+    description: 'Sessão completa de massagem relaxante nos pés e ombros com cafuné até dormir.',
+    longDescription: 'Este cupom garante a Samella uma sessão de massagem relaxante nos pés, ombros e costas com cafuné sem limite de tempo! Válido a qualquer momento.',
+    price: 34,
+    icon: 'heart',
+    category: 'vales',
+    purchased: false,
+    voucherCode: 'AMOR-MASSAGEM-2023',
+    actionLabel: 'Resgatar Massagem',
+    defaultColor: '#d946ef',
+  },
+  {
+    id: 'item-gift-praise-bath',
+    title: 'Vale Banho de Elogios Sinceros',
+    description: 'Pelo menos 15 motivos reais de por que eu sou apaixonado por você, ditos olhando nos olhos.',
+    longDescription: 'Pode ser pessoalmente, em áudio longo ou em vídeo: eu paro tudo para te lembrar o quanto você é incrível.',
+    price: 15,
+    icon: 'star',
+    category: 'vales',
+    purchased: false,
+    voucherCode: 'AMOR-ELOGIOS-REAIS',
+    actionLabel: 'Ouvir Meus Elogios',
+    defaultColor: '#e8c589',
+  },
+  {
+    id: 'item-gift-slow-dance',
+    title: 'Vale Dança Lenta na Nossa Música',
+    description: 'Um momento só nosso dançando coladinho ao som de "Te Vivo" sem ligar para o relógio.',
+    longDescription: 'Luz baixinha, nossa música tocando e dois corações bem perto um do outro em uma dança inesquecível.',
+    price: 20,
+    icon: 'music',
+    category: 'vales',
+    purchased: false,
+    voucherCode: 'AMOR-DANCA-LENTA',
+    actionLabel: 'Convidar para Dançar',
+    defaultColor: '#8b5cf6',
+  },
+
+  // --- Encontros & Momentos a Dois ---
+  {
+    id: 'item-gift-cinema-night',
+    title: 'Vale Noite de Cinema & Pipoca Gourmet',
+    description: 'Você escolhe o filme, a sobremesa e o lugar agarradinhos sem discussão!',
+    longDescription: 'Direito a maratona dos seus filmes favoritos, com pipoca doce ou salgada quentinha, doces que você ama e cobertor.',
+    price: 28,
+    icon: 'tv',
+    category: 'vales',
+    purchased: false,
+    voucherCode: 'AMOR-CINEMA-VIP',
+    actionLabel: 'Iniciar Sessão Pipoca',
+    defaultColor: '#ec4899',
+  },
+  {
+    id: 'item-gift-sunset-walk',
+    title: 'Vale Passeio de Mãos Dadas',
+    description: 'Caminhada leve ao ar livre vendo o pôr do sol, conversando sobre a vida e tirando fotos.',
+    longDescription: 'Sem pressa, sem celular apitando: só a gente caminhando de mãos dadas, rindo junto e guardando mais uma memória.',
+    price: 22,
+    icon: 'camera',
+    category: 'vales',
+    purchased: false,
+    voucherCode: 'AMOR-PASSEIO-SOL',
+    actionLabel: 'Marcar Nosso Passeio',
+    defaultColor: '#f472b6',
+  },
+  {
+    id: 'item-gift-couple-photos',
+    title: 'Vale Ensaio de Fotos Nosso',
+    description: 'Eu topo todas as poses fofas, engraçadas e românticas sem reclamar nenhuma vez!',
+    longDescription: 'Direito a tirar quantas fotos e vídeos juntos você quiser até sair a foto perfeita para o nosso álbum.',
+    price: 16,
+    icon: 'camera',
+    category: 'vales',
+    purchased: false,
+    voucherCode: 'AMOR-FOTOS-JUNTOS',
+    actionLabel: 'Bora Tirar Fotos',
+    defaultColor: '#a855f7',
+  },
+  {
+    id: 'item-gift-game-night',
+    title: 'Vale Noite de Jogos Agarradinhos',
+    description: 'Partidas do jogo que você escolher com aposta leve de beijos e muita risada.',
+    longDescription: 'Pode ser videogame, jogo de tabuleiro, baralho ou celular — quem perder paga um abraço apertado e dois beijos!',
+    price: 20,
+    icon: 'sparkles',
+    category: 'vales',
+    purchased: false,
+    voucherCode: 'AMOR-NOITE-JOGOS',
+    actionLabel: 'Desafiar o Gabriel',
+    defaultColor: '#6366f1',
   },
   {
     id: 'item-gift-romantic-dinner',
     title: 'Vale Jantar Romântico à Luz de Velas',
     description: 'Uma noite mágica com mesa posta, velas, nossa playlist tocando e jantar especial.',
-    longDescription: 'Mesa arrumada com velas perfumadas, prato principal caprichado, nossa playlist ao fundo e muita conversa boa a sós.',
-    price: 55,
+    longDescription: 'Mesa arrumada com carinho, prato favorito da noite, nossa playlist ao fundo e muita conversa boa a sós.',
+    price: 52,
     icon: 'fire',
     category: 'vales',
     purchased: false,
     voucherCode: 'AMOR-JANTAR-LUZ-VELAS',
     actionLabel: 'Agendar Jantar Especial',
+    defaultColor: '#e11d74',
+  },
+
+  // --- Mimos & Presentes Reais ---
+  {
+    id: 'item-gift-icecream-date',
+    title: 'Vale Sorvete ou Açaí por Minha Conta',
+    description: 'Sua cobertura, seu sabor e seu tamanho favorito pagos com muito amor.',
+    longDescription: 'Sempre que bater vontade de um doce geladinho, é só resgatar este vale que eu vou buscar ou levo você!',
+    price: 24,
+    icon: 'sparkles',
+    category: 'vales',
+    purchased: false,
+    voucherCode: 'AMOR-DOCE-GELADO',
+    actionLabel: 'Pedir Meu Sorvete',
+    defaultColor: '#38bdf8',
+  },
+  {
+    id: 'item-gift-pizza-night',
+    title: 'Vale Rodada de Pizza & Sobremesa',
+    description: 'Seus sabores de pizza prediletos + sobremesa especial por minha conta.',
+    longDescription: 'Vale uma noite inteira de pizza com borda recheada, seus sabores preferidos e uma sobremesa deliciosa juntinhos.',
+    price: 36,
+    icon: 'table',
+    category: 'vales',
+    purchased: false,
+    voucherCode: 'AMOR-PIZZA-NIGHT',
+    actionLabel: 'Pedir Minha Pizza',
+    defaultColor: '#f59e0b',
+  },
+  {
+    id: 'item-gift-breakfast-bed',
+    title: 'Vale Café da Manhã na Cama',
+    description: 'Café, frutas cortadinhas, suco e pão quentinho servidos na cama com bilhetinho.',
+    longDescription: 'Você acorda como a rainha que é: café quentinho, frutas frescas, pão especial e um bilhete escrito à mão.',
+    price: 40,
+    icon: 'coffee',
+    category: 'vales',
+    purchased: false,
+    voucherCode: 'AMOR-CAFE-CAMA',
+    actionLabel: 'Pedir Café na Cama',
+    defaultColor: '#e8c589',
+  },
+  {
+    id: 'item-gift-handwritten-letter',
+    title: 'Vale Carta Escrita à Mão',
+    description: 'Uma carta física de verdade, perfumada e dobrada com carinho só para você guardar.',
+    longDescription: 'Nada de tela desta vez: papel, caneta e sentimentos sinceros escritos à mão pelo Gabriel para você reler sempre.',
+    price: 26,
+    icon: 'letter',
+    category: 'vales',
+    purchased: false,
+    voucherCode: 'AMOR-CARTA-PAPEL',
+    actionLabel: 'Quero Minha Carta',
+    defaultColor: '#f472b6',
+  },
+  {
+    id: 'item-gift-lazy-sunday',
+    title: 'Vale Domingo de Preguiça Total',
+    description: 'Você escolhe o que comer, o que assistir e não precisa levantar nem para buscar água.',
+    longDescription: 'Eu viro seu assistente particular por um dia inteiro: lanchinhos, abraços extras e todo mimo possível.',
+    price: 46,
+    icon: 'moon',
+    category: 'vales',
+    purchased: false,
+    voucherCode: 'AMOR-DOMINGO-MIMO',
+    actionLabel: 'Ativar Dia de Rainha',
+    defaultColor: '#9333ea',
   },
   {
     id: 'item-gift-wish-master',
     title: 'Vale Desejo Real: Qualquer Pedido Meu',
-    description: 'O Gabriel terá que realizar um desejo seu (com bom senso, claro!).',
-    longDescription: 'O vale mais valioso de todos: você tem o direito de fazer qualquer pedido ao Gabriel e ele terá que cumprir com um sorriso!',
+    description: 'O Gabriel terá que realizar um desejo seu na vida real (com carinho e bom senso!).',
+    longDescription: 'O vale mais raro e valioso de todos: você escolhe um pedido especial e eu realizo com o maior sorriso do mundo.',
     price: 68,
     icon: 'crown',
     category: 'vales',
     purchased: false,
     voucherCode: 'AMOR-DESEJO-REAL-SUPREMO',
     actionLabel: 'Exigir Meu Desejo!',
+    defaultColor: '#fbbf24',
   },
-
-  // --- Novos Mascotes (Com suporte a cor livre no ato da adoção!) ---
-  { id: 'pet-adopt-dog', title: 'Adoção: Cachorrinho', description: 'Cachorrinho leal para cuidar juntinhos e escolher cor e nome!', price: 28, icon: 'paw', category: 'pets', supportsCustomColor: true, defaultColor: '#e5a973', purchased: false, petTypeTarget: 'dog' },
-  { id: 'pet-adopt-bunny', title: 'Adoção: Coelhinha', description: 'Coelhinha fofíssima que pula de alegria. Escolha a cor da pelagem!', price: 24, icon: 'paw', category: 'pets', supportsCustomColor: true, defaultColor: '#f8fafc', purchased: false, petTypeTarget: 'bunny' },
-  { id: 'pet-adopt-pig', title: 'Adoção: Porquinho', description: 'Porquinho rechonchudo e animado com rabinho espiral.', price: 24, icon: 'paw', category: 'pets', supportsCustomColor: true, defaultColor: '#f9a8d4', purchased: false, petTypeTarget: 'pig' },
-  { id: 'pet-adopt-mouse', title: 'Adoção: Ratinho', description: 'Ratinho pequenino e curioso com orelhinhas redondas fofas.', price: 20, icon: 'paw', category: 'pets', supportsCustomColor: true, defaultColor: '#cbd5e1', purchased: false, petTypeTarget: 'mouse' },
-  { id: 'pet-adopt-snake', title: 'Adoção: Cobrinha', description: 'Cobrinha graciosa de escamas brilhantes na cor que você escolher.', price: 28, icon: 'sparkles', category: 'pets', supportsCustomColor: true, defaultColor: '#4ade80', purchased: false, petTypeTarget: 'snake' },
-  { id: 'pet-adopt-bee', title: 'Adoção: Abelhinha', description: 'Abelhinha encantada de asinhas cintilantes.', price: 28, icon: 'flower', category: 'pets', supportsCustomColor: true, defaultColor: '#facc15', purchased: false, petTypeTarget: 'bee' },
-  { id: 'pet-adopt-fox', title: 'Adoção: Raposinha', description: 'Raposinha esperta e mágica de pelagem personalizável.', price: 36, icon: 'sparkles', category: 'pets', supportsCustomColor: true, defaultColor: '#fb923c', purchased: false, petTypeTarget: 'fox' },
-  { id: 'pet-adopt-panda', title: 'Adoção: Ursinho Panda', description: 'Panda fofinho que adora abraços e bambu doce.', price: 40, icon: 'paw', category: 'pets', supportsCustomColor: true, defaultColor: '#f8fafc', purchased: false, petTypeTarget: 'panda' },
-  { id: 'pet-adopt-penguin', title: 'Adoção: Pinguim', description: 'Pinguim elegante que adora escorregar no gelo.', price: 32, icon: 'snow', category: 'pets', supportsCustomColor: true, defaultColor: '#334155', purchased: false, petTypeTarget: 'penguin' },
-  { id: 'pet-adopt-bear', title: 'Adoção: Ursinho', description: 'Um urso carinhoso feito para os melhores abraços.', price: 36, icon: 'heart', category: 'pets', supportsCustomColor: true, defaultColor: '#b45309', purchased: false, petTypeTarget: 'bear' },
-  { id: 'pet-adopt-shark', title: 'Adoção: Tubarãozinho', description: 'Tubarão lendário amigável que nada pelos oceanos do casal.', price: 48, icon: 'aqua', category: 'pets', supportsCustomColor: true, defaultColor: '#38bdf8', purchased: false, petTypeTarget: 'shark' },
-  { id: 'pet-adopt-dolphin', title: 'Adoção: Golfinho', description: 'Golfinho brincalhão que salta trazendo felicidade.', price: 52, icon: 'aqua', category: 'pets', supportsCustomColor: true, defaultColor: '#22d3ee', purchased: false, petTypeTarget: 'dolphin' },
-
-  // --- Roupas, Chapéus, Gravatas & Acessórios (Com seletor de cor livre!) ---
-  { id: 'item-cat-crown', title: 'Coroa Imperial Dourada', description: 'Coroa real reluzente personalizável em qualquer tom.', price: 24, icon: 'crown', category: 'roupas', supportsCustomColor: true, defaultColor: '#fbbf24', purchased: false, slotType: 'hat' },
-  { id: 'item-cat-ribbon', title: 'Laço de Cetim Encantado', description: 'Lacinho super charmoso para enfeitar seu bichinho na cor favorita.', price: 14, icon: 'sparkles', category: 'roupas', supportsCustomColor: true, defaultColor: '#f472b6', purchased: false, slotType: 'hat' },
-  { id: 'item-pet-flower-crown', title: 'Tiara de Flores Silvestres', description: 'Coroa de flores delicadas para os dias de primavera.', price: 18, icon: 'flower', category: 'roupas', supportsCustomColor: true, defaultColor: '#fb7185', purchased: false, slotType: 'hat' },
-  { id: 'item-pet-cap', title: 'Boné Estiloso Street', description: 'Boné esportivo cheio de atitude na cor que quiser.', price: 16, icon: 'crown', category: 'roupas', supportsCustomColor: true, defaultColor: '#a855f7', purchased: false, slotType: 'hat' },
-  { id: 'item-pet-beret', title: 'Boina Francesa Romântica', description: 'Boina parisiense delicada para encontros cheios de charme.', price: 17, icon: 'palette', category: 'roupas', supportsCustomColor: true, defaultColor: '#e11d48', purchased: false, slotType: 'hat' },
-  { id: 'item-pet-party-hat', title: 'Chapeuzinho de Festa Estrelado', description: 'Chapéu festivo com pompom para comemorar cada dia juntos.', price: 14, icon: 'star', category: 'roupas', supportsCustomColor: true, defaultColor: '#ec4899', purchased: false, slotType: 'hat' },
-  { id: 'item-pet-cowboy-hat', title: 'Chapéu de Cowboy Aventureiro', description: 'Chapéu sertanejo estiloso para o mascote mais valente.', price: 20, icon: 'star', category: 'roupas', supportsCustomColor: true, defaultColor: '#92400e', purchased: false, slotType: 'hat' },
-  { id: 'item-pet-beanie', title: 'Gorrinho Quentinho de Tricô', description: 'Toca de lã macia com pompom para noites frias.', price: 15, icon: 'snow', category: 'roupas', supportsCustomColor: true, defaultColor: '#f472b6', purchased: false, slotType: 'hat' },
-  { id: 'item-pet-wizard-hat', title: 'Chapéu de Mago das Estrelas', description: 'Chapéu encantado com detalhes dourados e magia do amor.', price: 24, icon: 'sparkles', category: 'roupas', supportsCustomColor: true, defaultColor: '#7e22ce', purchased: false, slotType: 'hat' },
-  { id: 'item-cat-sunglasses', title: 'Óculos Aviador VIP Estiloso', description: 'Óculos escuros para o pet desfilar cheio de charme.', price: 18, icon: 'glasses', category: 'acessorios', supportsCustomColor: true, defaultColor: '#1e1b4b', purchased: false, slotType: 'glasses' },
-  { id: 'item-pet-heart-glasses', title: 'Óculos de Coração', description: 'Armação romântica em formato de coração na cor que escolher.', price: 19, icon: 'glasses', category: 'acessorios', supportsCustomColor: true, defaultColor: '#ec4899', purchased: false, slotType: 'glasses' },
-  { id: 'item-pet-round-glasses', title: 'Óculos Redondinhos Retrô', description: 'Armação delicada para um visual intelectual fofo.', price: 16, icon: 'glasses', category: 'acessorios', supportsCustomColor: true, defaultColor: '#fbbf24', purchased: false, slotType: 'glasses' },
-  { id: 'item-cat-bowtie', title: 'Gravata Borboleta Elegante', description: 'Gravatinha borboleta personalizável para eventos de gala.', price: 15, icon: 'shirt', category: 'roupas', supportsCustomColor: true, defaultColor: '#a855f7', purchased: false, slotType: 'collar' },
-  { id: 'item-pet-necktie', title: 'Gravata Social Executiva', description: 'Gravatinha clássica super charmosa e arrumadinha.', price: 16, icon: 'shirt', category: 'roupas', supportsCustomColor: true, defaultColor: '#be185d', purchased: false, slotType: 'collar' },
-  { id: 'item-pet-heart-collar', title: 'Coleira com Pingente Coração', description: 'Coleira macia com medalhinha dourada em formato de coração.', price: 14, icon: 'heart', category: 'roupas', supportsCustomColor: true, defaultColor: '#e11d48', purchased: false, slotType: 'collar' },
-  { id: 'item-pet-scarf', title: 'Cachecol Tricotado do Amor', description: 'Cachecol quentinho enrolado no pescoço do mascote.', price: 18, icon: 'shirt', category: 'roupas', supportsCustomColor: true, defaultColor: '#f472b6', purchased: false, slotType: 'collar' },
-  { id: 'item-pet-pearls', title: 'Colar de Pérolas Reais', description: 'Colar delicado de pérolas cintilantes para ocasiões especiais.', price: 22, icon: 'sparkles', category: 'roupas', supportsCustomColor: true, defaultColor: '#fdf2f8', purchased: false, slotType: 'collar' },
-  { id: 'item-pet-hoodie', title: 'Moletom do Casal Gabriel & Samella', description: 'Moletom quentinho com bordado de coração na cor que preferir.', price: 24, icon: 'shirt', category: 'roupas', supportsCustomColor: true, defaultColor: '#7e22ce', purchased: false, slotType: 'outfit' },
-  { id: 'item-pet-dress', title: 'Vestidinho de Princesa', description: 'Vestido rodado com babados delicados e laço na cintura.', price: 26, icon: 'shirt', category: 'roupas', supportsCustomColor: true, defaultColor: '#f472b6', purchased: false, slotType: 'outfit' },
-  { id: 'item-pet-tuxedo', title: 'Smoking de Gala Clássico', description: 'Traje completo de festa chique para noites inesquecíveis.', price: 28, icon: 'shirt', category: 'roupas', supportsCustomColor: true, defaultColor: '#1e1b4b', purchased: false, slotType: 'outfit' },
-  { id: 'item-pet-pajamas', title: 'Pijama Estrelado Confortável', description: 'Conjuntinho confortável com estrelinhas para dormir bem.', price: 20, icon: 'moon', category: 'roupas', supportsCustomColor: true, defaultColor: '#312e81', purchased: false, slotType: 'outfit' },
-  { id: 'item-pet-jacket', title: 'Jaqueta Streetwear Moderna', description: 'Jaquetinha estilosa com zíper dourado e cor livre.', price: 25, icon: 'shirt', category: 'roupas', supportsCustomColor: true, defaultColor: '#9333ea', purchased: false, slotType: 'outfit' },
-  { id: 'item-pet-sweater', title: 'Suéter de Corações Tricô', description: 'Suéter macio perfeito para abraços quentinhos.', price: 22, icon: 'shirt', category: 'roupas', supportsCustomColor: true, defaultColor: '#fbcfe8', purchased: false, slotType: 'outfit' },
-  { id: 'item-pet-tshirt', title: 'Camiseta Love 12/06', description: 'Camiseta casual estampada com o nosso amor.', price: 18, icon: 'shirt', category: 'roupas', supportsCustomColor: true, defaultColor: '#ec4899', purchased: false, slotType: 'outfit' },
-  { id: 'item-pet-cape', title: 'Capa Real de Super-Pet', description: 'Capa esvoaçante e dourada para o guardião do amor.', price: 24, icon: 'crown', category: 'acessorios', supportsCustomColor: true, defaultColor: '#e11d48', purchased: false, slotType: 'accessory' },
-  { id: 'item-cat-angel-wings', title: 'Asinhas de Anjo Cupido', description: 'Par de asinhas celestiais que batem suavemente nas costas do pet.', price: 28, icon: 'sparkles', category: 'acessorios', supportsCustomColor: true, defaultColor: '#f8fafc', purchased: false, slotType: 'accessory' },
-  { id: 'item-pet-heart-backpack', title: 'Mochilinha de Coração', description: 'Mochila fofa em formato de coração para guardar bilhetinhos.', price: 20, icon: 'heart', category: 'acessorios', supportsCustomColor: true, defaultColor: '#f43f5e', purchased: false, slotType: 'accessory' },
-  { id: 'item-pet-headphones', title: 'Fones de Ouvido Neon Music', description: 'Headset estiloso para o mascote curtir música.', price: 22, icon: 'music', category: 'acessorios', supportsCustomColor: true, defaultColor: '#ec4899', purchased: false, slotType: 'accessory' },
-
-  // --- Enfeites da Árvore do Amor ---
-  { id: 'item-tree-fairy-lights', title: 'Luzes de Fada Douradas', description: 'Cordão de microlâmpadas cintilantes que iluminam os galhos à noite.', price: 20, icon: 'sparkles', category: 'arvore', purchased: false, slotType: 'tree' },
-  { id: 'item-tree-golden-apples', title: 'Maçãs Douradas do Amor', description: 'Frutos sagrados reluzentes que nascem entre os galhos da árvore.', price: 24, icon: 'star', category: 'arvore', purchased: false, slotType: 'tree' },
-  { id: 'item-tree-swing', title: 'Balanço Romântico nos Galhos', description: 'Um balanço de madeira e flores pendurado suavemente no galho principal.', price: 26, icon: 'tree', category: 'arvore', purchased: false, slotType: 'tree' },
-  { id: 'item-tree-lanterns', title: 'Lanternas Mágicas Flutuantes', description: 'Lanternas quentes douradas penduradas iluminando a copa em 360°.', price: 22, icon: 'lamp', category: 'arvore', purchased: false, slotType: 'tree' },
-  { id: 'item-tree-crystals', title: 'Cristais de Quartzo Rosa', description: 'Cristais brilhantes brotando ao redor das raízes e pedras da árvore.', price: 21, icon: 'diamond', category: 'arvore', purchased: false, slotType: 'tree' },
-  { id: 'item-tree-magic-butterfly', title: 'Borboleta Lilás Encantada', description: 'Uma borboleta luminosa que voa ao redor das folhas trazendo sorte.', price: 18, icon: 'sparkles', category: 'arvore', purchased: false, slotType: 'tree' },
-  { id: 'item-tree-songbird', title: 'Passarinho Cantor do Amor', description: 'Um passarinho melodioso que pousa e canta nos galhos mais altos.', price: 22, icon: 'music', category: 'arvore', purchased: false, slotType: 'tree' },
-  { id: 'item-tree-promise-ribbon', title: 'Fita Dourada de Promessas', description: 'Enfeita os galhos da árvore com fitas luminosas de eternidade.', price: 14, icon: 'award', category: 'arvore', purchased: false, slotType: 'tree' },
-
-  // --- Molduras das Fotos ---
-
-  // --- Temas & Efeitos Visuais ---
-
-  // --- Casa dos Sonhos 3D (Catálogo Completo & Categorizado) ---
-  ...HOUSE_STORE_ITEMS,
-
-  // --- Aquário Mágico 3D ---
-  { id: 'item-aqua-seahorse', title: 'Cavalo-marinho', description: 'Criatura encantada que dança delicadamente entre os corais.', price: 24, icon: 'aqua', category: 'aquario', purchased: false, slotType: 'aquarium-fish', targetId: 'seahorse' },
-  { id: 'item-aqua-jellyfish', title: 'Água-Viva Bioluminescente', description: 'Flutua em ondas rosadas e violetas iluminando o aquário à noite.', price: 32, icon: 'aqua', category: 'aquario', purchased: false, slotType: 'aquarium-fish', targetId: 'jellyfish' },
-  { id: 'item-aqua-koi', title: 'Carpa Koi', description: 'Peixe oriental elegante símbolo de amor e harmonia eterna.', price: 28, icon: 'aqua', category: 'aquario', purchased: false, slotType: 'aquarium-fish', targetId: 'koifish' },
-  { id: 'item-aqua-ship', title: 'Navio Miniatura Submerso', description: 'Navio fantástico com velas em miniatura no fundo do aquário.', price: 30, icon: 'aqua', category: 'aquario', purchased: false, slotType: 'aquarium-decor', targetId: 'ship' },
-  { id: 'item-aqua-crystal', title: 'Cristal Atlante Luminoso', description: 'Aglomerado de cristais azuis e magenta que brilha sob a água.', price: 24, icon: 'diamond', category: 'aquario', purchased: false, slotType: 'aquarium-decor', targetId: 'crystal' },
-
-  // --- Trajes Sazonais Exclusivos para Mascotes ---
 ];
 
 // Initial Virtual Pet State (Zeroed progress; user chooses pet name & custom colors)
@@ -1282,6 +1407,11 @@ export const INITIAL_KITTEN: KittenState = {
   petColors: {},
   petPartColors: {},
   accessoryColors: {},
+  foodInventory: {
+    'food-sardinha': 2,
+    'food-morango': 2,
+    'food-agua': 2,
+  },
   cooldowns: {},
 };
 
@@ -1355,15 +1485,15 @@ export const INITIAL_EASTER_EGGS: EasterEgg[] = [
   },
 ];
 
-// Light Cooldowns for Pet Care, Tree Care & 24h Daily Wheel / Mystery Chest
+// Zero Cooldown on Pet Animations, Care & Eating; gentle cooldown on Tree & 24h Daily Wheel / Mystery Chest
 export const COOLDOWN_MS = {
-  pet_pet: 5 * 60 * 1000,
-  pet_water: 5 * 60 * 1000,
-  pet_play: 6 * 60 * 1000,
-  pet_dance: 6 * 60 * 1000,
-  pet_feed: 8 * 60 * 1000,
-  pet_sleep: 10 * 60 * 1000,
-  pet_bath: 12 * 60 * 1000,
+  pet_pet: 0,
+  pet_water: 0,
+  pet_play: 0,
+  pet_dance: 0,
+  pet_feed: 0,
+  pet_sleep: 0,
+  pet_bath: 0,
   tree_sun: 8 * 60 * 1000,
   tree_water: 10 * 60 * 1000,
   tree_ribbon: 10 * 60 * 1000,
@@ -1530,7 +1660,7 @@ export const INITIAL_DAILY_WHEEL: DailyWheelState = {
 export const AQUARIUM_SPECIES_CATALOG: AquariumSpeciesInfo[] = [
   {
     id: 'clownfish',
-    name: 'Peixe-palhaço',
+    name: 'Peixe-Palhaço Laranja',
     rarity: 'comum',
     colorHex: '#f97316',
     accentHex: '#ffffff',
@@ -1540,7 +1670,7 @@ export const AQUARIUM_SPECIES_CATALOG: AquariumSpeciesInfo[] = [
   },
   {
     id: 'betta',
-    name: 'Peixe Betta',
+    name: 'Betta Véu Violeta',
     rarity: 'raro',
     colorHex: '#a855f7',
     accentHex: '#f472b6',
@@ -1550,7 +1680,7 @@ export const AQUARIUM_SPECIES_CATALOG: AquariumSpeciesInfo[] = [
   },
   {
     id: 'angelfish',
-    name: 'Acará-bandeira',
+    name: 'Acará-Bandeira Dourado',
     rarity: 'comum',
     colorHex: '#facc15',
     accentHex: '#0f172a',
@@ -1560,7 +1690,7 @@ export const AQUARIUM_SPECIES_CATALOG: AquariumSpeciesInfo[] = [
   },
   {
     id: 'koifish',
-    name: 'Carpa Koi',
+    name: 'Carpa Koi Imperial',
     rarity: 'raro',
     colorHex: '#fb7185',
     accentHex: '#fef3c7',
@@ -1570,7 +1700,7 @@ export const AQUARIUM_SPECIES_CATALOG: AquariumSpeciesInfo[] = [
   },
   {
     id: 'seahorse',
-    name: 'Cavalo-marinho',
+    name: 'Cavalo-Marinho Dourado',
     rarity: 'raro',
     colorHex: '#fbbf24',
     accentHex: '#fde68a',
@@ -1580,7 +1710,7 @@ export const AQUARIUM_SPECIES_CATALOG: AquariumSpeciesInfo[] = [
   },
   {
     id: 'jellyfish',
-    name: 'Água-viva',
+    name: 'Água-Viva Luminescente',
     rarity: 'lendario',
     colorHex: '#e879f9',
     accentHex: '#38bdf8',
@@ -1590,7 +1720,7 @@ export const AQUARIUM_SPECIES_CATALOG: AquariumSpeciesInfo[] = [
   },
   {
     id: 'shark',
-    name: 'Tubarão',
+    name: 'Tubarãozinho (Pet Aquático)',
     rarity: 'lendario',
     colorHex: '#38bdf8',
     accentHex: '#f8fafc',
@@ -1601,7 +1731,7 @@ export const AQUARIUM_SPECIES_CATALOG: AquariumSpeciesInfo[] = [
   },
   {
     id: 'dolphin',
-    name: 'Golfinho',
+    name: 'Golfinho (Pet Aquático)',
     rarity: 'lendario',
     colorHex: '#22d3ee',
     accentHex: '#f0fdfa',
@@ -1612,7 +1742,7 @@ export const AQUARIUM_SPECIES_CATALOG: AquariumSpeciesInfo[] = [
   },
   {
     id: 'whale',
-    name: 'Baleia-azul',
+    name: 'Baleia Azul (Pet Aquático)',
     rarity: 'mitico',
     colorHex: '#60a5fa',
     accentHex: '#e0f2fe',
@@ -1626,7 +1756,7 @@ export const AQUARIUM_SPECIES_CATALOG: AquariumSpeciesInfo[] = [
 export const AQUARIUM_DECOR_CATALOG: AquariumDecorInfo[] = [
   {
     id: 'coral',
-    name: 'Recife de corais',
+    name: 'Recife de Corais Rosé',
     description: 'Corais coloridos que abrigam peixinhos.',
     unlockedByDefault: true,
     accentHex: '#f472b6',

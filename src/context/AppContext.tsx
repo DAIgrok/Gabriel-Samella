@@ -86,6 +86,7 @@ import {
 } from '../services/firebaseAuth';
 import { fetchDriveFolderPhotos, TARGET_DRIVE_FOLDER_ID } from '../services/googleDrive';
 import { HOUSE_ROOM_PRICES } from '../data/houseFurnitureCatalog';
+import { findPetFoodById } from '../data/petFoodsCatalog';
 import {
   clearCloudWorld,
   CloudWorldPayload,
@@ -96,11 +97,14 @@ import {
   saveCloudPhoto,
   saveCloudPhotosBatch,
   saveCloudWorld,
+  subscribeCloudWorld,
 } from '../services/cloudSync';
 import { isSupabaseConfigured } from '../services/supabaseClient';
 import {
   buildWorldSignature,
+  CallSignalPayload,
   clearSupabaseWorld,
+  deleteSupabaseMessageForEveryone,
   deleteSupabasePhoto,
   deleteSupabaseSong,
   getLastSavedWorldSignature,
@@ -221,6 +225,13 @@ interface AppContextType {
   kitten: KittenState;
   chatMessages: ChatMessage[];
   onlinePeers: Record<'Gabriel' | 'Samella', boolean>;
+  typingPeers: Record<'Gabriel' | 'Samella', boolean>;
+  lastSeenPeers: Record<'Gabriel' | 'Samella', string | null>;
+  notifyTyping: (isTyping: boolean) => void;
+  incomingCallSignal: CallSignalPayload | null;
+  clearIncomingCallSignal: () => void;
+  sendCallSignal: (signal: CallSignalPayload) => void;
+  subscribeCallSignals: (listener: (signal: CallSignalPayload) => void) => () => void;
   inAppChatToast: ChatMessage | null;
   dismissInAppChatToast: () => void;
   notificationPermission: NotificationPermission | 'unsupported';
@@ -261,6 +272,7 @@ interface AppContextType {
   // Actions
   setActiveTab: (tab: ActiveTab) => void;
   setExtendedView: (view: ExtendedView) => void;
+  goBack: () => void;
   setIsDrawerOpen: (open: boolean) => void;
   setIsSettingsOpen: (open: boolean) => void;
   isPermissionsModalOpen: boolean;
@@ -268,6 +280,7 @@ interface AppContextType {
   dismissPermissionsPrompt: () => void;
   setIsLoggedIn: (loggedIn: boolean) => void;
   lockApp: () => void;
+  verifyPasscode: (code: string) => { ok: boolean; role?: ViewerRole };
   unlockWithPasscode: (code: string) => { ok: boolean; role?: ViewerRole };
   setIsLoadingDone: (done: boolean) => void;
   addCoins: (amount: number, reason?: string) => void;
@@ -310,10 +323,11 @@ interface AppContextType {
   removeSong: (id: string) => void;
   unlockAchievement: (id: string) => void;
   buyStoreItem: (id: string, customColor?: string) => boolean;
+  buyPetFood: (foodId: string, quantity?: number) => boolean;
   redeemVoucher: (id: string) => void;
   petKitten: (part?: 'head' | 'belly' | 'paw') => void;
-  feedKitten: (foodName?: string, hungerBoost?: number, happyBoost?: number) => boolean;
-  giveWaterKitten: () => boolean;
+  feedKitten: (foodName?: string, hungerBoost?: number, happyBoost?: number, foodId?: string) => boolean;
+  giveWaterKitten: (foodId?: string, thirstBoost?: number) => boolean;
   batheKitten: (boostAmount?: number) => boolean;
   toggleSleepKitten: () => boolean;
   playWithKitten: (toyName?: string, source?: 'toy' | 'dance') => boolean;
@@ -323,6 +337,7 @@ interface AppContextType {
   adoptPet: (petType: PetType, customColor?: string) => void;
   setPetColor: (petType: PetType, hex: string) => void;
   setPetPartColor: (petType: PetType, partKey: string, hex: string) => void;
+  setPetPartColorsBatch: (petType: PetType, parts: Record<string, string>, toastMessage?: string) => void;
   clearPetPartColors: (petType: PetType) => void;
   setAccessoryColor: (itemId: string, hex: string) => void;
   waterLoveTree: () => boolean;
@@ -347,6 +362,14 @@ interface AppContextType {
   setIsFloatingChatOpen: (open: boolean) => void;
   unreadChatCount: number;
   markChatRead: () => void;
+  deletedForMeIds: string[];
+  deleteChatMessageForMe: (msgId: string) => void;
+  deleteChatMessageForEveryone: (msgId: string) => Promise<void>;
+  chatLockConfig: { enabled: boolean; customPin: string };
+  isChatUnlocked: boolean;
+  unlockChat: (pin: string) => boolean;
+  lockChat: () => void;
+  updateChatLockConfig: (next: { enabled?: boolean; customPin?: string }) => void;
   triggerEasterEgg: (id: string) => void;
   closeEasterEggModal: () => void;
   showToast: (text: string, icon?: string, reward?: number) => void;
@@ -374,8 +397,6 @@ interface AppContextType {
   // Dream House 3D
   setHouseRoom: (room: HouseRoomId) => void;
   unlockHouseRoom: (room: HouseRoomId) => boolean;
-  expandHousePlot: () => boolean;
-  setHouseRoomTransform: (room: HouseRoomId, transform: HouseFurnitureTransform) => void;
   setHouseWallTheme: (theme: HouseWallTheme) => void;
   setHouseFloorTheme: (theme: HouseFloorTheme) => void;
   setHouseCustomWallHex: (hex: string) => void;
@@ -423,6 +444,35 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const DEVICE_AUTH_STORAGE_KEY = 'nosso-mundo-device-auth';
   const DEVICE_PERM_PROMPT_KEY = 'nosso-mundo-perm-prompt-v1';
   const CUSTOM_GLB_STORAGE_KEY = 'nosso-mundo-custom-glb-v1';
+  const CHAT_HIDDEN_IDS_KEY = 'nosso-mundo-chat-hidden-v1';
+  const CHAT_LOCK_CONFIG_KEY = 'nosso-mundo-chat-lock-v1';
+
+  const readLocalStringArray = (key: string): string[] => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const readLocalChatLockConfig = (): { enabled: boolean; customPin: string } => {
+    if (typeof window === 'undefined') return { enabled: true, customPin: '' };
+    try {
+      const raw = window.localStorage.getItem(CHAT_LOCK_CONFIG_KEY);
+      if (!raw) return { enabled: true, customPin: '' };
+      const parsed = JSON.parse(raw) as { enabled?: boolean; customPin?: string };
+      return {
+        enabled: parsed?.enabled !== false,
+        customPin: typeof parsed?.customPin === 'string' ? parsed.customPin : '',
+      };
+    } catch {
+      return { enabled: true, customPin: '' };
+    }
+  };
 
   const readLocalCustomGlbModels = (): CoupleConfig['customGlbModels'] | undefined => {
     if (typeof window === 'undefined') return undefined;
@@ -462,10 +512,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     try {
       const raw = window.localStorage.getItem(DEVICE_AUTH_STORAGE_KEY);
       if (!raw) return { unlocked: false, role: 'samella' };
-      const parsed = JSON.parse(raw);
-      const role: ViewerRole =
-        parsed?.role === 'gabriel_spectator' ? 'gabriel_spectator' : 'samella';
-      return { unlocked: Boolean(parsed?.unlocked), role };
+      const parsed = JSON.parse(raw) as { unlocked?: boolean; role?: ViewerRole };
+      return {
+        unlocked: false,
+        role: parsed?.role === 'gabriel_spectator' ? 'gabriel_spectator' : 'samella',
+      };
     } catch {
       return { unlocked: false, role: 'samella' };
     }
@@ -482,7 +533,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const isSpectator = viewerRole === 'gabriel_spectator';
 
   const [config, setConfig] = useState<CoupleConfig>(() => {
-    const baseCfg = savedData?.config || INITIAL_COUPLE_CONFIG;
+    const rawCfg = savedData?.config || INITIAL_COUPLE_CONFIG;
+    const baseCfg: CoupleConfig = {
+      ...rawCfg,
+      passcode:
+        !rawCfg.passcode || rawCfg.passcode === '1206' || rawCfg.passcode === '1111'
+          ? '120623'
+          : rawCfg.passcode,
+      creatorPasscode:
+        !rawCfg.creatorPasscode ||
+        rawCfg.creatorPasscode === '2023' ||
+        rawCfg.creatorPasscode === '0000'
+          ? '2010'
+          : rawCfg.creatorPasscode,
+    };
     if (!initialLocalGlbModels) return baseCfg;
     return {
       ...baseCfg,
@@ -502,7 +566,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [activeTab, setActiveTabState] = useState<ActiveTab>('inicio');
   const [extendedView, setExtendedViewState] = useState<ExtendedView>('inicio');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpenState] = useState(false);
   const [isPermissionsModalOpen, setIsPermissionsModalOpen] = useState(false);
   const [isLoggedIn, setIsLoggedInState] = useState<boolean>(initialDeviceAuth.unlocked);
   const [isLoadingDone, setIsLoadingDone] = useState<boolean>(false);
@@ -541,12 +605,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [letters, setLetters] = useState<Letter[]>(() =>
     shouldRunInitialLocalReset ? INITIAL_LETTERS : (savedData?.letters || INITIAL_LETTERS)
   );
-  const [selectedLetter, setSelectedLetter] = useState<Letter | null>(null);
+  const [selectedLetter, setSelectedLetterState] = useState<Letter | null>(null);
 
   const [photos, setPhotos] = useState<MemoryPhoto[]>(
     filterRealCouplePhotos(savedData?.photos)
   );
-  const [selectedPhoto, setSelectedPhoto] = useState<MemoryPhoto | null>(null);
+  const [selectedPhoto, setSelectedPhotoState] = useState<MemoryPhoto | null>(null);
 
   const [songs, setSongs] = useState<Song[]>(
     mergeInitialItems(savedData?.songs, INITIAL_SONGS)
@@ -562,11 +626,28 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [achievements, setAchievements] = useState<Achievement[]>(
     mergeInitialItems(savedData?.achievements, INITIAL_ACHIEVEMENTS)
   );
-  const [storeItems, setStoreItems] = useState<StoreItem[]>(
-    mergeInitialItems(savedData?.storeItems, INITIAL_STORE_ITEMS)
-  );
+  const [storeItems, setStoreItems] = useState<StoreItem[]>(() => {
+    const savedMap = new Map<string, StoreItem>(
+      Array.isArray(savedData?.storeItems)
+        ? savedData.storeItems.map((it) => [it.id, it])
+        : []
+    );
+    return INITIAL_STORE_ITEMS.map((item) => {
+      const saved = savedMap.get(item.id);
+      if (!saved) return item;
+      return {
+        ...item,
+        purchased: Boolean(saved.purchased),
+        redeemed: saved.redeemed ?? item.redeemed,
+        redeemedAt: saved.redeemedAt ?? item.redeemedAt,
+        equipped: saved.equipped ?? item.equipped,
+      };
+    });
+  });
   const [kitten, setKitten] = useState<KittenState>(savedData?.kitten || INITIAL_KITTEN);
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(INITIAL_CHAT_MESSAGES);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(
+    savedData?.chatMessages || INITIAL_CHAT_MESSAGES
+  );
   const [easterEggs, setEasterEggs] = useState<EasterEgg[]>(
     mergeInitialItems(savedData?.easterEggs, INITIAL_EASTER_EGGS)
   );
@@ -617,10 +698,40 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }));
   const [isFloatingChatOpen, setIsFloatingChatOpenState] = useState(false);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const [deletedForMeIds, setDeletedForMeIds] = useState<string[]>(() =>
+    readLocalStringArray(CHAT_HIDDEN_IDS_KEY)
+  );
+  const [chatLockConfig, setChatLockConfig] = useState<{ enabled: boolean; customPin: string }>(() =>
+    readLocalChatLockConfig()
+  );
+  const [isChatUnlocked, setIsChatUnlocked] = useState<boolean>(
+    () => !readLocalChatLockConfig().enabled
+  );
+  const chatLockEnabledRef = useRef<boolean>(chatLockConfig.enabled);
+  chatLockEnabledRef.current = chatLockConfig.enabled;
+  const isChatUnlockedRef = useRef<boolean>(isChatUnlocked);
+  isChatUnlockedRef.current = isChatUnlocked;
   const [onlinePeers, setOnlinePeers] = useState<Record<'Gabriel' | 'Samella', boolean>>({
     Gabriel: false,
     Samella: false,
   });
+  const [typingPeers, setTypingPeers] = useState<Record<'Gabriel' | 'Samella', boolean>>({
+    Gabriel: false,
+    Samella: false,
+  });
+  const [lastSeenPeers, setLastSeenPeers] = useState<Record<'Gabriel' | 'Samella', string | null>>({
+    Gabriel: null,
+    Samella: null,
+  });
+  const [incomingCallSignal, setIncomingCallSignal] = useState<CallSignalPayload | null>(null);
+  const presenceBridgeRef = useRef<{
+    sendTyping: (isTyping: boolean) => void;
+    sendCallSignal: (signal: CallSignalPayload) => void;
+  }>({
+    sendTyping: () => {},
+    sendCallSignal: () => {},
+  });
+  const callSignalListenersRef = useRef<Set<(signal: CallSignalPayload) => void>>(new Set());
   const [inAppChatToast, setInAppChatToast] = useState<ChatMessage | null>(null);
   const [notificationPermission, setNotificationPermission] = useState<
     NotificationPermission | 'unsupported'
@@ -643,6 +754,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const lastSyncedSignatureRef = useRef<string>('');
   const isFloatingChatOpenRef = useRef(false);
   const extendedViewRef = useRef<ExtendedView>('inicio');
+  const viewStackRef = useRef<ExtendedView[]>([]);
+  const scrollPositionsRef = useRef<Partial<Record<ExtendedView, number>>>({});
+  const selectedPhotoRef = useRef<MemoryPhoto | null>(null);
+  selectedPhotoRef.current = selectedPhoto;
+  const selectedLetterRef = useRef<Letter | null>(null);
+  selectedLetterRef.current = selectedLetter;
+  const isDrawerOpenRef = useRef<boolean>(false);
+  isDrawerOpenRef.current = isDrawerOpen;
+  const isSettingsOpenRef = useRef<boolean>(false);
+  isSettingsOpenRef.current = isSettingsOpen;
   const isSpectatorRef = useRef<boolean>(false);
   isSpectatorRef.current = isSpectator;
   const isLoggedInRef = useRef<boolean>(false);
@@ -684,6 +805,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     )
   );
   const lastWheelSpinRef = useRef<number>(0);
+  const petBonusThrottleRef = useRef<Record<string, number>>({});
 
   const songsRef = useRef<Song[]>(songs);
   songsRef.current = songs;
@@ -712,33 +834,46 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setJourneyStarted(Boolean(cloud.journeyStarted));
     if (cloud.config) {
       const normalizedPasscode =
-        !cloud.config.passcode || cloud.config.passcode === '1206'
+        !cloud.config.passcode ||
+        cloud.config.passcode === '1206' ||
+        cloud.config.passcode === '1111'
           ? '120623'
           : cloud.config.passcode;
       const normalizedCreator =
-        !cloud.config.creatorPasscode || cloud.config.creatorPasscode === '2023'
+        !cloud.config.creatorPasscode ||
+        cloud.config.creatorPasscode === '2023' ||
+        cloud.config.creatorPasscode === '0000'
           ? '2010'
           : cloud.config.creatorPasscode;
       const localGlb = readLocalCustomGlbModels();
       const cloudPets = cloud.config.customGlbModels?.pets || {};
       const localPets = localGlb?.pets || {};
-      const mergedPets: Partial<Record<PetType, string>> = { ...cloudPets };
-      // Preserve local idb:// uploads and locally saved custom URLs when cloud still holds default placeholder
+      const mergedPets: Partial<Record<PetType, string>> = {};
+      const isValidGlbRef = (u?: string) =>
+        Boolean(u && u !== 'supabase-synced' && !u.toLowerCase().includes('skfb.ly/'));
+      (Object.entries(cloudPets) as [PetType, string | undefined][]).forEach(([petK, val]) => {
+        if (isValidGlbRef(val)) mergedPets[petK] = val;
+      });
+      // Preserve local idb://, data: uploads and locally saved custom URLs
       (Object.entries(localPets) as [PetType, string | undefined][]).forEach(([petK, localVal]) => {
-        if (!localVal) return;
-        const cloudVal = cloudPets[petK];
+        if (!localVal || !isValidGlbRef(localVal)) return;
+        const cloudVal = mergedPets[petK];
         if (
           localVal.startsWith('idb://') ||
+          localVal.startsWith('data:') ||
           !cloudVal ||
           cloudVal === INITIAL_COUPLE_CONFIG.customGlbModels?.pets?.[petK]
         ) {
           mergedPets[petK] = localVal;
         }
       });
-      const mergedFurniture = {
-        ...(cloud.config.customGlbModels?.furniture || {}),
-        ...(localGlb?.furniture || {}),
-      };
+      const mergedFurniture: Record<string, string> = {};
+      Object.entries(cloud.config.customGlbModels?.furniture || {}).forEach(([k, v]) => {
+        if (isValidGlbRef(v)) mergedFurniture[k] = v;
+      });
+      Object.entries(localGlb?.furniture || {}).forEach(([k, v]) => {
+        if (isValidGlbRef(v)) mergedFurniture[k] = v;
+      });
       setConfig({
         ...INITIAL_COUPLE_CONFIG,
         ...cloud.config,
@@ -761,7 +896,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (cloud.treeState) setTreeState(cloud.treeState);
     if (cloud.kitten) setKitten(cloud.kitten);
     if (cloud.gameRecords) setGameRecords({ ...DEFAULT_GAME_RECORDS, ...cloud.gameRecords });
-    if (Array.isArray(cloud.chatMessages)) {
+    if (cloud.chatMessages && cloud.chatMessages.length > 0) {
       setChatMessages(cloud.chatMessages);
     }
 
@@ -882,8 +1017,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (cloud.customSongs && cloud.customSongs.length > 0) {
       setSongs((prev) => {
         const merged = mergeInitialItems(prev, cloud.customSongs);
-        setCurrentSong((cur) => cur || merged[0] || null);
-        return merged;
+        const withPrimary = mergeInitialItems(merged, INITIAL_SONGS);
+        setCurrentSong((cur) => cur || withPrimary.find((s) => s.id === 'song-te-vivo') || withPrimary[0] || null);
+        return withPrimary;
       });
     }
 
@@ -971,19 +1107,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const myExpectedSender = isSpectatorRef.current ? 'me' : 'partner';
     if (incomingMsg.sender === myExpectedSender) return;
 
-    const viewingChat =
-      isFloatingChatOpenRef.current || extendedViewRef.current === 'conversas';
+    const viewingUnlockedChat =
+      (isFloatingChatOpenRef.current || extendedViewRef.current === 'conversas') &&
+      (!chatLockEnabledRef.current || isChatUnlockedRef.current);
 
-    if (viewingChat) {
+    if (viewingUnlockedChat) {
       // Auto mark incoming message as read immediately while viewing
       markSupabaseMessagesRead(incomingMsg.sender === 'me' ? 'eu' : 'ela').catch(() => {});
       return;
     }
 
     setUnreadChatCount((c) => c + 1);
-    soundEngine.playHeartPop();
 
-    // Show in-app WhatsApp-style 3s popup if logged in
+    // Show in-app WhatsApp-style 3s popup if logged in (neutral text only)
     if (isLoggedInRef.current) {
       setInAppChatToast(incomingMsg);
       if (chatPopupTimeoutRef.current) window.clearTimeout(chatPopupTimeoutRef.current);
@@ -993,12 +1129,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }, 3000);
     }
 
-    // Fire native browser Notification if granted & tab hidden/not on chat
+    // Fire native browser Notification with zero sender/message content leakage
     if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
       try {
         const notif = new Notification('Nosso Mundo', {
           body: 'Você recebeu uma nova mensagem privada.',
-          tag: 'nosso-mundo-chat',
         });
         window.setTimeout(() => notif.close(), 4500);
       } catch {
@@ -1046,12 +1181,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         if (supaSongs && supaSongs.length > 0) {
           setSongs((prev) => {
             const merged = mergeInitialItems(supaSongs, prev);
-            setCurrentSong((cur) => cur || merged[0] || null);
-            return merged;
+            const withPrimary = mergeInitialItems(INITIAL_SONGS, merged);
+            setCurrentSong((cur) => cur || withPrimary.find((s) => s.id === 'song-te-vivo') || withPrimary[0] || null);
+            return withPrimary;
           });
         }
 
-        if (Array.isArray(supaMessages)) {
+        if (supaMessages && supaMessages.length > 0) {
           setChatMessages(supaMessages);
         }
 
@@ -1061,10 +1197,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       } finally {
         cloudHydratedRef.current = true;
         if (active) {
-          unsubscribeWorldLive = subscribeSupabaseWorld((remoteWorld) => {
-            if (!active || !cloudHydratedRef.current) return;
-            applyCloudPayload(remoteWorld, true);
-          });
+          if (isSupabaseConfigured) {
+            unsubscribeWorldLive = subscribeSupabaseWorld((remoteWorld) => {
+              if (!active || !cloudHydratedRef.current) return;
+              applyCloudPayload(remoteWorld, true);
+            });
+          } else {
+            unsubscribeWorldLive = subscribeCloudWorld((remoteWorld) => {
+              if (!active || !cloudHydratedRef.current) return;
+              applyCloudPayload(remoteWorld, false);
+            });
+          }
           unsubscribeMessagesLive = subscribeSupabaseMessages(
             (incomingMsg) => {
               if (!active) return;
@@ -1079,6 +1222,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               setChatMessages((prev) =>
                 prev.map((m) => (m.id === updatedMsg.id ? updatedMsg : m))
               );
+            },
+            (deletedMsgId) => {
+              if (!active) return;
+              setChatMessages((prev) => prev.filter((m) => m.id !== deletedMsgId));
             }
           );
           unsubscribePhotosLive = subscribeSupabasePhotos((remotePhotos) => {
@@ -1091,8 +1238,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             if (!active || !remoteSongs.length) return;
             setSongs((prev) => {
               const merged = mergeInitialItems(remoteSongs, prev);
-              setCurrentSong((cur) => cur || merged[0] || null);
-              return merged;
+              const withPrimary = mergeInitialItems(INITIAL_SONGS, merged);
+              setCurrentSong((cur) => cur || withPrimary.find((s) => s.id === 'song-te-vivo') || withPrimary[0] || null);
+              return withPrimary;
             });
           });
         }
@@ -1109,13 +1257,35 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
   }, []);
 
-  // Track Realtime Online Presence after unlock
+  // Track Realtime Online Presence, Typing, Last Seen & WebRTC Call Signaling after unlock
   useEffect(() => {
     if (!isLoggedIn) return;
     const myPresenceRole = viewerRole === 'gabriel_spectator' ? 'Gabriel' : 'Samella';
-    const unsubscribePresence = subscribeChatPresence(myPresenceRole, setOnlinePeers);
+    const bridge = subscribeChatPresence(
+      myPresenceRole,
+      setOnlinePeers,
+      setTypingPeers,
+      setLastSeenPeers,
+      (signal) => {
+        if (signal.type === 'offer') {
+          setIncomingCallSignal(signal);
+        }
+        callSignalListenersRef.current.forEach((cb) => {
+          try {
+            cb(signal);
+          } catch {
+            // ignore listener errors
+          }
+        });
+      }
+    );
+    presenceBridgeRef.current = {
+      sendTyping: bridge.sendTyping,
+      sendCallSignal: bridge.sendCallSignal,
+    };
     return () => {
-      unsubscribePresence();
+      bridge.unsubscribe();
+      presenceBridgeRef.current = { sendTyping: () => {}, sendCallSignal: () => {} };
     };
   }, [isLoggedIn, viewerRole]);
 
@@ -1289,8 +1459,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             return;
           }
         }
-        await saveCloudWorld(saveInput);
-        setIsCloudSynced(true);
+        const saved = await saveCloudWorld(saveInput);
+        setIsCloudSynced(saved);
       };
       persistCloud().catch((err) => {
         console.warn('Cloud sync deferred:', err);
@@ -1467,7 +1637,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setIsPlaying(false);
         realAudio.pause();
         invalidSkippedIdsRef.current.clear();
-        showToast('Nenhuma faixa válida pronta para tocar. Adicione um link do YouTube ou MP3!', 'music');
+        showToast(
+          list.length <= 1
+            ? 'Este vídeo bloqueou o player aqui. Abra no YouTube ou envie um MP3.'
+            : 'Nenhuma faixa válida pronta para tocar. Abra no YouTube ou envie um MP3!',
+          'music'
+        );
       }
     };
 
@@ -1534,10 +1709,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const persistDeviceAuth = (unlocked: boolean, role: ViewerRole) => {
     if (typeof window === 'undefined') return;
     try {
-      if (!unlocked) {
-        window.localStorage.removeItem(DEVICE_AUTH_STORAGE_KEY);
+      if (unlocked) {
+        window.localStorage.setItem(DEVICE_AUTH_STORAGE_KEY, JSON.stringify({ unlocked: true, role }));
       } else {
-        window.localStorage.setItem(DEVICE_AUTH_STORAGE_KEY, JSON.stringify({ unlocked, role }));
+        window.localStorage.removeItem(DEVICE_AUTH_STORAGE_KEY);
       }
     } catch {
       // Ignore storage quota errors
@@ -1555,6 +1730,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
+  const setIsSettingsOpen = (open: boolean) => {
+    if (open && !isSpectatorRef.current) return;
+    setIsSettingsOpenState(open);
+  };
+
   const setIsLoggedIn = (loggedIn: boolean) => {
     setIsLoggedInState(loggedIn);
     if (loggedIn) {
@@ -1567,76 +1747,189 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         }, 500);
       }
     } else {
+      setIsDrawerOpen(false);
+      setIsSettingsOpenState(false);
+      setSelectedPhoto(null);
+      setSelectedLetter(null);
+      setIsFloatingChatOpenState(false);
+      isFloatingChatOpenRef.current = false;
+      setInAppChatToast(null);
       persistDeviceAuth(false, viewerRole);
     }
   };
 
   const lockApp = () => {
-    soundEngine.playHeartPop();
     setIsDrawerOpen(false);
-    setIsSettingsOpen(false);
+    setIsSettingsOpenState(false);
+    setSelectedPhoto(null);
+    setSelectedLetter(null);
+    setIsFloatingChatOpenState(false);
+    isFloatingChatOpenRef.current = false;
+    setInAppChatToast(null);
     setIsLoggedInState(false);
     persistDeviceAuth(false, viewerRole);
   };
 
-  const unlockWithPasscode = (code: string): { ok: boolean; role?: ViewerRole } => {
+  const verifyPasscode = (code: string): { ok: boolean; role?: ViewerRole } => {
     const clean = code.trim();
-    const samellaExpected = config.passcode && config.passcode !== '1206' ? config.passcode : '120623';
-    const creatorPin = config.creatorPasscode && config.creatorPasscode !== '2023' ? config.creatorPasscode : '2010';
+    if (!clean) return { ok: false };
+    const samellaExpected =
+      config.passcode && config.passcode !== '1206' && config.passcode !== '1111'
+        ? config.passcode
+        : '120623';
+    const creatorPin =
+      config.creatorPasscode &&
+      config.creatorPasscode !== '2023' &&
+      config.creatorPasscode !== '0000'
+        ? config.creatorPasscode
+        : '2010';
     if (clean === '2010' || clean === creatorPin) {
+      return { ok: true, role: 'gabriel_spectator' };
+    }
+    if (clean === '120623' || clean === samellaExpected) {
+      return { ok: true, role: 'samella' };
+    }
+    return { ok: false };
+  };
+
+  const unlockWithPasscode = (code: string): { ok: boolean; role?: ViewerRole } => {
+    const verified = verifyPasscode(code);
+    if (!verified.ok || !verified.role) return { ok: false };
+    if (verified.role === 'gabriel_spectator') {
       setViewerRole('gabriel_spectator');
       setIsLoggedInState(true);
       setIsLoadingDone(true);
       persistDeviceAuth(true, 'gabriel_spectator');
       return { ok: true, role: 'gabriel_spectator' };
     }
-    if (clean === samellaExpected || clean === '120623') {
-      setViewerRole('samella');
-      setIsLoggedInState(true);
-      setIsLoadingDone(true);
-      persistDeviceAuth(true, 'samella');
-      if (!journeyStarted) {
-        setJourneyStarted(true);
-        setTimeout(() => {
-          unlockAchievement('ach-welcome');
-        }, 500);
-      }
-      return { ok: true, role: 'samella' };
+    setViewerRole('samella');
+    setIsLoggedInState(true);
+    setIsLoadingDone(true);
+    persistDeviceAuth(true, 'samella');
+    if (!journeyStarted) {
+      setJourneyStarted(true);
+      setTimeout(() => {
+        unlockAchievement('ach-welcome');
+      }, 500);
     }
-    return { ok: false };
+    return { ok: true, role: 'samella' };
+  };
+
+  const pushModalHistoryEntry = (modalName: string) => {
+    if (typeof window === 'undefined') return;
+    try {
+      if (window.history.state?.nmModal !== modalName) {
+        window.history.pushState(
+          { nmView: extendedViewRef.current, nmModal: modalName },
+          ''
+        );
+      }
+    } catch {
+      // Ignore history API restrictions
+    }
+  };
+
+  const setSelectedPhoto = (photo: MemoryPhoto | null) => {
+    const wasClosed = !selectedPhotoRef.current;
+    setSelectedPhotoState(photo);
+    selectedPhotoRef.current = photo;
+    if (photo && wasClosed) {
+      pushModalHistoryEntry('photo');
+    }
+  };
+
+  const setSelectedLetter = (letter: Letter | null) => {
+    const wasClosed = !selectedLetterRef.current;
+    setSelectedLetterState(letter);
+    selectedLetterRef.current = letter;
+    if (letter && wasClosed) {
+      pushModalHistoryEntry('letter');
+    }
   };
 
   const markChatRead = () => {
+    if (chatLockEnabledRef.current && !isChatUnlockedRef.current) return;
     setUnreadChatCount(0);
     setInAppChatToast(null);
     markSupabaseMessagesRead(isSpectator ? 'ela' : 'eu').catch(() => {});
   };
 
+  const unlockChat = (pin: string): boolean => {
+    const cleaned = pin.trim();
+    const validPins = [
+      chatLockConfig.customPin.trim(),
+      config.passcode?.trim() || '120623',
+      config.creatorPasscode?.trim() || '2010',
+    ].filter(Boolean);
+
+    if (validPins.includes(cleaned)) {
+      isChatUnlockedRef.current = true;
+      setIsChatUnlocked(true);
+      setUnreadChatCount(0);
+      setInAppChatToast(null);
+      markSupabaseMessagesRead(isSpectator ? 'ela' : 'eu').catch(() => {});
+      return true;
+    }
+    return false;
+  };
+
+  const lockChat = () => {
+    isChatUnlockedRef.current = false;
+    setIsChatUnlocked(false);
+  };
+
+  const updateChatLockConfig = (next: { enabled?: boolean; customPin?: string }) => {
+    setChatLockConfig((prev) => {
+      const updated = {
+        enabled: next.enabled !== undefined ? next.enabled : prev.enabled,
+        customPin:
+          next.customPin !== undefined
+            ? next.customPin.replace(/\D/g, '').slice(0, 6)
+            : prev.customPin,
+      };
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(CHAT_LOCK_CONFIG_KEY, JSON.stringify(updated));
+        } catch {
+          // Ignore storage error
+        }
+      }
+      if (!updated.enabled) {
+        isChatUnlockedRef.current = true;
+        setIsChatUnlocked(true);
+      }
+      return updated;
+    });
+  };
+
   const setIsFloatingChatOpen = (open: boolean) => {
+    const wasClosed = !isFloatingChatOpenRef.current;
     isFloatingChatOpenRef.current = open;
     setIsFloatingChatOpenState(open);
     if (open) {
       markChatRead();
+      if (wasClosed) pushModalHistoryEntry('floatingChat');
     }
   };
 
-  const setActiveTab = (tab: ActiveTab) => {
-    soundEngine.playHeartPop();
-    setActiveTabState(tab);
-    setExtendedViewState(tab);
-    extendedViewRef.current = tab;
-    if (tab === 'conversas') {
-      markChatRead();
-    }
-  };
-
-  const setExtendedView = (view: ExtendedView) => {
-    soundEngine.playHeartPop();
+  const navigateToView = (view: ExtendedView, fromHistory = false) => {
     if (view === 'config') {
       setIsDrawerOpen(false);
-      setIsSettingsOpen(true);
+      if (!isSpectatorRef.current) return;
+      setIsSettingsOpenState(true);
+      pushModalHistoryEntry('settings');
       return;
     }
+
+    const prevView = extendedViewRef.current;
+    if (typeof window !== 'undefined' && prevView !== view) {
+      scrollPositionsRef.current[prevView] = window.scrollY;
+    }
+
+    if (!fromHistory && prevView !== view) {
+      viewStackRef.current = [...viewStackRef.current.slice(-29), prevView];
+    }
+
     setExtendedViewState(view);
     extendedViewRef.current = view;
     setIsDrawerOpen(false);
@@ -1646,7 +1939,105 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (['inicio', 'cartas', 'fotos', 'musica', 'conversas', 'perfil'].includes(view)) {
       setActiveTabState(view as ActiveTab);
     }
+
+    if (typeof window !== 'undefined') {
+      if (!fromHistory && prevView !== view) {
+        try {
+          window.history.pushState({ nmView: view, nmModal: null }, '');
+        } catch {
+          // Ignore history API restrictions
+        }
+      }
+      const restoredScroll = scrollPositionsRef.current[view] ?? 0;
+      window.requestAnimationFrame(() => {
+        window.scrollTo({ top: restoredScroll, behavior: 'auto' });
+      });
+    }
   };
+
+  const goBack = () => {
+    if (selectedPhotoRef.current) {
+      setSelectedPhotoState(null);
+      selectedPhotoRef.current = null;
+      return;
+    }
+    if (selectedLetterRef.current) {
+      setSelectedLetterState(null);
+      selectedLetterRef.current = null;
+      return;
+    }
+    if (isSettingsOpenRef.current) {
+      setIsSettingsOpenState(false);
+      return;
+    }
+    if (isDrawerOpenRef.current) {
+      setIsDrawerOpen(false);
+      return;
+    }
+    if (isFloatingChatOpenRef.current) {
+      isFloatingChatOpenRef.current = false;
+      setIsFloatingChatOpenState(false);
+      return;
+    }
+
+    const prev = viewStackRef.current.pop() || 'inicio';
+    navigateToView(prev, true);
+  };
+
+  const setActiveTab = (tab: ActiveTab) => {
+    navigateToView(tab);
+  };
+
+  const setExtendedView = (view: ExtendedView) => {
+    navigateToView(view);
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!window.history.state?.nmView) {
+      try {
+        window.history.replaceState({ nmView: extendedViewRef.current, nmModal: null }, '');
+      } catch {
+        // Ignore
+      }
+    }
+
+    const handlePopState = (ev: PopStateEvent) => {
+      if (selectedPhotoRef.current) {
+        setSelectedPhotoState(null);
+        selectedPhotoRef.current = null;
+        return;
+      }
+      if (selectedLetterRef.current) {
+        setSelectedLetterState(null);
+        selectedLetterRef.current = null;
+        return;
+      }
+      if (isSettingsOpenRef.current) {
+        setIsSettingsOpenState(false);
+        return;
+      }
+      if (isDrawerOpenRef.current) {
+        setIsDrawerOpen(false);
+        return;
+      }
+      if (isFloatingChatOpenRef.current) {
+        isFloatingChatOpenRef.current = false;
+        setIsFloatingChatOpenState(false);
+        return;
+      }
+
+      const targetView = (ev.state?.nmView as ExtendedView | undefined) || viewStackRef.current.pop();
+      if (targetView && targetView !== extendedViewRef.current) {
+        navigateToView(targetView, true);
+      } else if (extendedViewRef.current !== 'inicio') {
+        navigateToView('inicio', true);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const addCoins = (amount: number, reason?: string) => {
     if (isSpectator || amount <= 0) return;
@@ -1866,7 +2257,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (guardSpectator()) return;
     soundEngine.playHeartPop();
     setLetters((prev) => prev.filter((l) => l.id !== id));
-    setSelectedLetter((cur) => (cur?.id === id ? null : cur));
+    setSelectedLetterState((cur) => (cur?.id === id ? null : cur));
     showToast('Carta removida da caixa de correspondência.', 'letter');
   };
 
@@ -2074,7 +2465,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const addSong = (newSongData: Omit<Song, 'id'>) => {
-    if (guardSpectator()) return;
     allowSpectatorWorldSaveRef.current = true;
     soundEngine.playSparkle();
     invalidSkippedIdsRef.current.clear();
@@ -2103,7 +2493,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const editSong = (id: string, updates: Partial<Song>) => {
-    if (guardSpectator()) return;
     allowSpectatorWorldSaveRef.current = true;
     setSongs((prev) =>
       prev.map((s) => {
@@ -2118,7 +2507,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const removeSong = (id: string) => {
-    if (guardSpectator()) return;
     allowSpectatorWorldSaveRef.current = true;
     soundEngine.playHeartPop();
     const target = songs.find((s) => s.id === id);
@@ -2438,6 +2826,36 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
+  const canGrantPetBonus = (key: string, minIntervalMs = 90_000): boolean => {
+    const now = Date.now();
+    const last = petBonusThrottleRef.current[key] || 0;
+    if (now - last < minIntervalMs) return false;
+    petBonusThrottleRef.current[key] = now;
+    return true;
+  };
+
+  const buyPetFood = (foodId: string, quantity = 1): boolean => {
+    if (guardSpectator()) return false;
+    const food = findPetFoodById(foodId);
+    if (!food) return false;
+    const qty = Math.max(1, Math.floor(quantity));
+    const totalCost = food.price * qty;
+    if (!spendCoins(totalCost)) {
+      showToast(`Você precisa de ${totalCost} Diamante(s) para comprar ${food.name}!`, 'store');
+      return false;
+    }
+    soundEngine.playCoin();
+    setKitten((prev) => ({
+      ...prev,
+      foodInventory: {
+        ...(prev.foodInventory || {}),
+        [food.id]: Math.max(0, (prev.foodInventory?.[food.id] || 0) + qty),
+      },
+    }));
+    showToast(`Comprou ${qty}x ${food.name} para o seu pet!`, 'store');
+    return true;
+  };
+
   const petKitten = (_part?: 'head' | 'belly' | 'paw') => {
     if (guardSpectator()) return;
     const activeType = (kitten.petType || 'cat') as PetType;
@@ -2481,11 +2899,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     if (reached10) unlockAchievement('ach-pet-cat');
     if (reached50) unlockAchievement('ach-pet-lover50');
-    addCoins(1, `Carinho em ${petLabel}`);
-    gainKittenXp(8);
+    if (canGrantPetBonus('pet', 90_000)) {
+      addCoins(1, `Carinho em ${petLabel}`);
+      gainKittenXp(8);
+    }
   };
 
-  const feedKitten = (foodName = 'Comidinha Especial', hungerBoost = 30, happyBoost = 10): boolean => {
+  const feedKitten = (
+    foodName = 'Comidinha Especial',
+    hungerBoost = 30,
+    happyBoost = 10,
+    foodId?: string
+  ): boolean => {
     if (guardSpectator()) return false;
     const activeType = (kitten.petType || 'cat') as PetType;
     if ((kitten.deadPets || []).includes(activeType)) {
@@ -2503,28 +2928,48 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return false;
     }
 
+    if (foodId) {
+      const currentQty = kitten.foodInventory?.[foodId] || 0;
+      if (currentQty <= 0) {
+        showToast(`Compre ${foodName} na tabela de comidas antes de servir!`, 'store');
+        return false;
+      }
+    }
+
+    const catalogFood = foodId ? findPetFoodById(foodId) : undefined;
+    const thirstBonus = catalogFood?.thirstBoost || 0;
 
     soundEngine.playEat();
     triggerHeartExplosion(0.5, 0.4);
     const label = getSpeciesDisplayName(kitten.petType, kitten.name);
-    setKitten((prev) => ({
-      ...prev,
-      hunger: Math.min(100, (prev.hunger || 50) + hungerBoost),
-      happiness: Math.min(100, (prev.happiness || 50) + happyBoost),
-      mood: 'feliz',
-      isEating: true,
-      lastFedTimestamp: Date.now(),
-      lastFed: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-    }));
+    setKitten((prev) => {
+      const nextInventory = { ...(prev.foodInventory || {}) };
+      if (foodId) {
+        nextInventory[foodId] = Math.max(0, (nextInventory[foodId] || 0) - 1);
+      }
+      return {
+        ...prev,
+        hunger: Math.min(100, (prev.hunger || 50) + hungerBoost),
+        thirst: Math.min(100, (prev.thirst || 50) + thirstBonus),
+        happiness: Math.min(100, (prev.happiness || 50) + happyBoost),
+        mood: 'feliz',
+        isEating: true,
+        lastFedTimestamp: Date.now(),
+        lastFed: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        foodInventory: nextInventory,
+      };
+    });
     gainKittenXp(12);
-    addCoins(1, `${label} saboreou ${foodName}`);
+    if (canGrantPetBonus('feed', 60_000)) {
+      addCoins(1, `${label} saboreou ${foodName}`);
+    }
     setTimeout(() => {
       setKitten((prev) => ({ ...prev, isEating: false }));
     }, 1800);
     return true;
   };
 
-  const giveWaterKitten = (): boolean => {
+  const giveWaterKitten = (foodId?: string, thirstBoost = 35): boolean => {
     if (guardSpectator()) return false;
     const activeType = (kitten.petType || 'cat') as PetType;
     if ((kitten.deadPets || []).includes(activeType)) {
@@ -2542,19 +2987,38 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return false;
     }
 
+    if (foodId) {
+      const currentQty = kitten.foodInventory?.[foodId] || 0;
+      if (currentQty <= 0) {
+        const drinkInfo = findPetFoodById(foodId);
+        showToast(`Compre ${drinkInfo?.name || 'a bebida'} na tabela primeiro!`, 'store');
+        return false;
+      }
+    }
 
+    const drinkInfo = foodId ? findPetFoodById(foodId) : undefined;
     soundEngine.playDrink();
     const label = getSpeciesDisplayName(kitten.petType, kitten.name);
-    setKitten((prev) => ({
-      ...prev,
-      thirst: Math.min(100, (prev.thirst || 50) + 35),
-      happiness: Math.min(100, (prev.happiness || 50) + 6),
-      mood: 'feliz',
-      isDrinking: true,
-      lastFedTimestamp: Date.now(),
-    }));
+    setKitten((prev) => {
+      const nextInventory = { ...(prev.foodInventory || {}) };
+      if (foodId) {
+        nextInventory[foodId] = Math.max(0, (nextInventory[foodId] || 0) - 1);
+      }
+      return {
+        ...prev,
+        thirst: Math.min(100, (prev.thirst || 50) + thirstBoost),
+        hunger: Math.min(100, (prev.hunger || 50) + (drinkInfo?.hungerBoost || 0)),
+        happiness: Math.min(100, (prev.happiness || 50) + (drinkInfo?.happyBoost || 6)),
+        mood: 'feliz',
+        isDrinking: true,
+        lastFedTimestamp: Date.now(),
+        foodInventory: nextInventory,
+      };
+    });
     gainKittenXp(8);
-    addCoins(1, `${label} bebeu água fresquinha`);
+    if (canGrantPetBonus('water', 60_000)) {
+      addCoins(1, `${label} bebeu ${drinkInfo?.name || 'água fresquinha'}`);
+    }
     setTimeout(() => {
       setKitten((prev) => ({ ...prev, isDrinking: false }));
     }, 1600);
@@ -2574,6 +3038,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return false;
     }
 
+    const rem = getCooldownRemaining(kitten.cooldowns, 'pet_bath');
+    if (rem > 0) {
+      showToast(`Limpinho! Próximo banho em ${formatCooldownMs(rem)}`, 'aqua');
+      return false;
+    }
 
     soundEngine.playBathSplash();
     triggerHeartExplosion(0.5, 0.4);
@@ -2585,6 +3054,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       mood: 'feliz',
       isBathing: true,
       lastBathed: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      cooldowns: {
+        ...(prev.cooldowns || {}),
+        pet_bath: Date.now() + COOLDOWN_MS.pet_bath,
+      },
     }));
     gainKittenXp(14);
     addCoins(1, `${label} tomou um banho cheiroso`);
@@ -2603,6 +3076,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
     const label = getSpeciesDisplayName(kitten.petType, kitten.name);
     if (!kitten.isSleeping) {
+      const rem = getCooldownRemaining(kitten.cooldowns, 'pet_sleep');
+      if (rem > 0) {
+        showToast(`Sem soninho ainda! Descanso disponível em ${formatCooldownMs(rem)}`, 'clock');
+        return false;
+      }
       soundEngine.playSleepSnore();
       showToast(`${label} apagou o abajur para descansar...`, 'clock');
       setKitten((prev) => ({
@@ -2611,6 +3089,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         mood: 'dormindo',
         energy: Math.min(100, (prev.energy || 50) + 15),
         lastSlept: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        cooldowns: {
+          ...(prev.cooldowns || {}),
+          pet_sleep: Date.now() + COOLDOWN_MS.pet_sleep,
+        },
       }));
       return true;
     }
@@ -2640,18 +3122,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setKitten((prev) => ({
       ...prev,
       fun: Math.min(100, (prev.fun || 50) + 30),
-      energy: Math.max(10, (prev.energy || 80) - 8),
-      hygiene: Math.max(15, (prev.hygiene || 70) - 4),
+      energy: Math.max(10, (prev.energy || 80) - 4),
+      hygiene: Math.max(15, (prev.hygiene || 70) - 2),
       happiness: Math.min(100, (prev.happiness || 50) + 15),
       mood: 'brincalhao',
       isPlayMode: true,
       lastPlayed: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      cooldowns: {
-        ...(prev.cooldowns || {}),
-      },
     }));
-    gainKittenXp(15);
-    addCoins(2, source === 'dance' ? `${label} arrasou na dança` : `${label} brincou com ${toyName}`);
+    gainKittenXp(12);
+    if (canGrantPetBonus(source === 'dance' ? 'dance' : 'play', 90_000)) {
+      addCoins(2, source === 'dance' ? `${label} arrasou na dança` : `${label} brincou com ${toyName}`);
+    }
     setTimeout(() => {
       setKitten((prev) => ({ ...prev, isPlayMode: false }));
     }, 2000);
@@ -2796,6 +3277,30 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         },
       },
     }));
+  };
+
+  const setPetPartColorsBatch = (
+    petType: PetType,
+    parts: Record<string, string>,
+    toastMessage?: string
+  ) => {
+    if (guardSpectator()) return;
+    soundEngine.playHeartPop();
+    setKitten((prev) => {
+      const nextPetColors = { ...(prev.petColors || {}) };
+      delete nextPetColors[petType];
+      return {
+        ...prev,
+        petColors: nextPetColors,
+        petPartColors: {
+          ...(prev.petPartColors || {}),
+          [petType]: { ...parts },
+        },
+      };
+    });
+    if (toastMessage) {
+      showToast(toastMessage, 'sparkles');
+    }
   };
 
   const clearPetPartColors = (petType: PetType) => {
@@ -3052,6 +3557,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       hasHeart: true,
       msgType,
       mediaUrl: payload.mediaUrl,
+      attachmentImg: msgType === 'image' ? payload.mediaUrl : undefined,
       audioDuration: payload.audioDuration,
     };
 
@@ -3094,10 +3600,47 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setChatMessages((prev) =>
         prev.map((m) => (m.id === msgId ? { ...saved, status: m.readAt ? 'read' : 'delivered' } : m))
       );
-    } else {
-      setChatMessages((prev) => prev.filter((m) => m.id !== msgId));
-      showToast('Mensagem não enviada. Verifique sua conexão e tente novamente.', 'chat');
     }
+  };
+
+  const deleteChatMessageForMe = (msgId: string) => {
+    if (!msgId) return;
+    setDeletedForMeIds((prev) => {
+      if (prev.includes(msgId)) return prev;
+      const next = [...prev, msgId].slice(-500);
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(CHAT_HIDDEN_IDS_KEY, JSON.stringify(next));
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+      return next;
+    });
+    showToast('Mensagem ocultada neste aparelho.', 'chat');
+  };
+
+  const deleteChatMessageForEveryone = async (msgId: string) => {
+    if (!msgId) return;
+    setChatMessages((prev) =>
+      prev.map((m) =>
+        m.id === msgId
+          ? {
+              ...m,
+              text: 'Mensagem apagada',
+              msgType: 'text',
+              mediaUrl: undefined,
+              attachmentImg: undefined,
+              isAudio: false,
+              audioDuration: undefined,
+              hasHeart: false,
+              deletedForAll: true,
+            }
+          : m
+      )
+    );
+    const ok = await deleteSupabaseMessageForEveryone(msgId);
+    showToast(ok ? 'Mensagem apagada para todos.' : 'Mensagem apagada localmente.', 'chat');
   };
 
   const triggerEasterEgg = (id: string) => {
@@ -3484,25 +4027,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   // --- DREAM HOUSE 3D ACTIONS ---
-  const expandHousePlot = (): boolean => {
-    if (guardSpectator()) return false;
-    const currentSize = dreamHouse.plotSize || 12;
-    if (currentSize >= 24) {
-      showToast('O terreno já alcançou o tamanho máximo desta etapa.', 'house');
-      return false;
-    }
-    if (!spendCoins(20)) return false;
-    setDreamHouse((prev) => ({ ...prev, plotSize: Math.min(24, (prev.plotSize || 12) + 4) }));
-    showToast('Terreno ampliado! Agora há mais espaço para construir.', 'house');
-    return true;
-  };
-  const setHouseRoomTransform = (room: HouseRoomId, transform: HouseFurnitureTransform) => {
-    if (guardSpectator()) return;
-    setDreamHouse((prev) => ({
-      ...prev,
-      roomTransforms: { ...(prev.roomTransforms || {}), [room]: transform },
-    }));
-  };
   const setHouseRoom = (room: HouseRoomId) => {
     const unlocked = dreamHouse.unlockedRooms || ['sala'];
     if (!unlocked.includes(room)) {
@@ -3910,9 +4434,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const resetAllData = async () => {
     setJourneyStarted(false);
+    const glbToPreserve = config.customGlbModels || readLocalCustomGlbModels();
+    writeLocalCustomGlbModels(glbToPreserve);
     try {
-      await clearSupabaseWorld();
-      await clearCloudWorld().catch(() => {});
+      await clearSupabaseWorld(glbToPreserve);
+      await clearCloudWorld(glbToPreserve).catch(() => {});
     } catch (e) {
       console.warn('Erro ao limpar nuvem:', e);
     }
@@ -3954,6 +4480,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         kitten,
         chatMessages,
         onlinePeers,
+        typingPeers,
+        lastSeenPeers,
+        notifyTyping: (isTyping: boolean) => presenceBridgeRef.current.sendTyping(isTyping),
+        incomingCallSignal,
+        clearIncomingCallSignal: () => setIncomingCallSignal(null),
+        sendCallSignal: (signal: CallSignalPayload) => presenceBridgeRef.current.sendCallSignal(signal),
+        subscribeCallSignals: (listener: (signal: CallSignalPayload) => void) => {
+          callSignalListenersRef.current.add(listener);
+          return () => {
+            callSignalListenersRef.current.delete(listener);
+          };
+        },
         inAppChatToast,
         dismissInAppChatToast,
         notificationPermission,
@@ -3990,6 +4528,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         syncDrivePhotos,
         setActiveTab,
         setExtendedView,
+        goBack,
         setIsDrawerOpen,
         setIsSettingsOpen,
         isPermissionsModalOpen,
@@ -3997,6 +4536,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         dismissPermissionsPrompt,
         setIsLoggedIn,
         lockApp,
+        verifyPasscode,
         unlockWithPasscode,
         setIsLoadingDone,
         addCoins,
@@ -4031,6 +4571,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         removeSong,
         unlockAchievement,
         buyStoreItem,
+        buyPetFood,
         redeemVoucher,
         petKitten,
         feedKitten,
@@ -4044,6 +4585,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         adoptPet,
         setPetColor,
         setPetPartColor,
+        setPetPartColorsBatch,
         clearPetPartColors,
         setAccessoryColor,
         waterLoveTree,
@@ -4057,6 +4599,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setIsFloatingChatOpen,
         unreadChatCount,
         markChatRead,
+        deletedForMeIds,
+        deleteChatMessageForMe,
+        deleteChatMessageForEveryone,
+        chatLockConfig,
+        isChatUnlocked,
+        unlockChat,
+        lockChat,
+        updateChatLockConfig,
         triggerEasterEgg,
         closeEasterEggModal,
         showToast,
@@ -4078,8 +4628,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         openMysteryChest,
         setHouseRoom,
         unlockHouseRoom,
-        expandHousePlot,
-        setHouseRoomTransform,
         setHouseWallTheme,
         setHouseFloorTheme,
         setHouseCustomWallHex,

@@ -9,6 +9,7 @@ import {
   Link as LinkIcon,
   X,
   Loader2,
+  FolderArchive,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { motion, AnimatePresence } from 'motion/react';
@@ -116,7 +117,7 @@ export const PhotosView: React.FC = () => {
         showToast('Nenhuma imagem válida encontrada no arquivo selecionado.', 'image');
       }
     } catch {
-      showToast('Não foi possível adicionar as fotos. Tente novamente.');
+      showToast('Não foi possível preparar este arquivo ou .zip.');
     } finally {
       setIsUploading(false);
       setUploadProgress(null);
@@ -196,7 +197,7 @@ export const PhotosView: React.FC = () => {
             className="flex items-center gap-1.5 px-4 min-h-[42px] py-2 rounded-2xl bg-gradient-to-r from-pink-600 to-purple-600 text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Adicionar fotos</span>
+            <span>Adicionar Fotos</span>
           </button>
 
           {photos.length > 0 && (
@@ -260,7 +261,7 @@ export const PhotosView: React.FC = () => {
               {filter === 'favoritas' ? 'Nenhuma foto favoritada ainda' : 'Nenhuma foto adicionada ainda ♡'}
             </h3>
             <p className="text-xs text-purple-200/75 max-w-md mx-auto">
-              Guarde aqui as fotos que fazem parte da nossa história. Você pode escolher várias imagens de uma vez; elas ficarão reunidas neste álbum.
+              Adicione suas fotos reais do celular ou escolha várias de uma vez. Tudo fica salvo com carinho na nossa galeria ♡
             </p>
           </div>
           {filter === 'todas' && (
@@ -270,7 +271,7 @@ export const PhotosView: React.FC = () => {
               className="inline-flex items-center gap-2 px-5 min-h-[44px] rounded-2xl bg-gradient-to-r from-pink-600 to-purple-600 text-white text-xs font-bold shadow-lg hover:scale-105 transition-transform cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Escolher fotos</span>
+              <span>Adicionar Fotos</span>
             </button>
           )}
         </div>
@@ -331,7 +332,9 @@ export const PhotosView: React.FC = () => {
                   <button
                     type="button"
                     disabled={isUploading}
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={() => {
+                      fileInputRef.current?.click();
+                    }}
                     className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-pink-600 to-purple-600 text-white text-xs font-bold shadow-lg flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60"
                   >
                     {isUploading ? (
@@ -339,22 +342,22 @@ export const PhotosView: React.FC = () => {
                         <Loader2 className="w-4 h-4 animate-spin" />
                         <span>
                           {uploadProgress
-                            ? `Adicionando foto ${uploadProgress.current} de ${uploadProgress.total}...`
-                            : 'Preparando suas fotos...'}
+                            ? `Extraindo e salvando ${uploadProgress.current} de ${uploadProgress.total} fotos...`
+                            : 'Comprimindo e salvando na nuvem...'}
                         </span>
                       </>
                     ) : (
                       <>
                         <Upload className="w-4 h-4" />
-                        <span>Escolher fotos</span>
+                        <span>Escolher Fotos da Galeria</span>
                       </>
                     )}
                   </button>
 
                   <div className="p-3 rounded-2xl bg-purple-950/50 border border-purple-500/20 flex items-start gap-2.5 text-[11px] text-purple-200/80">
-                    <ImageIcon className="w-4 h-4 text-pink-300 shrink-0 mt-0.5" />
+                    <FolderArchive className="w-4 h-4 text-pink-300 shrink-0 mt-0.5" />
                     <span>
-                      Você pode selecionar várias fotos de uma vez. Suas lembranças ficam reunidas no álbum para rever sempre que quiser.
+                      Você pode selecionar uma ou várias fotos da sua galeria de uma só vez. Todas ficam guardadas com segurança para nós dois ♡
                     </span>
                   </div>
 

@@ -3,8 +3,8 @@ export type ViewerRole = 'samella' | 'gabriel_spectator';
 export interface CustomGlbModelsConfig {
   pets?: Partial<Record<PetType, string>>;
   furniture?: Record<string, string>;
-  tree?: string;
   house?: string;
+  tree?: string;
 }
 
 export interface CoupleConfig {
@@ -245,6 +245,7 @@ export interface KittenState {
   petColors?: Partial<Record<PetType, string>>;
   petPartColors?: Partial<Record<PetType, Record<string, string>>>;
   accessoryColors?: Record<string, string>;
+  foodInventory?: Record<string, number>;
 }
 
 export interface TreeDecorationItem {
@@ -287,6 +288,9 @@ export interface ChatMessage {
   audioDuration?: string;
   isAudio?: boolean;
   attachmentImg?: string;
+  isViewOnce?: boolean;
+  viewOnceOpened?: boolean;
+  deletedForAll?: boolean;
 }
 
 export interface EasterEgg {
@@ -449,7 +453,17 @@ export interface AquariumState {
   feedCount: number;
 }
 
-export type SeasonalEventId = 'normal' | 'halloween' | 'natal' | 'namorados' | 'aniversario';
+export type SeasonalEventId =
+  | 'normal'
+  | 'natal'
+  | 'ano_novo'
+  | 'namorados'
+  | 'halloween'
+  | 'aniversario'
+  | 'primavera'
+  | 'verao'
+  | 'outono'
+  | 'inverno';
 
 export interface SeasonalState {
   mode: 'auto' | 'preview';

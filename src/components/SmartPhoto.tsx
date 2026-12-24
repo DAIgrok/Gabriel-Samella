@@ -129,7 +129,7 @@ export const SmartPhoto: React.FC<SmartPhotoProps> = ({
           )}
 
           {!isLoaded && (
-            <div className="absolute inset-0 bg-gradient-to-tr from-purple-950/70 via-pink-950/40 to-indigo-950/70 animate-pulse flex items-center justify-center">
+            <div className="absolute inset-0 bg-gradient-to-tr from-purple-950/70 via-pink-950/40 to-indigo-950/70 flex items-center justify-center">
               <Sparkles className="w-5 h-5 text-pink-300/60 animate-spin" />
             </div>
           )}

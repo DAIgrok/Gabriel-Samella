@@ -1,6 +1,6 @@
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { COUPLE_WORLD_ID, CloudWorldPayload, SaveCloudInput } from './cloudSync';
-import { ChatMessage, MemoryPhoto, Song } from '../types';
+import { ChatMessage, CoupleConfig, MemoryPhoto, Song } from '../types';
 
 export const SUPABASE_WORLD_TABLE = 'couple_worlds';
 export const SUPABASE_MESSAGES_TABLE = 'couple_messages';
@@ -357,8 +357,27 @@ export function subscribeSupabaseWorld(
   };
 }
 
-export async function clearSupabaseWorld(): Promise<void> {
+export async function clearSupabaseWorld(
+  preservedCustomGlbModels?: CoupleConfig['customGlbModels']
+): Promise<void> {
   if (!supabase || !isSupabaseConfigured) return;
+
+  let customGlbToKeep = preservedCustomGlbModels;
+  if (!customGlbToKeep) {
+    try {
+      const { data } = await supabase
+        .from(SUPABASE_WORLD_TABLE)
+        .select('full_state')
+        .eq('world_id', COUPLE_WORLD_ID)
+        .maybeSingle();
+      const existingFull = (data as { full_state?: { config?: CoupleConfig } } | null)?.full_state;
+      if (existingFull?.config?.customGlbModels) {
+        customGlbToKeep = existingFull.config.customGlbModels;
+      }
+    } catch {
+      // ignore read failure
+    }
+  }
 
   await supabase.from(SUPABASE_MESSAGES_TABLE).delete().eq('world_id', COUPLE_WORLD_ID);
 
@@ -379,21 +398,59 @@ export async function clearSupabaseWorld(): Promise<void> {
         dream_house_state: {},
         purchased_store_ids: [],
         store_items_state: {},
-        full_state: {},
+        full_state: customGlbToKeep
+          ? {
+              config: {
+                customGlbModels: customGlbToKeep,
+              },
+            }
+          : {},
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'world_id' }
     );
 }
 
-// --- CHAT DO CASAL (WHATSAPP REALTIME + PRESENCE + ÁUDIO + FOTO + VISTO) ---
-function rowToChatMessage(row: CoupleMessageRow): ChatMessage {
+// --- CHAT DO CASAL (WHATSAPP REALTIME + PRESENCE + ÁUDIO + FOTO + VISUALIZAÇÃO ÚNICA + VISTO) ---
+export const VIEW_ONCE_PREFIX = '__VIEW_ONCE__';
+export const VIEW_ONCE_OPENED_MARKER = '__VIEW_ONCE_OPENED__';
+export const DELETED_FOR_ALL_MARKER = '__MSG_DELETED_FOR_ALL__';
+
+export function rowToChatMessage(row: CoupleMessageRow): ChatMessage {
   const msgType = row.msg_type || 'text';
+  const rawText = row.text || '';
+  const isDeletedForAll = rawText === DELETED_FOR_ALL_MARKER;
+
+  if (isDeletedForAll) {
+    return {
+      id: row.id,
+      sender: row.sender_role === 'ela' ? 'partner' : 'me',
+      senderName: row.sender_name,
+      text: 'Mensagem apagada',
+      msgType: 'text',
+      time: row.time_label,
+      createdAt: row.created_at,
+      readAt: row.read_at || null,
+      status: row.read_at ? 'read' : 'delivered',
+      hasHeart: false,
+      deletedForAll: true,
+    };
+  }
+
+  const cleanLegacyText =
+    msgType === 'image' && rawText === VIEW_ONCE_OPENED_MARKER
+      ? 'Fotografia'
+      : msgType === 'image' && rawText.startsWith(`${VIEW_ONCE_PREFIX}|`)
+      ? rawText.slice(VIEW_ONCE_PREFIX.length + 1)
+      : msgType === 'image' && rawText === VIEW_ONCE_PREFIX
+      ? 'Fotografia'
+      : rawText;
+
   return {
     id: row.id,
     sender: row.sender_role === 'ela' ? 'partner' : 'me',
     senderName: row.sender_name,
-    text: row.text || '',
+    text: cleanLegacyText,
     msgType,
     mediaUrl: row.media_url || undefined,
     attachmentImg: msgType === 'image' ? row.media_url || undefined : undefined,
@@ -466,6 +523,45 @@ export async function sendSupabaseMessage(params: {
   return rowToChatMessage(data as CoupleMessageRow);
 }
 
+export async function consumeSupabaseViewOnceMessage(msgId: string): Promise<void> {
+  if (!supabase || !isSupabaseConfigured || !msgId) return;
+
+  const { error } = await supabase
+    .from(SUPABASE_MESSAGES_TABLE)
+    .update({
+      media_url: null,
+      text: VIEW_ONCE_OPENED_MARKER,
+      read_at: new Date().toISOString(),
+    })
+    .eq('world_id', COUPLE_WORLD_ID)
+    .eq('id', msgId);
+
+  if (error) {
+    console.warn('Supabase consumeSupabaseViewOnceMessage aviso:', error.message);
+  }
+}
+
+export async function deleteSupabaseMessageForEveryone(msgId: string): Promise<boolean> {
+  if (!supabase || !isSupabaseConfigured || !msgId) return false;
+
+  const { error } = await supabase
+    .from(SUPABASE_MESSAGES_TABLE)
+    .update({
+      media_url: null,
+      audio_duration: null,
+      text: DELETED_FOR_ALL_MARKER,
+      has_heart: false,
+    })
+    .eq('world_id', COUPLE_WORLD_ID)
+    .eq('id', msgId);
+
+  if (error) {
+    console.warn('Supabase deleteSupabaseMessageForEveryone aviso:', error.message);
+    return false;
+  }
+  return true;
+}
+
 export async function markSupabaseMessagesRead(incomingSenderRole: 'eu' | 'ela'): Promise<void> {
   if (!supabase || !isSupabaseConfigured) return;
 
@@ -483,7 +579,8 @@ export async function markSupabaseMessagesRead(incomingSenderRole: 'eu' | 'ela')
 
 export function subscribeSupabaseMessages(
   onInsertMessage: (msg: ChatMessage) => void,
-  onUpdateMessage?: (msg: ChatMessage) => void
+  onUpdateMessage?: (msg: ChatMessage) => void,
+  onDeleteMessage?: (msgId: string) => void
 ): () => void {
   if (!supabase || !isSupabaseConfigured) return () => {};
 
@@ -517,6 +614,21 @@ export function subscribeSupabaseMessages(
         onUpdateMessage?.(rowToChatMessage(row));
       }
     )
+    .on(
+      'postgres_changes',
+      {
+        event: 'DELETE',
+        schema: 'public',
+        table: SUPABASE_MESSAGES_TABLE,
+        filter: `world_id=eq.${COUPLE_WORLD_ID}`,
+      },
+      (payload) => {
+        const oldRow = payload.old as { id?: string } | undefined;
+        if (oldRow?.id) {
+          onDeleteMessage?.(oldRow.id);
+        }
+      }
+    )
     .subscribe();
 
   return () => {
@@ -529,11 +641,92 @@ export interface OnlinePeerPresence {
   onlineAt: string;
 }
 
+export interface CallSignalPayload {
+  type: 'offer' | 'answer' | 'ice' | 'hangup' | 'reject';
+  callId: string;
+  callMode: 'audio' | 'video';
+  from: 'Gabriel' | 'Samella';
+  to: 'Gabriel' | 'Samella';
+  sdp?: RTCSessionDescriptionInit;
+  candidate?: RTCIceCandidateInit;
+}
+
+export interface CoupleCallSignal {
+  type: 'offer' | 'answer' | 'ice' | 'hangup' | 'reject';
+  callKind?: 'audio' | 'video';
+  from?: 'Gabriel' | 'Samella';
+  sdp?: RTCSessionDescriptionInit;
+  candidate?: RTCIceCandidateInit;
+}
+
+export function subscribeCoupleCalls(
+  myRole: 'Gabriel' | 'Samella',
+  onSignal: (signal: CoupleCallSignal) => void
+): {
+  ready: Promise<void>;
+  send: (signal: CoupleCallSignal) => Promise<void>;
+  close: () => void;
+} {
+  if (!supabase || !isSupabaseConfigured) {
+    return {
+      ready: Promise.resolve(),
+      send: async () => {},
+      close: () => {},
+    };
+  }
+
+  const channel = supabase.channel(`couple-calls-${COUPLE_WORLD_ID}`, {
+    config: { broadcast: { self: false } },
+  });
+
+  channel.on('broadcast', { event: 'call-signal' }, ({ payload }) => {
+    const signal = payload as CoupleCallSignal | undefined;
+    if (!signal || signal.from === myRole) return;
+    onSignal(signal);
+  });
+
+  const ready = new Promise<void>((resolve, reject) => {
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') resolve();
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        reject(new Error(`Call channel error: ${status}`));
+      }
+    });
+  });
+
+  return {
+    ready,
+    send: async (signal: CoupleCallSignal) => {
+      await channel.send({
+        type: 'broadcast',
+        event: 'call-signal',
+        payload: { ...signal, from: myRole },
+      });
+    },
+    close: () => {
+      supabase?.removeChannel(channel);
+    },
+  };
+}
+
 export function subscribeChatPresence(
   myRole: 'Gabriel' | 'Samella',
-  onPeersChange: (peers: Record<'Gabriel' | 'Samella', boolean>) => void
-): () => void {
-  if (!supabase || !isSupabaseConfigured) return () => {};
+  onPeersChange: (peers: Record<'Gabriel' | 'Samella', boolean>) => void,
+  onTypingChange?: (typing: Record<'Gabriel' | 'Samella', boolean>) => void,
+  onLastSeenChange?: (lastSeen: Record<'Gabriel' | 'Samella', string | null>) => void,
+  onCallSignal?: (signal: CallSignalPayload) => void
+): {
+  unsubscribe: () => void;
+  sendTyping: (isTyping: boolean) => void;
+  sendCallSignal: (signal: CallSignalPayload) => void;
+} {
+  if (!supabase || !isSupabaseConfigured) {
+    return {
+      unsubscribe: () => {},
+      sendTyping: () => {},
+      sendCallSignal: () => {},
+    };
+  }
 
   const presenceChannel = supabase.channel(`presence-${COUPLE_WORLD_ID}`, {
     config: {
@@ -542,6 +735,15 @@ export function subscribeChatPresence(
       },
     },
   });
+
+  const lastOnlineRef: Record<'Gabriel' | 'Samella', boolean> = {
+    Gabriel: false,
+    Samella: false,
+  };
+  const lastSeenMap: Record<'Gabriel' | 'Samella', string | null> = {
+    Gabriel: null,
+    Samella: null,
+  };
 
   const syncPeers = () => {
     const state = presenceChannel.presenceState<OnlinePeerPresence>();
@@ -553,13 +755,55 @@ export function subscribeChatPresence(
         if (entry.role === 'Samella') samellaOnline = true;
       });
     });
+
+    const nowIso = new Date().toISOString();
+    if (lastOnlineRef.Gabriel && !gabrielOnline) lastSeenMap.Gabriel = nowIso;
+    if (lastOnlineRef.Samella && !samellaOnline) lastSeenMap.Samella = nowIso;
+    lastOnlineRef.Gabriel = gabrielOnline;
+    lastOnlineRef.Samella = samellaOnline;
+
     onPeersChange({ Gabriel: gabrielOnline, Samella: samellaOnline });
+    onLastSeenChange?.({ ...lastSeenMap });
   };
+
+  const typingState: Record<'Gabriel' | 'Samella', boolean> = {
+    Gabriel: false,
+    Samella: false,
+  };
+  const typingTimers: Partial<Record<'Gabriel' | 'Samella', number>> = {};
 
   presenceChannel
     .on('presence', { event: 'sync' }, syncPeers)
     .on('presence', { event: 'join' }, syncPeers)
-    .on('presence', { event: 'leave' }, syncPeers)
+    .on('presence', { event: 'leave' }, (payload) => {
+      const leftPresences =
+        (payload as unknown as { leftPresences?: OnlinePeerPresence[] }).leftPresences || [];
+      leftPresences.forEach((entry) => {
+        if (entry.role === 'Gabriel' || entry.role === 'Samella') {
+          lastSeenMap[entry.role] = new Date().toISOString();
+        }
+      });
+      syncPeers();
+    })
+    .on('broadcast', { event: 'typing' }, (msg) => {
+      const payload = msg.payload as { role?: 'Gabriel' | 'Samella'; isTyping?: boolean } | undefined;
+      if (!payload?.role || payload.role === myRole) return;
+      const peer = payload.role;
+      typingState[peer] = Boolean(payload.isTyping);
+      onTypingChange?.({ ...typingState });
+      if (typingTimers[peer]) window.clearTimeout(typingTimers[peer]);
+      if (payload.isTyping) {
+        typingTimers[peer] = window.setTimeout(() => {
+          typingState[peer] = false;
+          onTypingChange?.({ ...typingState });
+        }, 3200);
+      }
+    })
+    .on('broadcast', { event: 'webrtc-signal' }, (msg) => {
+      const signal = msg.payload as CallSignalPayload | undefined;
+      if (!signal || signal.to !== myRole) return;
+      onCallSignal?.(signal);
+    })
     .subscribe(async (status) => {
       if (status === 'SUBSCRIBED') {
         await presenceChannel.track({
@@ -569,8 +813,29 @@ export function subscribeChatPresence(
       }
     });
 
-  return () => {
-    supabase?.removeChannel(presenceChannel);
+  return {
+    unsubscribe: () => {
+      Object.values(typingTimers).forEach((t) => t && window.clearTimeout(t));
+      supabase?.removeChannel(presenceChannel);
+    },
+    sendTyping: (isTyping: boolean) => {
+      presenceChannel
+        .send({
+          type: 'broadcast',
+          event: 'typing',
+          payload: { role: myRole, isTyping },
+        })
+        .catch(() => {});
+    },
+    sendCallSignal: (signal: CallSignalPayload) => {
+      presenceChannel
+        .send({
+          type: 'broadcast',
+          event: 'webrtc-signal',
+          payload: signal,
+        })
+        .catch(() => {});
+    },
   };
 }
 
@@ -766,112 +1031,4 @@ export function subscribeSupabaseSongs(
 
 export function getLastSavedWorldSignature(): string {
   return lastSavedWorldSignature;
-}
-
-
-// --- CHAT MEDIA STORAGE + SINALIZAÇÃO DE CHAMADAS P2P ---
-export async function uploadChatMedia(blob: Blob, kind: 'image' | 'audio'): Promise<string> {
-  if (!supabase || !isSupabaseConfigured) {
-    throw new Error('Armazenamento do chat indisponível.');
-  }
-
-  const mime = (blob.type || (kind === 'image' ? 'image/jpeg' : 'audio/webm')).split(';')[0].trim();
-  const extension =
-    mime.includes('png') ? 'png' :
-    mime.includes('webp') ? 'webp' :
-    mime.includes('mp4') ? 'm4a' :
-    mime.includes('ogg') ? 'ogg' :
-    mime.includes('mpeg') ? 'mp3' :
-    kind === 'image' ? 'jpg' : 'webm';
-  const filePath = `${COUPLE_WORLD_ID}/${kind}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
-  const { error } = await supabase.storage.from('chat-media').upload(filePath, blob, {
-    contentType: mime,
-    cacheControl: '3600',
-    upsert: false,
-  });
-  if (error) throw error;
-
-  return supabase.storage.from('chat-media').getPublicUrl(filePath).data.publicUrl;
-}
-
-export type CoupleCallRole = 'Gabriel' | 'Samella';
-export interface CoupleCallSignal {
-  type: 'offer' | 'answer' | 'ice' | 'hangup' | 'reject';
-  from: CoupleCallRole;
-  callKind?: 'audio' | 'video';
-  sdp?: RTCSessionDescriptionInit;
-  candidate?: RTCIceCandidateInit;
-}
-
-export function subscribeCoupleCalls(
-  myRole: CoupleCallRole,
-  onSignal: (signal: CoupleCallSignal) => void,
-  onPeerChange?: (online: boolean) => void
-) {
-  if (!supabase || !isSupabaseConfigured) {
-    return {
-      ready: Promise.reject(new Error('Sinalização de chamadas indisponível.')),
-      send: async (_signal: Omit<CoupleCallSignal, 'from'>) => {},
-      close: () => {},
-    };
-  }
-
-  const channel = supabase.channel(`couple-calls-${COUPLE_WORLD_ID}`, {
-    config: {
-      broadcast: { ack: true },
-      presence: { key: myRole },
-    },
-  });
-
-  channel
-    .on('broadcast', { event: 'signal' }, ({ payload }) => {
-      const signal = payload as CoupleCallSignal;
-      if (signal?.from && signal.from !== myRole) onSignal(signal);
-    })
-    .on('presence', { event: 'sync' }, () => {
-      const state = channel.presenceState<{ role?: CoupleCallRole }>();
-      const peerRole: CoupleCallRole = myRole === 'Gabriel' ? 'Samella' : 'Gabriel';
-      onPeerChange?.(Boolean(state[peerRole]?.length));
-    });
-
-  const ready = new Promise<void>((resolve, reject) => {
-    channel.subscribe(async (status) => {
-      if (status === 'SUBSCRIBED') {
-        await channel.track({ role: myRole, onlineAt: new Date().toISOString() });
-        resolve();
-      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-        reject(new Error('Não foi possível conectar a sinalização da chamada.'));
-      }
-    });
-  });
-
-  return {
-    ready,
-    send: async (signal: Omit<CoupleCallSignal, 'from'>) => {
-      await ready;
-      await channel.send({
-        type: 'broadcast',
-        event: 'signal',
-        payload: { ...signal, from: myRole },
-      });
-    },
-    close: () => {
-      supabase?.removeChannel(channel);
-    },
-  };
-}
-
-export async function uploadPetModel(file: File): Promise<string> {
-  if (!supabase || !isSupabaseConfigured) throw new Error('Armazenamento do mascote indisponível.');
-  if (!file.name.toLowerCase().endsWith('.glb') || file.size > 5 * 1024 * 1024) {
-    throw new Error('Escolha um arquivo GLB de até 5 MB.');
-  }
-  const path = 'pets/cat__toon_animated.glb';
-  const { error } = await supabase.storage.from('pet-assets').upload(path, file, {
-    contentType: 'model/gltf-binary',
-    cacheControl: '31536000',
-    upsert: false,
-  });
-  if (error) throw error;
-  return supabase.storage.from('pet-assets').getPublicUrl(path).data.publicUrl;
 }

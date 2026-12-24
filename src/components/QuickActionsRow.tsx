@@ -60,12 +60,11 @@ export const QuickActionsRow: React.FC = () => {
     },
     {
       id: 'gatinho',
-      label: 'Nosso Gatinho',
+      label: 'Mascote',
       icon: Cat,
       glowClass: 'neon-glow-pink',
       borderHover: 'hover:border-pink-400/50',
       iconColor: 'text-pink-300',
-      hasHungryBadge: kitten.mood === 'com-fome',
     },
   ];
 

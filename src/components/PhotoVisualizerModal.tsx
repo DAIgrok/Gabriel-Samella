@@ -132,8 +132,8 @@ export const PhotoVisualizerModal: React.FC<PhotoVisualizerModalProps> = ({
         }}
       >
         <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-40">
-          <div className="absolute -top-40 -left-40 w-96 h-96 bg-purple-600/30 rounded-full blur-3xl animate-pulse" />
-          <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-pink-600/30 rounded-full blur-3xl animate-pulse" />
+          <div className="absolute -top-40 -left-40 w-96 h-96 bg-purple-600/30 rounded-full blur-3xl" />
+          <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-pink-600/30 rounded-full blur-3xl" />
         </div>
 
         {/* Barra Superior Limpa (sem título, subtítulo, data ou descrição) */}
@@ -283,7 +283,7 @@ export const PhotoVisualizerModal: React.FC<PhotoVisualizerModalProps> = ({
           {currentSong && (
             <div className="flex items-center justify-center">
               <div className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-purple-400/30 backdrop-blur-md">
-                <Music className="w-3.5 h-3.5 text-pink-400 animate-pulse" />
+                <Music className="w-3.5 h-3.5 text-pink-400" />
                 <span className="text-xs text-white truncate max-w-[180px] font-medium">
                   {currentSong.title}
                 </span>

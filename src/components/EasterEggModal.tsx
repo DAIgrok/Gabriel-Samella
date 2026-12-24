@@ -30,7 +30,7 @@ export const EasterEggModal: React.FC = () => {
         className="relative z-10 w-full max-w-sm bg-gradient-to-b from-[#1c0836] to-[#0d031c] border border-pink-400/50 rounded-3xl p-6 shadow-[0_0_50px_rgba(244,114,182,0.4)] text-center space-y-4"
       >
         <div className="w-16 h-16 rounded-full mx-auto bg-gradient-to-tr from-pink-500 to-purple-600 flex items-center justify-center shadow-lg border-2 border-white/60">
-          <Heart className="w-8 h-8 text-white fill-white animate-pulse" />
+          <Heart className="w-8 h-8 text-white fill-white" />
         </div>
 
         <div className="space-y-1">

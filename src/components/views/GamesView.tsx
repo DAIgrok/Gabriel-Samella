@@ -12,10 +12,11 @@ import {
   Eye,
   Sparkles,
   Award,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { soundEngine } from '../../utils/audioSynth';
 import {
   GAMES_CATALOG,
   GameCategory,
@@ -71,10 +72,52 @@ export const GamesView: React.FC = () => {
   const [activeGame, setActiveGame] = useState<'menu' | GameId>('menu');
   const [filterCat, setFilterCat] = useState<'all' | GameCategory>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const gameStageRef = useRef<HTMLDivElement | null>(null);
+
+  const isFullscreenRef = useRef(false);
+  isFullscreenRef.current = isFullscreen;
+  const usedNativeFsRef = useRef(false);
+
+  const exitActiveGame = () => {
+    setIsFullscreen(false);
+    if (document.fullscreenElement) {
+      usedNativeFsRef.current = false;
+      void document.exitFullscreen().catch(() => {});
+    }
+    setActiveGame('menu');
+  };
+
+  const toggleGameFullscreen = async () => {
+    const next = !isFullscreen;
+    setIsFullscreen(next);
+    try {
+      if (next && gameStageRef.current?.requestFullscreen) {
+        await gameStageRef.current.requestFullscreen();
+        usedNativeFsRef.current = true;
+      } else if (!next && document.fullscreenElement) {
+        usedNativeFsRef.current = false;
+        await document.exitFullscreen();
+      }
+    } catch {
+      usedNativeFsRef.current = false;
+      // CSS fixed overlay handles fullscreen gracefully in iframes/iOS
+    }
+  };
+
+  useEffect(() => {
+    const onFsChange = () => {
+      if (!document.fullscreenElement && usedNativeFsRef.current) {
+        usedNativeFsRef.current = false;
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
 
   const handlePackWin = (diamonds: number, reason: string, score?: number) => {
     if (isSpectator) {
-      soundEngine.playSparkle();
       triggerHeartExplosion();
       return;
     }
@@ -111,10 +154,7 @@ export const GamesView: React.FC = () => {
     const updatedScore = isCorrect ? quizScore + 1 : quizScore;
 
     if (isCorrect) {
-      soundEngine.playSparkle();
       setQuizScore(updatedScore);
-    } else {
-      soundEngine.playHeartPop();
     }
 
     window.setTimeout(() => {
@@ -175,7 +215,6 @@ export const GamesView: React.FC = () => {
 
   const handleFlipCard = (idx: number) => {
     if (flippedIndices.length === 2 || memoryCards[idx].flipped || memoryCards[idx].matched) return;
-    soundEngine.playHeartPop();
 
     const newDeck = memoryCards.map((c, i) => (i === idx ? { ...c, flipped: true } : c));
     setMemoryCards(newDeck);
@@ -191,7 +230,6 @@ export const GamesView: React.FC = () => {
       const [first, second] = newFlipped;
       if (newDeck[first].icon === newDeck[second].icon) {
         window.setTimeout(() => {
-          soundEngine.playSparkle();
           setMemoryCards((prev) => {
             const updated = prev.map((c, i) =>
               i === first || i === second ? { ...c, matched: true } : c
@@ -270,7 +308,6 @@ export const GamesView: React.FC = () => {
               finalScore
             );
           }
-          soundEngine.playSparkle();
           triggerHeartExplosion();
           return 0;
         }
@@ -304,7 +341,6 @@ export const GamesView: React.FC = () => {
 
   const handleCatchHeart = (id: number) => {
     if (isCatchGameOver) return;
-    soundEngine.playSparkle();
     setFallingHearts((prev) => prev.filter((h) => h.id !== id));
     const next = heartsCaughtRef.current + 1;
     heartsCaughtRef.current = next;
@@ -353,7 +389,6 @@ export const GamesView: React.FC = () => {
     }));
     const playerWon = winner === 'rose' || (tictacMode === '2p' && winner !== 'draw');
     if (winner !== 'draw') {
-      soundEngine.playSparkle();
       if (!isSpectator && playerWon) {
         const nextWins = (gameRecords.ticTacToeWins || 0) + 1;
         updateGameRecord({
@@ -370,7 +405,6 @@ export const GamesView: React.FC = () => {
     if (tictacBoard[index] || tictacWinner) return;
     if (tictacMode === 'bot' && !isGabrielTurn) return;
 
-    soundEngine.playHeartPop();
     const newBoard = [...tictacBoard];
     newBoard[index] = isGabrielTurn ? 'rose' : 'heart';
     setTictacBoard(newBoard);
@@ -426,7 +460,6 @@ export const GamesView: React.FC = () => {
   };
 
   const launchGame = (id: GameId) => {
-    soundEngine.playHeartPop();
     if (id === 'quiz') {
       startQuiz();
     } else if (id === 'memoria') {
@@ -468,14 +501,14 @@ export const GamesView: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       transition={{ duration: 0.25 }}
-      className="space-y-5 pb-32 sm:pb-24 max-w-3xl mx-auto"
+      className="space-y-5 pb-32 sm:pb-24 max-w-5xl xl:max-w-6xl mx-auto"
     >
       {/* Header */}
       <div className="text-center space-y-1.5">
         <p className="text-xs text-pink-300/90 font-medium inline-flex items-center gap-1.5">
           <Gamepad2 className="w-3.5 h-3.5" />
           <span>
-            Arcade do Casal · 25 Jogos & {TOTAL_CHALLENGE_UNIVERSE_COUNT.toLocaleString('pt-BR')}+ Desafios
+            Salão de Jogos · {TOTAL_CHALLENGE_UNIVERSE_COUNT.toLocaleString('pt-BR')}+ desafios do casal
           </span>
         </p>
         <h2 className="text-2xl md:text-3xl font-bold text-white font-display">
@@ -495,7 +528,7 @@ export const GamesView: React.FC = () => {
       {isSpectator && (
         <div className="rounded-2xl bg-purple-950/65 border border-purple-400/35 px-4 py-2.5 flex items-center justify-center gap-2 text-xs text-purple-200">
           <Eye className="w-4 h-4 text-pink-300 shrink-0" />
-          <span>Modo Espectador: todos os 25 jogos estão liberados para diversão, sem somar diamantes na carteira da Samella.</span>
+          <span>Modo Espectador: todos os jogos estão liberados para diversão, sem somar diamantes na carteira da Samella.</span>
         </div>
       )}
 
@@ -509,7 +542,7 @@ export const GamesView: React.FC = () => {
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Buscar entre os 25 jogos..."
+                placeholder="Buscar um jogo..."
                 className="w-full min-h-[44px] pl-10 pr-4 rounded-2xl bg-purple-950/60 border border-purple-500/30 text-sm text-white placeholder:text-purple-300/40 focus:outline-none focus:border-pink-400"
               />
             </div>
@@ -526,7 +559,7 @@ export const GamesView: React.FC = () => {
           {/* Category Segmented Tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
             {[
-              { id: 'all', label: 'Todos (25)' },
+              { id: 'all', label: 'Todos' },
               { id: 'quiz', label: 'Quiz & Casal' },
               { id: 'palavras', label: 'Palavras' },
               { id: 'logica', label: 'Lógica' },
@@ -547,8 +580,8 @@ export const GamesView: React.FC = () => {
             ))}
           </div>
 
-          {/* 25-Game Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Responsive Game Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {filteredGames.map((game) => (
               <motion.button
                 key={game.id}
@@ -577,6 +610,27 @@ export const GamesView: React.FC = () => {
         </div>
       )}
 
+      {activeGame !== 'menu' && (
+        <div
+          ref={gameStageRef}
+          className={
+            isFullscreen
+              ? 'fixed inset-0 z-[105] bg-[#070214]/98 backdrop-blur-xl overflow-y-auto p-4 sm:p-8 flex flex-col items-center justify-start'
+              : 'max-w-3xl mx-auto'
+          }
+        >
+          <div className={`w-full flex items-center justify-end mb-2.5 ${isFullscreen ? 'max-w-3xl' : ''}`}>
+            <button
+              type="button"
+              onClick={toggleGameFullscreen}
+              className="min-h-[38px] px-3 rounded-xl glass-panel border border-purple-400/30 text-xs font-semibold text-purple-100 hover:text-white flex items-center gap-1.5 cursor-pointer transition"
+            >
+              {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+              <span>{isFullscreen ? 'Sair da Tela Cheia' : 'Tela Cheia'}</span>
+            </button>
+          </div>
+          <div className={isFullscreen ? 'w-full max-w-3xl' : 'w-full'}>
+
       {/* QUIZ GAME VIEW */}
       {activeGame === 'quiz' && (
         <div className="glass-card-glow rounded-3xl p-5 sm:p-6 border border-pink-400/30 space-y-4">
@@ -591,7 +645,7 @@ export const GamesView: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={() => setActiveGame('menu')}
+              onClick={exitActiveGame}
               className="min-h-[40px] px-3 rounded-xl bg-white/5 text-xs text-purple-200 hover:text-white flex items-center gap-1 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
@@ -649,7 +703,7 @@ export const GamesView: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveGame('menu')}
+                  onClick={exitActiveGame}
                   className="min-h-[44px] px-6 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-bold cursor-pointer"
                 >
                   Voltar ao Arcade
@@ -694,7 +748,7 @@ export const GamesView: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setActiveGame('menu')}
+                onClick={exitActiveGame}
                 className="min-h-[40px] px-3 rounded-xl bg-white/5 text-xs text-purple-200 hover:text-white cursor-pointer"
               >
                 Sair
@@ -739,7 +793,7 @@ export const GamesView: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveGame('menu')}
+                  onClick={exitActiveGame}
                   className="min-h-[44px] px-5 rounded-xl bg-pink-500/30 text-pink-100 text-xs font-semibold border border-pink-400/40 cursor-pointer"
                 >
                   Voltar ao Arcade
@@ -777,7 +831,7 @@ export const GamesView: React.FC = () => {
               </span>
               <button
                 type="button"
-                onClick={() => setActiveGame('menu')}
+                onClick={exitActiveGame}
                 className="min-h-[40px] px-3 rounded-xl bg-white/5 text-xs text-purple-200 hover:text-white cursor-pointer"
               >
                 Sair
@@ -824,7 +878,7 @@ export const GamesView: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setActiveGame('menu')}
+                    onClick={exitActiveGame}
                     className="min-h-[44px] px-4 rounded-xl border border-purple-500/30 text-purple-200 text-xs font-semibold cursor-pointer"
                   >
                     Arcade
@@ -858,7 +912,7 @@ export const GamesView: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setActiveGame('menu')}
+                onClick={exitActiveGame}
                 className="min-h-[40px] px-3 rounded-xl bg-white/5 text-xs text-purple-200 hover:text-white cursor-pointer"
               >
                 Sair
@@ -948,29 +1002,32 @@ export const GamesView: React.FC = () => {
       )}
 
       {/* PACK A GAMES */}
-      {activeGame === 'forca' && <HangmanGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'embaralhada' && <ScrambleGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'verdadeiro' && <TrueFalseGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'letra' && <LyricGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'emoji' && <EmojiCharadeGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'quemnós' && <WhoMostLikelyGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'charadas' && <RiddleGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'cacapalavras' && <WordSearchGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'maratona' && <MarathonGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
+      {activeGame === 'forca' && <HangmanGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'embaralhada' && <ScrambleGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'verdadeiro' && <TrueFalseGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'letra' && <LyricGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'emoji' && <EmojiCharadeGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'quemnós' && <WhoMostLikelyGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'charadas' && <RiddleGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'cacapalavras' && <WordSearchGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'maratona' && <MarathonGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
 
       {/* PACK B GAMES */}
-      {activeGame === 'ppt' && <RpsGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'matematica' && <MathSpeedGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'genius' && <GeniusGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'flores2048' && <Floral2048Game onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'codigosecreto' && <MastermindGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'campominado' && <MinesweeperLoveGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'labirinto' && <CupidMazeGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'baloes' && <BalloonPopGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'torre' && <TowerStackGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'cronometro' && <TargetChronoGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'reflexo' && <ReflexGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
-      {activeGame === 'anel' && <ShellRingGame onWin={handlePackWin} onExit={() => setActiveGame('menu')} isSpectator={isSpectator} />}
+      {activeGame === 'ppt' && <RpsGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'matematica' && <MathSpeedGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'genius' && <GeniusGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'flores2048' && <Floral2048Game onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'codigosecreto' && <MastermindGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'campominado' && <MinesweeperLoveGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'labirinto' && <CupidMazeGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'baloes' && <BalloonPopGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'torre' && <TowerStackGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'cronometro' && <TargetChronoGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'reflexo' && <ReflexGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+      {activeGame === 'anel' && <ShellRingGame onWin={handlePackWin} onExit={exitActiveGame} isSpectator={isSpectator} />}
+          </div>
+        </div>
+      )}
     </motion.div>
   );
 };

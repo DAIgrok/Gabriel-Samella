@@ -132,8 +132,6 @@ const SONG_THEMES: Record<string, SongTrackData> = {
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private isMusicPlaying = false;
-  // UI and pet sound effects are intentionally disabled; the music player remains active.
-  private readonly effectsEnabled = false;
   private musicInterval: number | null = null;
   private currentAudioElement: HTMLAudioElement | null = null;
   private activeSongId: string = 's1';
@@ -187,506 +185,41 @@ class SoundEngine {
     return this.isMuted;
   }
 
-  // --- Sound Effects ---
-
-  // Soft glass-like UI click: a short tonal tap with a filtered transient.
-  playUiClick() {
-    if (!this.effectsEnabled) return;
-    try {
-      if (this.isMuted) return;
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-
-      const now = this.ctx.currentTime;
-      const body = this.ctx.createOscillator();
-      const overtone = this.ctx.createOscillator();
-      const filter = this.ctx.createBiquadFilter();
-      const gain = this.ctx.createGain();
-
-      body.type = 'triangle';
-      body.frequency.setValueAtTime(580, now);
-      body.frequency.exponentialRampToValueAtTime(410, now + 0.055);
-      overtone.type = 'sine';
-      overtone.frequency.setValueAtTime(1160, now);
-      overtone.frequency.exponentialRampToValueAtTime(820, now + 0.04);
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(2400, now);
-      filter.Q.setValueAtTime(0.5, now);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.04, now + 0.004);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
-
-      body.connect(filter);
-      overtone.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.masterGain);
-      body.start(now);
-      overtone.start(now);
-      body.stop(now + 0.085);
-      overtone.stop(now + 0.085);
-
-      const sampleCount = Math.max(1, Math.floor(this.ctx.sampleRate * 0.016));
-      const buffer = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < sampleCount; i++) {
-        const fade = 1 - i / sampleCount;
-        data[i] = (Math.random() * 2 - 1) * fade * 0.2;
-      }
-      const noise = this.ctx.createBufferSource();
-      const noiseFilter = this.ctx.createBiquadFilter();
-      const noiseGain = this.ctx.createGain();
-      noise.buffer = buffer;
-      noiseFilter.type = 'highpass';
-      noiseFilter.frequency.setValueAtTime(1300, now);
-      noiseGain.gain.setValueAtTime(0.008, now);
-      noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
-      noise.connect(noiseFilter);
-      noiseFilter.connect(noiseGain);
-      noiseGain.connect(this.masterGain);
-      noise.start(now);
-      noise.stop(now + 0.02);
-    } catch {
-      // Audio feedback is optional; never block an interaction.
-    }
-  }
-
-  // Sparkle chime for diamonds and achievements
-  playSparkle() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      const freqs = [C5, E5, G5, C6, E6];
-
-      freqs.forEach((f, i) => {
-        const osc = this.ctx!.createOscillator();
-        const gain = this.ctx!.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, now + i * 0.07);
-
-        gain.gain.setValueAtTime(0.0001, now + i * 0.07);
-        gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.07 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 0.6);
-
-        osc.connect(gain);
-        gain.connect(this.masterGain!);
-
-        osc.start(now + i * 0.07);
-        osc.stop(now + i * 0.07 + 0.7);
-      });
-    } catch {
-      // ignore
-    }
-  }
-
-  // Diamond / Coin sound
-  playCoin() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      const osc1 = this.ctx.createOscillator();
-      const osc2 = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc1.type = 'sine';
-      osc2.type = 'triangle';
-      osc1.frequency.setValueAtTime(987.77, now);
-      osc1.frequency.setValueAtTime(1318.51, now + 0.08);
-      osc2.frequency.setValueAtTime(1975.53, now + 0.08);
-
-      gain.gain.setValueAtTime(0.14, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-
-      osc1.connect(gain);
-      osc2.connect(gain);
-      gain.connect(this.masterGain);
-
-      osc1.start(now);
-      osc2.start(now + 0.08);
-      osc1.stop(now + 0.35);
-      osc2.stop(now + 0.35);
-    } catch {
-      // ignore
-    }
-  }
-
-  // Heart pop sound
-  playHeartPop() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(320, now);
-      osc.frequency.exponentialRampToValueAtTime(580, now + 0.12);
-
-      gain.gain.setValueAtTime(0.2, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
-
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-
-      osc.start(now);
-      osc.stop(now + 0.22);
-    } catch {
-      // ignore
-    }
-  }
-
-  // Water droplet sound for Love Tree
-  playWaterDrop() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(880, now);
-      osc.frequency.exponentialRampToValueAtTime(1760, now + 0.08);
-      osc.frequency.exponentialRampToValueAtTime(440, now + 0.25);
-
-      gain.gain.setValueAtTime(0.25, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-
-      osc.start(now);
-      osc.stop(now + 0.32);
-    } catch {
-      // ignore
-    }
-  }
-
-  // Celestial Fruit Harvest Chime
-  playFruitHarvest() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      const notes = [F4 * 1.06, A4, C5, E5, A5];
-
-      notes.forEach((f, i) => {
-        const osc = this.ctx!.createOscillator();
-        const gain = this.ctx!.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, now + i * 0.09);
-
-        gain.gain.setValueAtTime(0.001, now + i * 0.09);
-        gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.09 + 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 0.8);
-
-        osc.connect(gain);
-        gain.connect(this.masterGain!);
-
-        osc.start(now + i * 0.09);
-        osc.stop(now + i * 0.09 + 0.85);
-      });
-    } catch {
-      // ignore
-    }
-  }
-
-  // Envelope Unseal Sound
-  playEnvelopeOpen() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      const freqs = [G4, C5, E5, G5];
-
-      freqs.forEach((f, i) => {
-        const osc = this.ctx!.createOscillator();
-        const gain = this.ctx!.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, now + i * 0.1);
-
-        gain.gain.setValueAtTime(0.001, now + i * 0.1);
-        gain.gain.exponentialRampToValueAtTime(0.15, now + i * 0.1 + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.1 + 0.8);
-
-        osc.connect(gain);
-        gain.connect(this.masterGain!);
-
-        osc.start(now + i * 0.1);
-        osc.stop(now + i * 0.1 + 0.85);
-      });
-    } catch {
-      // ignore
-    }
-  }
-
-  // Kitten sounds
-  playPurr() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(380, now);
-      osc.frequency.exponentialRampToValueAtTime(540, now + 0.14);
-      osc.frequency.exponentialRampToValueAtTime(360, now + 0.35);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.16, now + 0.1);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-
-      osc.start(now);
-      osc.stop(now + 0.45);
-    } catch {}
-  }
-
-  playMeowHappy() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(480, now);
-      osc.frequency.linearRampToValueAtTime(820, now + 0.18);
-      osc.frequency.exponentialRampToValueAtTime(540, now + 0.45);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.2, now + 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-
-      osc.start(now);
-      osc.stop(now + 0.55);
-    } catch {}
-  }
-
-  playEat() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      [0, 0.12, 0.24].forEach((delay) => {
-        const osc = this.ctx!.createOscillator();
-        const gain = this.ctx!.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(260, now + delay);
-        osc.frequency.exponentialRampToValueAtTime(140, now + delay + 0.08);
-
-        gain.gain.setValueAtTime(0.15, now + delay);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.1);
-
-        osc.connect(gain);
-        gain.connect(this.masterGain!);
-
-        osc.start(now + delay);
-        osc.stop(now + delay + 0.12);
-      });
-    } catch {}
-  }
-
-  playDrink() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      [0, 0.14, 0.28].forEach((delay, i) => {
-        const osc = this.ctx!.createOscillator();
-        const gain = this.ctx!.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(600 + i * 80, now + delay);
-        osc.frequency.exponentialRampToValueAtTime(950 + i * 80, now + delay + 0.07);
-
-        gain.gain.setValueAtTime(0.18, now + delay);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.1);
-
-        osc.connect(gain);
-        gain.connect(this.masterGain!);
-
-        osc.start(now + delay);
-        osc.stop(now + delay + 0.12);
-      });
-    } catch {}
-  }
-
-  playBathSplash() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(700, now);
-      osc.frequency.exponentialRampToValueAtTime(1400, now + 0.06);
-      osc.frequency.exponentialRampToValueAtTime(300, now + 0.2);
-
-      gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-
-      osc.start(now);
-      osc.stop(now + 0.24);
-    } catch {}
-  }
-
-  playSleepSnore() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(140, now);
-      osc.frequency.exponentialRampToValueAtTime(180, now + 0.4);
-      osc.frequency.exponentialRampToValueAtTime(120, now + 0.9);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.08, now + 0.4);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
-
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-
-      osc.start(now);
-      osc.stop(now + 1.0);
-    } catch {}
-  }
-
-  playToyBoing() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(220, now);
-      osc.frequency.exponentialRampToValueAtTime(660, now + 0.15);
-
-      gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-
-      osc.start(now);
-      osc.stop(now + 0.3);
-    } catch {}
-  }
-
-  playBark() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(320, now);
-      osc.frequency.exponentialRampToValueAtTime(140, now + 0.12);
-      gain.gain.setValueAtTime(0.15, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-      osc.start(now);
-      osc.stop(now + 0.2);
-    } catch {}
-  }
-
-  playChirp() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(1200, now);
-      osc.frequency.exponentialRampToValueAtTime(2400, now + 0.07);
-      osc.frequency.exponentialRampToValueAtTime(1600, now + 0.14);
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-      osc.start(now);
-      osc.stop(now + 0.2);
-    } catch {}
-  }
-
-  playFoxSound() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(600, now);
-      osc.frequency.exponentialRampToValueAtTime(900, now + 0.08);
-      osc.frequency.exponentialRampToValueAtTime(450, now + 0.2);
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-      osc.start(now);
-      osc.stop(now + 0.25);
-    } catch {}
-  }
-
-  playSqueak() {
-    if (!this.effectsEnabled) return;
-    try {
-      this.initCtx();
-      if (!this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(880, now);
-      osc.frequency.exponentialRampToValueAtTime(1760, now + 0.06);
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-      osc.start(now);
-      osc.stop(now + 0.15);
-    } catch {}
-  }
+  // --- Sound Effects (Silenciados por preferência do usuário: áudio exclusivo do player de música) ---
+
+  playSparkle() {}
+
+  playCoin() {}
+
+  playHeartPop() {}
+
+  playWaterDrop() {}
+
+  playFruitHarvest() {}
+
+  playEnvelopeOpen() {}
+
+  playPurr() {}
+
+  playMeowHappy() {}
+
+  playEat() {}
+
+  playDrink() {}
+
+  playBathSplash() {}
+
+  playSleepSnore() {}
+
+  playToyBoing() {}
+
+  playBark() {}
+
+  playChirp() {}
+
+  playFoxSound() {}
+
+  playSqueak() {}
 
   // --- Real Acoustic Polyphonic Music Player ---
 
@@ -808,19 +341,15 @@ class SoundEngine {
     }
     this.stopMelodyLoop();
   }
+
+  playUiClick() {
+    // Kept silent intentionally to preserve the app's quiet UX (audio only in music player)
+  }
 }
 
 export const soundEngine = new SoundEngine();
 
-export function playUiClickFromEvent(target: EventTarget | null) {
-  if (typeof Element === 'undefined' || !(target instanceof Element)) return;
-  const control = target.closest('button, [role="button"], a[href]');
-  if (
-    !control ||
-    control.getAttribute('data-ui-sound') === 'off' ||
-    control.getAttribute('aria-disabled') === 'true' ||
-    control.matches(':disabled')
-  ) return;
-  soundEngine.playUiClick();
+export function playUiClickFromEvent(_target: EventTarget | null): void {
+  // Kept silent intentionally to preserve the app's quiet UX
 }
 

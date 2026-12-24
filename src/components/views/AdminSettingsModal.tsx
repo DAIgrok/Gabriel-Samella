@@ -70,7 +70,7 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
 
   const expectedCreatorPin =
     config.creatorPasscode && config.creatorPasscode !== '2023' ? config.creatorPasscode : '2010';
-  const [isCreatorUnlocked, setIsCreatorUnlocked] = useState(() => isSpectator);
+  const [isCreatorUnlocked, setIsCreatorUnlocked] = useState(false);
   const [pinAttempt, setPinAttempt] = useState('');
   const [pinError, setPinError] = useState(false);
 
@@ -455,7 +455,7 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
           <div className="flex items-center gap-2">
             <Lock className="w-4 h-4 text-pink-400" />
             <h3 className="text-base font-bold text-white">
-              {isCreatorUnlocked ? 'Estúdio do Criador • Nosso Mundo' : 'Área Protegida do Criador'}
+              {isCreatorUnlocked ? 'Cantinho do Gabriel' : 'Área só do Gabriel'}
             </h3>
           </div>
           <button
@@ -474,9 +474,9 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
               <Lock className="w-7 h-7 text-pink-300" />
             </div>
             <div>
-              <h4 className="text-base font-bold text-white">Digite a Senha de Criador</h4>
+              <h4 className="text-base font-bold text-white">Confirme sua senha</h4>
               <p className="text-xs text-purple-300/75 mt-1">
-                Somente quem possui a senha administrativa pode adicionar fotos, músicas, perguntas do quiz ou alterar senhas.
+                Essa área é exclusiva do Gabriel. Digite a senha para editar fotos, músicas, perguntas ou configurações.
               </p>
             </div>
 
@@ -500,17 +500,11 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
               </p>
             )}
 
-            {expectedCreatorPin === '2010' && (
-              <p className="text-[11px] text-purple-300/60">
-                Acesso exclusivo do criador (PIN padrão: <span className="font-mono text-pink-300">2010</span>)
-              </p>
-            )}
-
             <button
               type="submit"
               className="w-full min-h-[46px] rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 text-white text-sm font-bold shadow-lg cursor-pointer hover:brightness-110"
             >
-              Desbloquear Estúdio
+              Entrar no cantinho
             </button>
           </form>
         ) : (

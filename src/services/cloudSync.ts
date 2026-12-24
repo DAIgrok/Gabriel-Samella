@@ -1,6 +1,7 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   getFirestore,
+  initializeFirestore,
   doc,
   collection,
   getDoc,
@@ -35,6 +36,7 @@ import {
   LoveTreeState,
   MemoryPhoto,
   MissionsState,
+  PetType,
   Phrase,
   QuizQuestion,
   SeasonalState,
@@ -44,7 +46,80 @@ import {
 } from '../types';
 
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+function createFirestoreInstance() {
+  if (typeof window === 'undefined') {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+  try {
+    return initializeFirestore(
+      app,
+      {
+        // Avoid WebChannel streaming stalls/unavailable errors behind iframes, proxies, or mobile WebViews
+        experimentalForceLongPolling: true,
+        experimentalLongPollingOptions: {
+          timeoutSeconds: 15,
+        },
+        ignoreUndefinedProperties: true,
+      },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db = createFirestoreInstance();
+
+const FIRESTORE_REQUEST_TIMEOUT_MS = 6000;
+let lastOfflineNoticeAt = 0;
+
+function isBrowserOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+function isFirestoreUnavailableError(error: unknown): boolean {
+  if (!error) return false;
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code || '')
+      : '';
+  const msg = error instanceof Error ? error.message : String(error);
+  return (
+    code === 'unavailable' ||
+    code === 'deadline-exceeded' ||
+    /client is offline|could not reach cloud firestore|unavailable|timed out|failed to fetch|network/i.test(
+      msg
+    )
+  );
+}
+
+function warnFirestoreOfflineOnce(context: string): void {
+  const now = Date.now();
+  if (now - lastOfflineNoticeAt < 30_000) return;
+  lastOfflineNoticeAt = now;
+  console.warn(
+    `[CloudSync] Firestore temporariamente indisponível (${context}); mantendo modo offline/local e Supabase.`
+  );
+}
+
+async function withFirestoreTimeout<T>(promise: Promise<T>, ms: number, context: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          const timeoutErr = new Error(`Firestore request timed out (${context})`);
+          (timeoutErr as { code?: string }).code = 'deadline-exceeded';
+          reject(timeoutErr);
+        }, ms);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
 
 export const COUPLE_WORLD_COLLECTION = 'couple_worlds';
 export const COUPLE_WORLD_ID = 'gabriel-samella-1206';
@@ -184,24 +259,45 @@ function stripUndefined<T>(value: T): T {
  * Validate Firestore connectivity on application boot.
  */
 export async function testFirestoreConnection(): Promise<boolean> {
+  if (isBrowserOffline()) {
+    warnFirestoreOfflineOnce('testFirestoreConnection');
+    return false;
+  }
   try {
-    await getDocFromServer(doc(db, COUPLE_WORLD_COLLECTION, COUPLE_WORLD_ID));
+    await withFirestoreTimeout(
+      getDocFromServer(doc(db, COUPLE_WORLD_COLLECTION, COUPLE_WORLD_ID)),
+      FIRESTORE_REQUEST_TIMEOUT_MS,
+      'testFirestoreConnection'
+    );
     return true;
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Verifique a configuração do Firebase: cliente offline.');
+    if (isFirestoreUnavailableError(error)) {
+      warnFirestoreOfflineOnce('testFirestoreConnection');
+      return false;
     }
     return false;
   }
 }
 
 export async function loadCloudWorld(): Promise<CloudWorldPayload | null> {
+  if (isBrowserOffline()) {
+    warnFirestoreOfflineOnce('loadCloudWorld');
+    return null;
+  }
   const path = `${COUPLE_WORLD_COLLECTION}/${COUPLE_WORLD_ID}`;
   try {
-    const snap = await getDoc(doc(db, COUPLE_WORLD_COLLECTION, COUPLE_WORLD_ID));
+    const snap = await withFirestoreTimeout(
+      getDoc(doc(db, COUPLE_WORLD_COLLECTION, COUPLE_WORLD_ID)),
+      FIRESTORE_REQUEST_TIMEOUT_MS,
+      'loadCloudWorld'
+    );
     if (!snap.exists()) return null;
     return snap.data() as CloudWorldPayload;
   } catch (error) {
+    if (isFirestoreUnavailableError(error)) {
+      warnFirestoreOfflineOnce('loadCloudWorld');
+      return null;
+    }
     handleFirestoreError(error, OperationType.GET, path);
   }
 }
@@ -215,6 +311,10 @@ export function subscribeCloudWorld(onUpdate: (data: CloudWorldPayload) => void)
       onUpdate(snap.data() as CloudWorldPayload);
     },
     (err) => {
+      if (isFirestoreUnavailableError(err)) {
+        warnFirestoreOfflineOnce('subscribeCloudWorld');
+        return;
+      }
       console.warn('Firestore live sync notice:', err);
     }
   );
@@ -226,11 +326,18 @@ export function sanitizePhotoId(id: string): string {
 }
 
 export async function loadCloudPhotos(): Promise<MemoryPhoto[]> {
-  const path = `${COUPLE_WORLD_COLLECTION}/${COUPLE_WORLD_ID}/${PHOTOS_SUBCOLLECTION}`;
+  if (isBrowserOffline()) {
+    warnFirestoreOfflineOnce('loadCloudPhotos');
+    return [];
+  }
   try {
     const colRef = collection(db, COUPLE_WORLD_COLLECTION, COUPLE_WORLD_ID, PHOTOS_SUBCOLLECTION);
     const q = query(colRef, orderBy('index', 'asc'), limit(120));
-    const snap = await getDocs(q);
+    const snap = await withFirestoreTimeout(
+      getDocs(q),
+      FIRESTORE_REQUEST_TIMEOUT_MS,
+      'loadCloudPhotos'
+    );
     return snap.docs.map((d) => {
       const data = d.data() as MemoryPhoto;
       return {
@@ -251,6 +358,10 @@ export async function loadCloudPhotos(): Promise<MemoryPhoto[]> {
       };
     });
   } catch (error) {
+    if (isFirestoreUnavailableError(error)) {
+      warnFirestoreOfflineOnce('loadCloudPhotos');
+      return [];
+    }
     console.warn('Erro ao carregar subcoleção de fotos compartilhadas:', error);
     return [];
   }
@@ -260,12 +371,20 @@ export async function saveCloudPhoto(photo: MemoryPhoto): Promise<void> {
   if (!photo.url || photo.url.startsWith('idb://') || photo.url.length > 740_000) {
     return;
   }
+  if (isBrowserOffline()) {
+    warnFirestoreOfflineOnce('saveCloudPhoto');
+    return;
+  }
   const safeId = sanitizePhotoId(photo.id);
   const path = `${COUPLE_WORLD_COLLECTION}/${COUPLE_WORLD_ID}/${PHOTOS_SUBCOLLECTION}/${safeId}`;
   const docRef = doc(db, COUPLE_WORLD_COLLECTION, COUPLE_WORLD_ID, PHOTOS_SUBCOLLECTION, safeId);
 
   try {
-    const existingSnap = await getDoc(docRef);
+    const existingSnap = await withFirestoreTimeout(
+      getDoc(docRef),
+      FIRESTORE_REQUEST_TIMEOUT_MS,
+      'saveCloudPhoto'
+    );
     const mutableFields = stripUndefined({
       index: Math.max(0, Math.min(10000, Math.round(Number.isFinite(photo.index) ? photo.index : 0))),
       title: String(photo.title || 'Memória ♡').slice(0, 158),
@@ -293,11 +412,19 @@ export async function saveCloudPhoto(photo: MemoryPhoto): Promise<void> {
       });
     }
   } catch (error) {
+    if (isFirestoreUnavailableError(error)) {
+      warnFirestoreOfflineOnce('saveCloudPhoto');
+      return;
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
 export async function saveCloudPhotosBatch(photos: MemoryPhoto[]): Promise<void> {
+  if (isBrowserOffline()) {
+    warnFirestoreOfflineOnce('saveCloudPhotosBatch');
+    return;
+  }
   const validPhotos = photos.filter((p) => p.url && !p.url.startsWith('idb://') && p.url.length <= 740_000);
   // Save sequentially in small chunks of 4 to avoid overwhelming mobile network / quota
   for (let i = 0; i < validPhotos.length; i += 4) {
@@ -307,11 +434,23 @@ export async function saveCloudPhotosBatch(photos: MemoryPhoto[]): Promise<void>
 }
 
 export async function deleteCloudPhoto(photoId: string): Promise<void> {
+  if (isBrowserOffline()) {
+    warnFirestoreOfflineOnce('deleteCloudPhoto');
+    return;
+  }
   const safeId = sanitizePhotoId(photoId);
   const path = `${COUPLE_WORLD_COLLECTION}/${COUPLE_WORLD_ID}/${PHOTOS_SUBCOLLECTION}/${safeId}`;
   try {
-    await deleteDoc(doc(db, COUPLE_WORLD_COLLECTION, COUPLE_WORLD_ID, PHOTOS_SUBCOLLECTION, safeId));
+    await withFirestoreTimeout(
+      deleteDoc(doc(db, COUPLE_WORLD_COLLECTION, COUPLE_WORLD_ID, PHOTOS_SUBCOLLECTION, safeId)),
+      FIRESTORE_REQUEST_TIMEOUT_MS,
+      'deleteCloudPhoto'
+    );
   } catch (error) {
+    if (isFirestoreUnavailableError(error)) {
+      warnFirestoreOfflineOnce('deleteCloudPhoto');
+      return;
+    }
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
@@ -348,7 +487,33 @@ export interface SaveCloudInput {
   initialSongIds: Set<string>;
 }
 
-export async function saveCloudWorld(input: SaveCloudInput): Promise<void> {
+function sanitizeConfigForFirestore(cfg: CoupleConfig): CoupleConfig {
+  if (!cfg.customGlbModels) return cfg;
+  const cleanPets: Partial<Record<PetType, string>> = {};
+  Object.entries(cfg.customGlbModels.pets || {}).forEach(([k, v]) => {
+    if (!v) return;
+    // Large binary data: URLs live in localStorage + IndexedDB + Supabase full_state to respect Firestore's 1MB doc limit
+    cleanPets[k as PetType] = v.startsWith('data:') && v.length > 80_000 ? 'supabase-synced' : v;
+  });
+  const cleanFurniture: Record<string, string> = {};
+  Object.entries(cfg.customGlbModels.furniture || {}).forEach(([k, v]) => {
+    if (!v) return;
+    cleanFurniture[k] = v.startsWith('data:') && v.length > 80_000 ? 'supabase-synced' : v;
+  });
+  return {
+    ...cfg,
+    customGlbModels: {
+      pets: cleanPets,
+      furniture: cleanFurniture,
+    },
+  };
+}
+
+export async function saveCloudWorld(input: SaveCloudInput): Promise<boolean> {
+  if (isBrowserOffline()) {
+    warnFirestoreOfflineOnce('saveCloudWorld');
+    return false;
+  }
   const path = `${COUPLE_WORLD_COLLECTION}/${COUPLE_WORLD_ID}`;
   const docRef = doc(db, COUPLE_WORLD_COLLECTION, COUPLE_WORLD_ID);
 
@@ -418,14 +583,18 @@ export async function saveCloudWorld(input: SaveCloudInput): Promise<void> {
     .slice(0, 35);
 
   try {
-    const existingSnap = await getDoc(docRef);
+    const existingSnap = await withFirestoreTimeout(
+      getDoc(docRef),
+      FIRESTORE_REQUEST_TIMEOUT_MS,
+      'saveCloudWorld'
+    );
 
     const cleanedFields = stripUndefined({
       journeyStarted: Boolean(input.journeyStarted),
       coins: Math.max(0, Math.min(500000, Math.round(Number.isFinite(input.coins) ? input.coins : 0))),
       treeWaterCount: Math.max(0, Math.min(500000, Math.round(Number.isFinite(input.treeWaterCount) ? input.treeWaterCount : 0))),
       currentDailyIndex: Math.max(0, Math.min(5000, Math.round(Number.isFinite(input.currentDailyIndex) ? input.currentDailyIndex : 0))),
-      config: input.config,
+      config: sanitizeConfigForFirestore(input.config),
       treeState: input.treeState,
       kitten: input.kitten,
       lettersState,
@@ -463,17 +632,63 @@ export async function saveCloudWorld(input: SaveCloudInput): Promise<void> {
         createdAt: serverTimestamp(),
       });
     }
+    return true;
   } catch (error) {
+    if (isFirestoreUnavailableError(error)) {
+      warnFirestoreOfflineOnce('saveCloudWorld');
+      return false;
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
-export async function clearCloudWorld(): Promise<void> {
+export async function clearCloudWorld(
+  preservedCustomGlbModels?: CoupleConfig['customGlbModels']
+): Promise<void> {
+  if (isBrowserOffline()) {
+    warnFirestoreOfflineOnce('clearCloudWorld');
+    return;
+  }
   const path = `${COUPLE_WORLD_COLLECTION}/${COUPLE_WORLD_ID}`;
   try {
-    // Mantém a subcoleção de fotos reais intacta permanentemente mesmo ao zerar o progresso
-    await deleteDoc(doc(db, COUPLE_WORLD_COLLECTION, COUPLE_WORLD_ID));
+    const docRef = doc(db, COUPLE_WORLD_COLLECTION, COUPLE_WORLD_ID);
+    let modelsToKeep = preservedCustomGlbModels;
+    if (!modelsToKeep) {
+      const snap = await getDoc(docRef);
+      if (snap.exists()) {
+        const data = snap.data() as { config?: CoupleConfig };
+        modelsToKeep = data.config?.customGlbModels;
+      }
+    }
+    // Mantém a subcoleção de fotos reais e modelos 3D .glb intactos permanentemente mesmo ao zerar o progresso
+    await deleteDoc(docRef);
+    if (
+      modelsToKeep &&
+      (Object.keys(modelsToKeep.pets || {}).length > 0 ||
+        Object.keys(modelsToKeep.furniture || {}).length > 0)
+    ) {
+      await setDoc(docRef, {
+        worldId: COUPLE_WORLD_ID,
+        journeyStarted: false,
+        config: sanitizeConfigForFirestore({
+          partnerName: 'Samella',
+          myName: 'Gabriel',
+          anniversaryDate: '2023-06-12T00:00:00',
+          subtitle: 'Que bom ter você aqui de novo ♡',
+          passcode: '120623',
+          creatorPasscode: '2010',
+          themeGlowColor: '#c084fc',
+          customGlbModels: modelsToKeep,
+        }),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
   } catch (error) {
+    if (isFirestoreUnavailableError(error)) {
+      warnFirestoreOfflineOnce('clearCloudWorld');
+      return;
+    }
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }

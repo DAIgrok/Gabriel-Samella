@@ -1,72 +1,104 @@
 import React, { useEffect, useState } from 'react';
-import { motion } from 'motion/react';
-import { Heart, Sparkles } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import { Heart } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const LoadingScreen: React.FC = () => {
   const { setIsLoadingDone, config } = useApp();
+  const prefersReducedMotion = useReducedMotion();
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    const timer = setInterval(() => {
+    const timer = window.setInterval(() => {
       setProgress((prev) => {
         if (prev >= 100) {
-          clearInterval(timer);
-          setTimeout(() => {
+          window.clearInterval(timer);
+          window.setTimeout(() => {
             setIsLoadingDone(true);
-          }, 400);
+          }, 360);
           return 100;
         }
         return prev + 4;
       });
     }, 45);
 
-    return () => clearInterval(timer);
+    return () => window.clearInterval(timer);
   }, [setIsLoadingDone]);
+
+  const radius = 54;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference * (1 - progress / 100);
 
   return (
     <motion.div
       id="loading-screen"
       initial={{ opacity: 1 }}
-      exit={{ opacity: 0, scale: 1.05 }}
-      transition={{ duration: 0.8, ease: 'easeInOut' }}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#070112] px-6 text-center select-none overflow-hidden"
+      exit={{ opacity: 0, scale: 1.04 }}
+      transition={{ duration: 0.72, ease: 'easeInOut' }}
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#050816] px-6 text-center select-none overflow-hidden"
     >
-      {/* Background radial glow */}
-      <div className="absolute w-96 h-96 rounded-full bg-purple-600/20 blur-3xl pointer-events-none animate-pulse" />
+      {/* Background atmospheric glow */}
+      <div className="absolute w-[26rem] h-[26rem] rounded-full bg-purple-600/20 blur-3xl pointer-events-none" />
       <div className="absolute w-72 h-72 rounded-full bg-pink-500/15 blur-2xl pointer-events-none" />
 
-      {/* Floating glowing heart with pulse */}
-      <div className="relative mb-8">
+      {/* Progress Ring + Shape Morph Center Emblem (Loader Styles 06 & 08) */}
+      <div className="relative mb-8 w-32 h-32 flex items-center justify-center">
+        <svg className="absolute inset-0 w-32 h-32 -rotate-90" viewBox="0 0 128 128" aria-hidden="true">
+          <defs>
+            <linearGradient id="nmLoadRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#7c3aed" />
+              <stop offset="55%" stopColor="#e11d74" />
+              <stop offset="100%" stopColor="#e8c589" />
+            </linearGradient>
+          </defs>
+          <circle
+            cx="64"
+            cy="64"
+            r={radius}
+            fill="none"
+            stroke="rgba(168, 85, 247, 0.18)"
+            strokeWidth="3"
+          />
+          <circle
+            cx="64"
+            cy="64"
+            r={radius}
+            fill="none"
+            stroke="url(#nmLoadRingGrad)"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={strokeDashoffset}
+            className="transition-[stroke-dashoffset] duration-150 ease-out"
+          />
+        </svg>
+
         <motion.div
-          animate={{
-            scale: [1, 1.18, 1],
-            rotate: [0, -3, 3, 0],
-          }}
+          animate={
+            prefersReducedMotion
+              ? undefined
+              : {
+                  scale: [1, 1.09, 1],
+                  rotate: [0, -2.5, 2.5, 0],
+                }
+          }
           transition={{
             duration: 2.2,
             repeat: Infinity,
             ease: 'easeInOut',
           }}
-          className="relative z-10 w-24 h-24 rounded-3xl glass-card-glow flex items-center justify-center border border-pink-400/40 shadow-[0_0_40px_rgba(244,114,182,0.4)]"
+          className="relative z-10 w-[82px] h-[82px] nm-shape-morph glass-card-glow flex items-center justify-center border border-[#e8c589]/40 shadow-[0_0_38px_rgba(225,29,116,0.38)]"
         >
-          <Heart className="w-12 h-12 text-pink-400 fill-pink-500/80 neon-glow-pink drop-shadow-[0_0_15px_rgba(244,114,182,0.9)]" />
+          <Heart className="w-10 h-10 text-pink-300 fill-pink-500/80 neon-glow-pink drop-shadow-[0_0_15px_rgba(244,114,182,0.9)]" />
         </motion.div>
-
-        {/* Ambient aura rings */}
-        <motion.div
-          animate={{ scale: [1, 1.4, 1], opacity: [0.6, 0, 0.6] }}
-          transition={{ duration: 2.2, repeat: Infinity, ease: 'easeOut' }}
-          className="absolute inset-0 rounded-3xl border border-pink-400/30"
-        />
       </div>
 
-      {/* App Logo & Title matching reference handwriting style */}
+      {/* App Title */}
       <motion.h1
-        initial={{ opacity: 0, y: 15 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="font-romantic text-5xl md:text-6xl text-pink-300 neon-title-glow tracking-wide mb-2"
+        transition={{ delay: 0.18 }}
+        className="font-romantic text-5xl md:text-6xl text-pink-200 neon-title-glow tracking-wide mb-2"
       >
         Nosso Mundo <span className="text-pink-400">♡</span>
       </motion.h1>
@@ -74,28 +106,26 @@ export const LoadingScreen: React.FC = () => {
       <motion.p
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 0.4 }}
-        className="text-purple-200/80 text-sm md:text-base font-light max-w-xs mb-8"
+        transition={{ delay: 0.32 }}
+        className="text-purple-200/80 text-sm md:text-base font-light max-w-xs mb-7"
       >
-        Um universo particular feito especialmente para {config.partnerName} & {config.myName}
+        Um universo particular feito para {config.partnerName} &amp; {config.myName}
       </motion.p>
 
-      {/* Progress Bar Container */}
-      <div className="w-64 max-w-full">
-        <div className="h-1.5 w-full bg-purple-950/80 rounded-full overflow-hidden border border-purple-500/20 p-0.5">
-          <motion.div
-            className="h-full bg-gradient-to-r from-purple-500 via-pink-500 to-rose-400 rounded-full shadow-[0_0_12px_rgba(244,114,182,0.7)]"
+      {/* Progress Bar + Shimmer label (Loader Styles 03 & 05) */}
+      <div className="w-64 max-w-full space-y-3">
+        <div className="h-1.5 w-full bg-purple-950/80 rounded-full overflow-hidden border border-purple-500/20">
+          <div
+            className="h-full bg-gradient-to-r from-[#7c3aed] via-[#e11d74] to-[#e8c589] rounded-full shadow-[0_0_12px_rgba(244,114,182,0.65)] transition-[width] duration-150 ease-out"
             style={{ width: `${progress}%` }}
-            transition={{ ease: 'easeOut' }}
           />
         </div>
 
-        <div className="flex items-center justify-between mt-3 text-xs text-purple-300/60 font-mono">
-          <span className="flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-pink-400 animate-spin" />
-            Carregando memórias...
+        <div className="flex items-center justify-between text-xs font-mono tabular-nums">
+          <span className="nm-ai-shimmer font-sans font-medium tracking-wide">
+            Preparando nosso universo...
           </span>
-          <span>{progress}%</span>
+          <span className="text-[#e8c589]/90 font-semibold">{progress}%</span>
         </div>
       </div>
     </motion.div>

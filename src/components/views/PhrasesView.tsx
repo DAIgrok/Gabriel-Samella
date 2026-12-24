@@ -53,13 +53,13 @@ export const PhrasesView: React.FC = () => {
       <div className="text-center space-y-1">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-500/20 border border-pink-400/30 text-xs font-semibold text-pink-300 mb-1">
           <BookHeart className="w-3.5 h-3.5" />
-          <span>Biblioteca de Frases</span>
+          <span>Palavras guardadas</span>
         </div>
         <h2 className="text-2xl md:text-3xl font-bold text-white font-display">
-          Mais de 50 Frases de Amor ♡
+          Coisas que eu te diria ♡
         </h2>
         <p className="text-xs md:text-sm text-purple-200/70">
-          Mensagens autênticas e sinceras para aquecer o coração em qualquer momento.
+          Um monte de jeitos simples de te lembrar que você mora no meu coração.
         </p>
       </div>
 

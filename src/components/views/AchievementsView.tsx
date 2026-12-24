@@ -24,13 +24,13 @@ export const AchievementsView: React.FC = () => {
       <div className="text-center space-y-1">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-xs font-semibold text-amber-300 mb-1">
           <Trophy className="w-3.5 h-3.5" />
-          <span>Conquistas do Casal</span>
+          <span>Nossa história em conquistas</span>
         </div>
         <h2 className="text-2xl md:text-3xl font-bold text-white font-display">
-          Nossos Marcos & Selos ♡
+          Momentos desbloqueados ♡
         </h2>
         <p className="text-xs md:text-sm text-purple-200/70">
-          {achievements.length} marcos reais celebrando cada memória, cuidado e descoberta juntos.
+          {achievements.length} marcos que vão abrindo conforme a gente usa tudo por aqui.
         </p>
       </div>
 
