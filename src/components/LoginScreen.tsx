@@ -413,7 +413,7 @@ export const LoginScreen: React.FC = () => {
           aria-labelledby="login-heading"
           onPointerMove={handleCardPointerMove}
           onPointerLeave={handleCardPointerLeave}
-          className="nm-liquid-card w-full max-h-[82dvh] overflow-y-auto px-5 py-4 sm:px-6 sm:py-5"
+          className="nm-liquid-card nm-luxury-login-card w-full max-h-[82dvh] overflow-y-auto px-5 py-4 sm:px-6 sm:py-5"
         >
           {/* Multi-layer Optical Glass Interiors */}
           <div className="nm-liquid-refract-rim" aria-hidden="true" />
@@ -474,7 +474,7 @@ export const LoginScreen: React.FC = () => {
           </AnimatePresence>
 
           {/* Compact Header keeping content balanced & art unobstructed */}
-          <div className="relative z-10 text-center mb-3.5">
+          <div className="nm-luxury-login-heading relative z-10 text-center mb-3.5">
             <InfinityCrownEmblem approved={status === 'approved'} />
 
             <h1
@@ -518,7 +518,7 @@ export const LoginScreen: React.FC = () => {
                     if (status === 'error') setStatus('idle');
                   }}
                   placeholder="Sua senha"
-                  className="nm-liquid-input w-full min-h-[48px] pl-10 pr-12 py-2.5 rounded-2xl text-white placeholder:text-purple-100/65 text-sm tracking-wider"
+                  className="nm-liquid-input nm-luxury-login-input w-full min-h-[54px] pl-11 pr-12 py-3 rounded-2xl text-white placeholder:text-purple-100/65 text-sm tracking-wider"
                 />
 
                 <button
@@ -569,7 +569,7 @@ export const LoginScreen: React.FC = () => {
               disabled={status === 'checking' || status === 'approved'}
               onPointerMove={handleBtnPointerMove}
               onPointerLeave={handleBtnPointerLeave}
-              className="nm-liquid-btn w-full min-h-[48px] text-white font-semibold text-sm tracking-wide flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75"
+              className="nm-liquid-btn nm-luxury-login-submit w-full min-h-[54px] text-white font-semibold text-sm tracking-wide flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75"
             >
               {!prefersReducedMotion && (
                 <motion.span
