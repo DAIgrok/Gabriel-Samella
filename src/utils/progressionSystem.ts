@@ -478,16 +478,41 @@ export function applyRemoteProgression(
   let changed = false;
 
   if (progression && typeof progression === 'object') {
-    const xp = Math.max(0, Math.round(Number(progression.xp) || 0));
+    const local = loadProgressionState();
+    const xp = Math.max(
+      0,
+      Math.round(Number(local.xp) || 0),
+      Math.round(Number(progression.xp) || 0)
+    );
     const { level } = computeLevelFromXp(xp);
+    const remoteClaimDate =
+      typeof progression.lastClaimDate === 'string' ? progression.lastClaimDate : null;
+    const lastClaimDate =
+      local.lastClaimDate && remoteClaimDate
+        ? local.lastClaimDate >= remoteClaimDate
+          ? local.lastClaimDate
+          : remoteClaimDate
+        : local.lastClaimDate || remoteClaimDate;
+
     const normalized: PlayerProgressionState = {
       xp,
       level,
-      streakDays: Math.max(0, Math.round(Number(progression.streakDays) || 0)),
-      lastClaimDate: typeof progression.lastClaimDate === 'string' ? progression.lastClaimDate : null,
-      totalDailyClaimed: Math.max(0, Math.round(Number(progression.totalDailyClaimed) || 0)),
-      missionsHidden: Boolean(progression.missionsHidden),
-      retroBonusApplied: Boolean(progression.retroBonusApplied),
+      streakDays: Math.max(
+        0,
+        Math.round(Number(local.streakDays) || 0),
+        Math.round(Number(progression.streakDays) || 0)
+      ),
+      lastClaimDate,
+      totalDailyClaimed: Math.max(
+        0,
+        Math.round(Number(local.totalDailyClaimed) || 0),
+        Math.round(Number(progression.totalDailyClaimed) || 0)
+      ),
+      missionsHidden:
+        progression.missionsHidden !== undefined
+          ? Boolean(progression.missionsHidden)
+          : local.missionsHidden,
+      retroBonusApplied: Boolean(local.retroBonusApplied || progression.retroBonusApplied),
     };
     try {
       window.localStorage.setItem(PROGRESSION_STORAGE_KEY, JSON.stringify(normalized));
@@ -500,11 +525,29 @@ export function applyRemoteProgression(
   if (daily && typeof daily === 'object' && typeof daily.dateKey === 'string') {
     const today = getTodayDateKey();
     if (daily.dateKey === today) {
+      const localDaily = loadDailyProgress();
+      const mergedCounts: DailyProgressState['counts'] = { ...(localDaily.counts || {}) };
+      if (daily.counts && typeof daily.counts === 'object') {
+        Object.entries(daily.counts).forEach(([k, v]) => {
+          const key = k as keyof DailyProgressState['counts'];
+          mergedCounts[key] = Math.max(Number(mergedCounts[key]) || 0, Number(v) || 0);
+        });
+      }
       const normalizedDaily: DailyProgressState = {
         dateKey: today,
-        counts: daily.counts && typeof daily.counts === 'object' ? { ...daily.counts } : {},
-        visitedTabs: Array.isArray(daily.visitedTabs) ? daily.visitedTabs.slice(0, 40) : [],
-        claimedIds: Array.isArray(daily.claimedIds) ? daily.claimedIds.slice(0, 40) : [],
+        counts: mergedCounts,
+        visitedTabs: Array.from(
+          new Set([
+            ...(localDaily.visitedTabs || []),
+            ...(Array.isArray(daily.visitedTabs) ? daily.visitedTabs : []),
+          ])
+        ).slice(0, 40),
+        claimedIds: Array.from(
+          new Set([
+            ...(localDaily.claimedIds || []),
+            ...(Array.isArray(daily.claimedIds) ? daily.claimedIds : []),
+          ])
+        ).slice(0, 40),
       };
       try {
         window.localStorage.setItem(DAILY_PROGRESS_STORAGE_KEY, JSON.stringify(normalizedDaily));

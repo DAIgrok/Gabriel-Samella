@@ -1,4 +1,9 @@
-import { supabase, isSupabaseConfigured } from './supabaseClient';
+import {
+  supabase,
+  isSupabaseConfigured,
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY,
+} from './supabaseClient';
 import { COUPLE_WORLD_ID, CloudWorldPayload, SaveCloudInput } from './cloudSync';
 import { ChatMessage, CoupleConfig, MemoryPhoto, Song } from '../types';
 
@@ -297,7 +302,6 @@ export async function saveSupabaseWorld(input: SaveCloudInput): Promise<boolean>
   if (!supabase || !isSupabaseConfigured) return false;
 
   const sig = buildWorldSignature(input);
-  lastSavedWorldSignature = sig;
 
   const storeItemsState: CoupleWorldRow['store_items_state'] = {};
   const purchasedStoreIds: string[] = [];
@@ -340,7 +344,70 @@ export async function saveSupabaseWorld(input: SaveCloudInput): Promise<boolean>
     return false;
   }
 
+  lastSavedWorldSignature = sig;
   return true;
+}
+
+export function clearLastSavedWorldSignature(): void {
+  lastSavedWorldSignature = '';
+}
+
+export function saveSupabaseWorldKeepalive(input: SaveCloudInput): void {
+  if (!isSupabaseConfigured || !SUPABASE_URL || !SUPABASE_ANON_KEY || typeof fetch === 'undefined') {
+    return;
+  }
+  try {
+    const storeItemsState: CoupleWorldRow['store_items_state'] = {};
+    const purchasedStoreIds: string[] = [];
+    input.storeItems.forEach((item) => {
+      if (item.purchased) purchasedStoreIds.push(item.id);
+      if (item.purchased || item.redeemed || item.equipped) {
+        storeItemsState[item.id] = {
+          purchased: item.purchased,
+          ...(item.redeemed !== undefined ? { redeemed: item.redeemed } : {}),
+          ...(item.redeemedAt ? { redeemedAt: item.redeemedAt } : {}),
+          ...(item.equipped !== undefined ? { equipped: item.equipped } : {}),
+        };
+      }
+    });
+
+    const body = JSON.stringify({
+      world_id: COUPLE_WORLD_ID,
+      journey_started: Boolean(input.journeyStarted),
+      coins: Math.max(0, Math.min(500000, Math.round(Number.isFinite(input.coins) ? input.coins : 0))),
+      tree_level: Math.max(1, Math.min(10, input.treeState.level || 1)),
+      tree_xp: Math.max(0, Math.round(input.treeState.xp || 0)),
+      tree_water_count: Math.max(0, Math.round(input.treeWaterCount || 0)),
+      last_mystery_chest_at: Math.max(0, Math.round(input.lastMysteryChestAt || 0)),
+      tree_state: input.treeState,
+      pet_state: input.kitten,
+      aquarium_state: input.aquariumState,
+      dream_house_state: input.dreamHouseState,
+      purchased_store_ids: purchasedStoreIds,
+      store_items_state: storeItemsState,
+      full_state: buildCompactFullState(input),
+      updated_at: new Date().toISOString(),
+    });
+
+    // Browser keepalive fetch payload cap is ~64KB; rely on localStorage snapshot if larger
+    if (body.length > 60_000) return;
+
+    fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_WORLD_TABLE}?on_conflict=world_id`, {
+      method: 'POST',
+      keepalive: true,
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      },
+      body,
+    }).catch(() => {
+      // Snapshot stays pendingCloudSync=true in localStorage and will retry on next open
+    });
+  } catch {
+    // ignore keepalive serialization errors
+  }
 }
 
 export function subscribeSupabaseWorld(
@@ -430,6 +497,7 @@ export async function clearSupabaseWorld(
         full_state: {
           ...(nextConfig ? { config: nextConfig } : {}),
           ...(options?.launchResetId ? { launchResetId: options.launchResetId } : {}),
+          updatedAtMs: Date.now(),
         },
         updated_at: new Date().toISOString(),
       },
@@ -1053,6 +1121,42 @@ export function subscribeSupabaseSongs(
   return () => {
     supabase?.removeChannel(channel);
   };
+}
+
+export const SUPABASE_MEDIA_BUCKET = 'couple_media';
+
+export async function uploadSupabaseAudioFile(
+  songKey: string,
+  file: File
+): Promise<{ publicUrl: string | null; error?: string }> {
+  if (!supabase || !isSupabaseConfigured) {
+    return { publicUrl: null, error: 'Supabase não configurado.' };
+  }
+  try {
+    const extMatch = file.name.match(/\.([a-zA-Z0-9]{2,5})$/);
+    const ext = extMatch ? extMatch[1].toLowerCase() : 'mp3';
+    const safeKey = songKey.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 64);
+    const storagePath = `songs/${safeKey}.${ext}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from(SUPABASE_MEDIA_BUCKET)
+      .upload(storagePath, file, {
+        contentType: file.type || 'audio/mpeg',
+        upsert: true,
+        cacheControl: '31536000',
+      });
+
+    if (uploadError) {
+      console.warn('Supabase Storage upload áudio aviso:', uploadError.message);
+      return { publicUrl: null, error: uploadError.message };
+    }
+
+    const { data } = supabase.storage.from(SUPABASE_MEDIA_BUCKET).getPublicUrl(storagePath);
+    return { publicUrl: data?.publicUrl || null };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { publicUrl: null, error: msg };
+  }
 }
 
 export function getLastSavedWorldSignature(): string {

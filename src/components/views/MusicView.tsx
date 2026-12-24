@@ -35,6 +35,7 @@ import {
   realAudio,
 } from '../../services/realAudio';
 import { saveMediaBlob, useResolvedMediaUrl } from '../../services/localMediaStore';
+import { uploadSupabaseAudioFile } from '../../services/supabaseSync';
 
 export const MusicView: React.FC = () => {
   const {
@@ -183,7 +184,7 @@ export const MusicView: React.FC = () => {
     setIsUploadingMp3(true);
     try {
       const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
-      const idbKey = await saveMediaBlob(`song-${Date.now()}`, file);
+      const songKey = `song-${Date.now()}`;
       const objectUrl = URL.createObjectURL(file);
 
       const dur = await new Promise<number>((resolve) => {
@@ -199,6 +200,11 @@ export const MusicView: React.FC = () => {
         });
       });
 
+      const uploaded = await uploadSupabaseAudioFile(songKey, file);
+      const finalAudioUrl = uploaded.publicUrl
+        ? uploaded.publicUrl
+        : await saveMediaBlob(songKey, file);
+
       const mins = Math.floor(dur / 60);
       const secs = dur % 60;
       const durFormatted = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
@@ -208,7 +214,7 @@ export const MusicView: React.FC = () => {
         artist: songArtistInput.trim() || `${config.myName} & ${config.partnerName}`,
         duration: dur,
         durationFormatted: durFormatted,
-        audioUrl: idbKey,
+        audioUrl: finalAudioUrl,
         sourceType: 'audio',
         coverUrl: photos[0]?.url || '',
         lyrics: ['Trilha adicionada diretamente do aparelho para o Nosso Mundo ♡'],
@@ -216,9 +222,19 @@ export const MusicView: React.FC = () => {
 
       addSong(newSongPayload);
       setIsAddModalOpen(false);
-      showToast('Música MP3 salva e pronta para tocar.', 'music');
+      if (!uploaded.publicUrl) {
+        showToast(
+          'MP3 salvo neste aparelho. Para sincronizar o áudio nos dois celulares, ative o bucket couple_media no Supabase.',
+          'music',
+          undefined,
+          { targetView: 'musica', title: 'Música' }
+        );
+      }
     } catch {
-      showToast('Não foi possível importar este arquivo de áudio.', 'music');
+      showToast('Não foi possível importar este arquivo de áudio.', 'music', undefined, {
+        targetView: 'musica',
+        title: 'Música',
+      });
     } finally {
       setIsUploadingMp3(false);
     }

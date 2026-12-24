@@ -490,6 +490,7 @@ export interface MissionsState {
   houseVisits: number;
   aquariumFeeds: number;
   twoWayLettersSent: number;
+  restore99DiamondsApplied?: boolean;
 }
 
 export interface LegacyResetBackup {

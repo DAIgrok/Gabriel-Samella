@@ -25,6 +25,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { motion } from 'motion/react';
 import { saveMediaBlob } from '../../services/localMediaStore';
+import { uploadSupabaseAudioFile } from '../../services/supabaseSync';
 import { extractYouTubeId, fetchYouTubeMetadata, getYouTubeThumbnailUrl } from '../../services/realAudio';
 import { compressPhotoSafe, extractPhotosFromZipFile } from '../../utils/zipPhotoExtractor';
 import {
@@ -184,7 +185,7 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
     setIsUploadingSong(true);
     try {
       const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
-      const idbKey = await saveMediaBlob(`song-${Date.now()}`, file);
+      const songKey = `song-${Date.now()}`;
       const objectUrl = URL.createObjectURL(file);
 
       const dur = await new Promise<number>((resolve) => {
@@ -200,6 +201,11 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
         });
       });
 
+      const uploaded = await uploadSupabaseAudioFile(songKey, file);
+      const finalAudioUrl = uploaded.publicUrl
+        ? uploaded.publicUrl
+        : await saveMediaBlob(songKey, file);
+
       const mins = Math.floor(dur / 60);
       const secs = dur % 60;
       const durFormatted = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
@@ -209,7 +215,8 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
         artist: songArtist.trim() || `${config.myName} & ${config.partnerName}`,
         duration: dur,
         durationFormatted: durFormatted,
-        audioUrl: idbKey,
+        audioUrl: finalAudioUrl,
+        sourceType: 'audio' as const,
         coverUrl: '',
         lyrics: songLyrics.trim()
           ? songLyrics.split('\n').map((l) => l.trim())
@@ -218,9 +225,20 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
       addSong(newSong);
       setSongTitle('');
       setSongLyrics('');
-      playSong({ ...newSong, id: `song-${Date.now()}` });
+      playSong({ ...newSong, id: songKey });
+      if (!uploaded.publicUrl) {
+        showToast(
+          'MP3 salvo neste aparelho. Crie o bucket couple_media no Supabase para sincronizar entre os dois celulares.',
+          'music',
+          undefined,
+          { targetView: 'musica', title: 'Música' }
+        );
+      }
     } catch {
-      showToast('Não foi possível salvar esse áudio MP3.');
+      showToast('Não foi possível salvar esse áudio MP3.', 'music', undefined, {
+        targetView: 'musica',
+        title: 'Música',
+      });
     } finally {
       setIsUploadingSong(false);
       e.target.value = '';
