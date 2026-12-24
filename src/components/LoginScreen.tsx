@@ -125,6 +125,77 @@ export const LoginScreen: React.FC = () => {
   const cardRef = useRef<HTMLElement | null>(null);
   const btnRef = useRef<HTMLButtonElement | null>(null);
 
+  // Clear-glass refraction map: generated at reduced resolution to keep mobile GPU/CPU cost low.
+  useEffect(() => {
+    const card = cardRef.current;
+    const mapImage = document.getElementById('nm-clear-glass-map') as SVGImageElement | null;
+    if (!card || !mapImage) return;
+
+    const supportsSvgBackdrop =
+      CSS.supports('backdrop-filter', 'url("#nm-clear-glass-filter") blur(1px)') ||
+      CSS.supports('-webkit-backdrop-filter', 'url("#nm-clear-glass-filter") blur(1px)');
+    if (!supportsSvgBackdrop) return;
+
+    let resizeFrame = 0;
+    let disposed = false;
+
+    const renderMap = () => {
+      if (disposed) return;
+      const rect = card.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) return;
+
+      // Half-resolution displacement map avoids a full-size per-pixel loop on phones.
+      const scale = Math.min(0.5, 420 / Math.max(rect.width, rect.height));
+      const width = Math.max(1, Math.round(rect.width * scale));
+      const height = Math.max(1, Math.round(rect.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      if (!context) return;
+
+      const pixels = context.createImageData(width, height);
+      const data = pixels.data;
+      const edge = Math.max(5, Math.round(14 * scale));
+
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          const dx = Math.min(x, width - 1 - x);
+          const dy = Math.min(y, height - 1 - y);
+          const distance = Math.min(dx, dy);
+          const curve = distance < edge ? Math.pow(1 - distance / edge, 2) : 0;
+          const index = (y * width + x) * 4;
+          data[index] = Math.round(128 + (x < width / 2 ? -1 : 1) * curve * 72);
+          data[index + 1] = Math.round(128 + (y < height / 2 ? -1 : 1) * curve * 72);
+          data[index + 2] = 128;
+          data[index + 3] = 255;
+        }
+      }
+
+      context.putImageData(pixels, 0, 0);
+      mapImage.setAttribute('width', String(width));
+      mapImage.setAttribute('height', String(height));
+      mapImage.setAttribute('href', canvas.toDataURL('image/png'));
+      card.classList.add('nm-has-clear-refraction');
+    };
+
+    const scheduleRender = () => {
+      window.cancelAnimationFrame(resizeFrame);
+      resizeFrame = window.requestAnimationFrame(renderMap);
+    };
+
+    const observer = new ResizeObserver(scheduleRender);
+    observer.observe(card);
+    scheduleRender();
+
+    return () => {
+      disposed = true;
+      observer.disconnect();
+      window.cancelAnimationFrame(resizeFrame);
+      card.classList.remove('nm-has-clear-refraction');
+    };
+  }, []);
+
   useEffect(() => {
     const onResize = () => {
       setIsPortraitMode(window.innerWidth / Math.max(1, window.innerHeight) < 1.2);
@@ -336,21 +407,9 @@ export const LoginScreen: React.FC = () => {
       {/* Hidden SVG Optical Refraction Definition (used strictly on glass rim where supported) */}
       <svg width="0" height="0" className="absolute pointer-events-none" aria-hidden="true">
         <defs>
-          <filter id="nm-liquid-refract" x="-10%" y="-10%" width="120%" height="120%">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.012 0.018"
-              numOctaves="2"
-              seed="7"
-              result="noise"
-            />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="noise"
-              scale="8"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
+          <filter id="nm-clear-glass-filter" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+            <feImage id="nm-clear-glass-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="nm-glass-map" />
+            <feDisplacementMap in="SourceGraphic" in2="nm-glass-map" scale="16" xChannelSelector="R" yChannelSelector="G" />
           </filter>
         </defs>
       </svg>
