@@ -988,3 +988,180 @@
     backdrop-filter: none !important;
   }
 }
+
+
+/* ─────────────────────────────────────────────────────────────
+   NOSSO MUNDO — CINEMATIC LOGIN FINISH / DEPTH & LIGHT VFX
+   Wallpaper stays visible; visual richness comes from light layers,
+   specular edges and controlled depth rather than an opaque panel.
+   ───────────────────────────────────────────────────────────── */
+.nm-liquid-stage {
+  isolation: isolate;
+  perspective: 1200px;
+}
+.nm-liquid-stage::before,
+.nm-liquid-stage::after {
+  content: "";
+  position: fixed;
+  inset: -12%;
+  z-index: 1;
+  pointer-events: none;
+}
+.nm-liquid-stage::before {
+  background:
+    radial-gradient(ellipse 34% 26% at 16% 82%, rgba(255, 89, 208, .18), transparent 72%),
+    radial-gradient(ellipse 28% 30% at 82% 18%, rgba(80, 177, 255, .20), transparent 74%),
+    radial-gradient(ellipse 30% 22% at 68% 88%, rgba(161, 91, 255, .15), transparent 75%);
+  mix-blend-mode: screen;
+  opacity: .78;
+  animation: nm-login-atmosphere 14s ease-in-out infinite alternate;
+}
+.nm-liquid-stage::after {
+  background:
+    linear-gradient(115deg, transparent 22%, rgba(255,255,255,.075) 49%, transparent 53%),
+    radial-gradient(ellipse at center, transparent 48%, rgba(2,4,18,.18) 100%);
+  opacity: .62;
+}
+@keyframes nm-login-atmosphere {
+  0% { transform: translate3d(-1.2%, .6%, 0) scale(1); filter: hue-rotate(0deg); }
+  100% { transform: translate3d(1.2%, -.8%, 0) scale(1.035); filter: hue-rotate(16deg); }
+}
+.nm-luxury-login-card {
+  isolation: isolate;
+  transform-style: preserve-3d;
+  box-shadow:
+    0 34px 90px rgba(0,0,0,.32),
+    0 14px 30px rgba(5,8,28,.24),
+    0 0 0 1px rgba(255,255,255,.10),
+    0 0 38px rgba(113,173,255,.13),
+    0 0 74px rgba(176,91,255,.09),
+    inset 0 1.5px 0 rgba(255,255,255,.92),
+    inset 0 -1px 0 rgba(255,255,255,.36),
+    inset 1px 0 0 rgba(255,255,255,.42),
+    inset -1px 0 0 rgba(255,255,255,.36) !important;
+  transition: box-shadow .45s ease, border-color .45s ease;
+}
+.nm-luxury-login-card:hover {
+  border-color: rgba(244,250,255,.68) !important;
+  box-shadow:
+    0 40px 100px rgba(0,0,0,.36),
+    0 0 46px rgba(104,190,255,.19),
+    0 0 82px rgba(177,102,255,.14),
+    inset 0 1.5px 0 rgba(255,255,255,.96),
+    inset 0 -1px 0 rgba(255,255,255,.42) !important;
+}
+.nm-login-prism-glow {
+  position: absolute;
+  inset: 1px;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: .72;
+  background:
+    radial-gradient(ellipse 76% 18% at 50% 0%, rgba(255,255,255,.22), transparent 78%),
+    radial-gradient(ellipse 24% 70% at 0% 50%, rgba(90,190,255,.11), transparent 80%),
+    radial-gradient(ellipse 24% 70% at 100% 50%, rgba(198,126,255,.12), transparent 80%);
+  mix-blend-mode: screen;
+}
+.nm-login-vfx-stars {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: .5;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,.95) 0 1px, transparent 1.7px),
+    radial-gradient(circle, rgba(137,211,255,.9) 0 1px, transparent 1.8px),
+    radial-gradient(circle, rgba(255,208,245,.88) 0 .8px, transparent 1.6px);
+  background-size: 83px 91px, 127px 113px, 157px 139px;
+  background-position: 8px 13px, 39px 56px, 81px 21px;
+  mask-image: linear-gradient(135deg, transparent 3%, #000 28%, transparent 72%, #000 96%);
+  animation: nm-login-stardust 18s linear infinite;
+}
+.nm-login-edge-glint {
+  position: absolute;
+  inset: 1px;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  overflow: hidden;
+}
+.nm-login-edge-glint::before {
+  content: "";
+  position: absolute;
+  top: -35%;
+  left: -60%;
+  width: 42%;
+  height: 170%;
+  transform: rotate(24deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.17), rgba(166,220,255,.20), transparent);
+  filter: blur(8px);
+  opacity: .55;
+  animation: nm-login-glass-sweep 9s cubic-bezier(.4,0,.2,1) infinite;
+}
+@keyframes nm-login-stardust {
+  from { background-position: 8px 13px, 39px 56px, 81px 21px; }
+  to { background-position: 91px 104px, -88px 169px, 238px -118px; }
+}
+@keyframes nm-login-glass-sweep {
+  0%, 68% { left: -60%; opacity: 0; }
+  74% { opacity: .6; }
+  90%, 100% { left: 130%; opacity: 0; }
+}
+.nm-luxury-login-heading h1 {
+  text-shadow:
+    0 1px 0 rgba(255,255,255,.32),
+    0 3px 18px rgba(170,132,255,.58),
+    0 0 34px rgba(98,166,255,.22) !important;
+}
+.nm-luxury-login-heading > svg {
+  filter:
+    drop-shadow(0 0 9px rgba(255,220,160,.58))
+    drop-shadow(0 0 22px rgba(166,125,255,.35)) !important;
+}
+.nm-luxury-login-input {
+  box-shadow:
+    inset 0 2px 8px rgba(0,5,20,.18),
+    inset 0 1px 0 rgba(255,255,255,.72),
+    0 8px 24px rgba(0,0,0,.16),
+    0 0 18px rgba(119,178,255,.08) !important;
+}
+.nm-luxury-login-submit {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 14px 32px rgba(11,23,58,.28),
+    0 0 26px rgba(120,166,255,.20),
+    inset 0 1.5px 0 rgba(255,255,255,.95),
+    inset 0 -3px 8px rgba(5,13,34,.22) !important;
+}
+.nm-luxury-login-submit::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,.32) 48%, transparent 68%);
+  transform: translateX(-120%);
+  transition: transform .8s cubic-bezier(.2,.8,.2,1);
+}
+.nm-luxury-login-submit:hover::after { transform: translateX(120%); }
+#loading-screen {
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(64,89,180,.18), transparent 48%),
+    radial-gradient(ellipse at 18% 82%, rgba(191,72,174,.13), transparent 46%),
+    #030611 !important;
+}
+#loading-screen .nm-ai-shimmer { text-shadow: 0 0 18px rgba(154,130,255,.35); }
+@media (max-width: 640px) {
+  .nm-login-vfx-stars { opacity: .34; animation-duration: 26s; }
+  .nm-login-edge-glint::before { opacity: .34; filter: blur(10px); }
+  .nm-luxury-login-card { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nm-liquid-stage::before,
+  .nm-login-vfx-stars,
+  .nm-login-edge-glint::before { animation: none !important; }
+  .nm-luxury-login-card,
+  .nm-luxury-login-card:hover { transition: none !important; }
+}
