@@ -25,6 +25,7 @@ export const SmartPhoto: React.FC<SmartPhotoProps> = ({
   className = '',
   imgClassName = '',
   aspect = 'auto',
+  priority = false,
   onClick,
 }) => {
   const index = photoIndex || photo?.index || 1;
@@ -121,7 +122,9 @@ export const SmartPhoto: React.FC<SmartPhotoProps> = ({
               onError={handleError}
               onLoad={handleLoad}
               referrerPolicy="no-referrer"
-              loading="lazy"
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority ? 'high' : 'auto'}
+              decoding="async"
               className={`w-full h-full object-cover transition-all duration-500 group-hover:scale-105 ${
                 isLoaded ? 'opacity-100 filter-none' : 'opacity-0 scale-95'
               } ${imgClassName}`}
