@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Heart } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { COUPLE_LOGIN_ROOM_URL } from './LoginRoomBackdrop';
 
 export const LoadingScreen: React.FC = () => {
   const { setIsLoadingDone, isInitialDataReady, config } = useApp();
@@ -22,7 +23,7 @@ export const LoadingScreen: React.FC = () => {
       const timeout = window.setTimeout(resolve, 4200);
       image.onload = () => { window.clearTimeout(timeout); resolve(); };
       image.onerror = () => { window.clearTimeout(timeout); resolve(); };
-      image.src = '/assets/aistudio/file_00000000cd04820eba8bd6e3b7d9af85_e49cbff5.png';
+      image.src = COUPLE_LOGIN_ROOM_URL;
       if (image.complete) { window.clearTimeout(timeout); resolve(); }
     });
 
