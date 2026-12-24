@@ -2718,3 +2718,11 @@ ATUALIZAÇÃO 11/12/2026 — ÁREA DO PET EM MANUTENÇÃO
 - Na branch redesign/nosso-mundo-evolucao, a rota `gatinho` agora exibe a tela de manutenção em vez de carregar o KittenView.
 - O item Pet permanece no menu, identificado como “Manutenção”, para indicar que a área existe e está temporariamente indisponível.
 - Nenhum dado, progresso, inventário ou asset do pet foi apagado. O componente original continua no projeto para a retomada posterior.
+
+
+ATUALIZAÇÃO — 24/12/2026 — ESTABILIDADE DE CARREGAMENTO E MÍDIA
+- Corrigido o preload da tela de carregamento para reutilizar COUPLE_LOGIN_ROOM_URL exportado pelo componente LoginRoomBackdrop, evitando caminho duplicado/desatualizado.
+- SmartPhoto agora respeita a propriedade priority: imagens críticas podem carregar imediatamente com fetchPriority=high; demais imagens permanecem lazy para preservar desempenho.
+- A foto principal do hero da Home foi marcada como prioritária para reduzir o flash de placeholder na primeira visualização.
+- Mantida a espera por hidratação inicial e fontes na tela de carregamento, sem alterar autenticação, conteúdo, moedas, inventário ou permissões.
+- Validação visual em dispositivos reais ainda necessária; nenhuma alteração foi feita na branch main.
