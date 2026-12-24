@@ -2726,3 +2726,14 @@ ATUALIZAÇÃO — 24/12/2026 — ESTABILIDADE DE CARREGAMENTO E MÍDIA
 - A foto principal do hero da Home foi marcada como prioritária para reduzir o flash de placeholder na primeira visualização.
 - Mantida a espera por hidratação inicial e fontes na tela de carregamento, sem alterar autenticação, conteúdo, moedas, inventário ou permissões.
 - Validação visual em dispositivos reais ainda necessária; nenhuma alteração foi feita na branch main.
+
+
+ATUALIZAÇÃO VISUAL GLOBAL — 24/12/2026
+- Refinadas as superfícies glass-panel, glass-panel-interactive, glass-card-glow e liquid-glass-nav com camadas de luz, bordas ópticas, reflexos internos e sombras em profundidade.
+- Adicionada iluminação ambiente global em tons frios/violeta, preservando o fundo escuro e o contraste do conteúdo.
+- Refinado o destaque visual da página inicial e a barra lateral desktop.
+- Ajustado o blur em dispositivos móveis para reduzir custo de composição e preservar legibilidade.
+- Adicionado foco visível acessível para botões, links e campos.
+- Respeitada a preferência de movimento reduzido; sem alterar autenticação, PINs, dados, compras, progresso, chat ou conteúdo.
+- Pet, casa e árvore continuam em manutenção.
+- Esta etapa é um refinamento visual transversal, não uma certificação de que todos os módulos foram testados em dispositivos reais. Build e preview precisam concluir para validação final.
