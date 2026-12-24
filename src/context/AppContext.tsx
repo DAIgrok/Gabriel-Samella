@@ -201,6 +201,7 @@ interface AppContextType {
   isSettingsOpen: boolean;
   isLoggedIn: boolean;
   isLoadingDone: boolean;
+  isInitialDataReady: boolean;
   isLoading: boolean;
   isLocked: boolean;
   viewerRole: ViewerRole;
@@ -570,6 +571,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [isPermissionsModalOpen, setIsPermissionsModalOpen] = useState(false);
   const [isLoggedIn, setIsLoggedInState] = useState<boolean>(initialDeviceAuth.unlocked);
   const [isLoadingDone, setIsLoadingDone] = useState<boolean>(false);
+  const [isInitialDataReady, setIsInitialDataReady] = useState<boolean>(false);
   const [hasSeenIntro] = useState(false);
 
   const [phrases, setPhrases] = useState<Phrase[]>(
@@ -1197,6 +1199,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       } finally {
         cloudHydratedRef.current = true;
         if (active) {
+          setIsInitialDataReady(true);
           if (isSupabaseConfigured) {
             unsubscribeWorldLive = subscribeSupabaseWorld((remoteWorld) => {
               if (!active || !cloudHydratedRef.current) return;
@@ -4456,6 +4459,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         isSettingsOpen,
         isLoggedIn,
         isLoadingDone,
+        isInitialDataReady,
         isLoading: !isLoadingDone,
         isLocked: !isLoggedIn,
         viewerRole,
