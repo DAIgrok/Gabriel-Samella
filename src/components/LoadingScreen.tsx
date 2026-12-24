@@ -4,26 +4,62 @@ import { Heart } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const LoadingScreen: React.FC = () => {
-  const { setIsLoadingDone, config } = useApp();
+  const { setIsLoadingDone, isInitialDataReady, config } = useApp();
   const prefersReducedMotion = useReducedMotion();
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          window.clearInterval(timer);
-          window.setTimeout(() => {
-            setIsLoadingDone(true);
-          }, 360);
-          return 100;
-        }
-        return prev + 4;
-      });
-    }, 45);
+    let disposed = false;
+    let progressTimer = 0;
+    let finishTimer = 0;
+    const startedAt = performance.now();
+    const minimumDisplayMs = 3200;
+    const maximumWaitMs = 12000;
 
-    return () => window.clearInterval(timer);
-  }, [setIsLoadingDone]);
+    // Preload the actual login-room wallpaper before revealing the next screen.
+    const wallpaperReady = new Promise<void>((resolve) => {
+      const image = new Image();
+      const timeout = window.setTimeout(resolve, 4200);
+      image.onload = () => { window.clearTimeout(timeout); resolve(); };
+      image.onerror = () => { window.clearTimeout(timeout); resolve(); };
+      image.src = '/assets/aistudio/file_00000000cd04820eba8bd6e3b7d9af85_e49cbff5.png';
+      if (image.complete) { window.clearTimeout(timeout); resolve(); }
+    });
+
+    // Progress deliberately pauses near completion until initial cloud hydration is settled.
+    progressTimer = window.setInterval(() => {
+      setProgress((current) => Math.min(92, current + (current < 70 ? 2.2 : 0.8)));
+    }, 55);
+
+    const finishWhenReady = async () => {
+      await Promise.all([
+        wallpaperReady,
+        document.fonts?.ready ?? Promise.resolve(),
+        new Promise<void>((resolve) => {
+          const check = () => {
+            if (disposed) return resolve();
+            if (isInitialDataReady && performance.now() - startedAt >= minimumDisplayMs) return resolve();
+            if (performance.now() - startedAt >= maximumWaitMs) return resolve();
+            window.setTimeout(check, 100);
+          };
+          check();
+        }),
+      ]);
+      if (disposed) return;
+      window.clearInterval(progressTimer);
+      setProgress(100);
+      finishTimer = window.setTimeout(() => {
+        if (!disposed) setIsLoadingDone(true);
+      }, 520);
+    };
+
+    void finishWhenReady();
+    return () => {
+      disposed = true;
+      window.clearInterval(progressTimer);
+      window.clearTimeout(finishTimer);
+    };
+  }, [isInitialDataReady, setIsLoadingDone]);
 
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
@@ -123,7 +159,7 @@ export const LoadingScreen: React.FC = () => {
 
         <div className="flex items-center justify-between text-xs font-mono tabular-nums">
           <span className="nm-ai-shimmer font-sans font-medium tracking-wide">
-            Preparando nosso universo...
+            Carregando imagens, memórias e detalhes...
           </span>
           <span className="text-[#e8c589]/90 font-semibold">{progress}%</span>
         </div>
