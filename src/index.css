@@ -701,3 +701,153 @@
   }
 }
 
+
+
+/* =====================================================================
+   NOSSO MUNDO — LUXURY LOGIN REFINEMENT
+   Focus: quieter hierarchy, precision glass, tactile controls, low GPU cost.
+   ===================================================================== */
+.nm-luxury-login-card {
+  --gx: 50%;
+  --gy: 12%;
+  --g-opacity: .34;
+  width: min(100%, 366px);
+  padding: clamp(1.25rem, 3vw, 1.7rem) !important;
+  border-radius: 30px;
+  background:
+    radial-gradient(120% 80% at 50% -8%, rgba(255,255,255,.17), transparent 52%),
+    linear-gradient(150deg, rgba(13,20,43,.54), rgba(8,8,25,.48) 48%, rgba(16,8,39,.56));
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+  border: 1px solid rgba(226,239,255,.38);
+  box-shadow:
+    0 30px 90px rgba(1,4,18,.48),
+    0 8px 24px rgba(2,8,30,.28),
+    inset 0 1px 0 rgba(255,255,255,.68),
+    inset 0 -1px 0 rgba(255,255,255,.12),
+    inset 1px 0 0 rgba(255,255,255,.16),
+    inset -1px 0 0 rgba(255,255,255,.12);
+  transform: translateZ(0);
+  will-change: auto;
+}
+.nm-luxury-login-card::before {
+  padding: 1px;
+  opacity: .78;
+  background: conic-gradient(from 210deg at var(--gx) var(--gy),
+    rgba(255,255,255,.82), rgba(110,205,255,.36) 22%,
+    rgba(183,142,255,.48) 48%, rgba(255,220,174,.45) 70%,
+    rgba(255,255,255,.78));
+}
+.nm-luxury-login-card::after {
+  background:
+    radial-gradient(320px circle at var(--gx) var(--gy), rgba(255,255,255,.16), transparent 62%),
+    linear-gradient(130deg, rgba(115,190,255,.035), transparent 42%, rgba(198,135,255,.055));
+  mix-blend-mode: screen;
+}
+.nm-luxury-login-card .nm-liquid-meniscus {
+  left: 7%;
+  right: 7%;
+  height: 22%;
+  opacity: .52;
+  background: linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.025) 48%, transparent);
+}
+.nm-luxury-login-card .nm-liquid-grain { opacity: .018; }
+.nm-luxury-login-heading { margin-bottom: 1.35rem !important; }
+.nm-luxury-login-heading > svg,
+.nm-luxury-login-heading > :first-child {
+  filter: drop-shadow(0 4px 16px rgba(133,116,255,.25));
+}
+.nm-luxury-login-heading h1 {
+  font-size: clamp(2rem, 6vw, 2.35rem) !important;
+  letter-spacing: -.035em;
+  text-shadow: 0 2px 24px rgba(139,112,255,.38);
+}
+.nm-luxury-login-heading p:first-of-type {
+  color: rgba(220,232,255,.76) !important;
+  letter-spacing: .22em !important;
+  font-size: 9px !important;
+  text-transform: uppercase;
+}
+.nm-luxury-login-heading p:last-of-type {
+  color: rgba(255,255,255,.92) !important;
+  font-size: 13px !important;
+  letter-spacing: .015em;
+}
+.nm-luxury-login-card form { gap: .9rem !important; }
+.nm-luxury-login-input {
+  border-radius: 17px !important;
+  background: linear-gradient(180deg, rgba(5,13,31,.48), rgba(255,255,255,.075)) !important;
+  border: 1px solid rgba(216,231,255,.34) !important;
+  box-shadow:
+    inset 0 2px 8px rgba(1,5,18,.28),
+    inset 0 1px 0 rgba(255,255,255,.12),
+    0 5px 16px rgba(0,0,0,.08) !important;
+  font-size: 14px !important;
+  letter-spacing: .04em !important;
+}
+.nm-luxury-login-input:focus {
+  border-color: rgba(180,218,255,.9) !important;
+  box-shadow:
+    inset 0 2px 8px rgba(1,5,18,.2),
+    0 0 0 3px rgba(106,174,255,.16),
+    0 0 28px rgba(112,157,255,.17) !important;
+}
+.nm-luxury-login-submit {
+  border-radius: 17px !important;
+  background:
+    radial-gradient(120% 160% at 50% -35%, rgba(255,255,255,.4), transparent 55%),
+    linear-gradient(110deg, rgba(54,123,196,.72), rgba(103,76,181,.78) 55%, rgba(153,85,164,.72)) !important;
+  border: 1px solid rgba(228,239,255,.65) !important;
+  box-shadow:
+    0 12px 28px rgba(29,58,120,.28),
+    0 3px 9px rgba(0,0,0,.16),
+    inset 0 1.5px 0 rgba(255,255,255,.78),
+    inset 0 -2px 5px rgba(13,20,55,.25) !important;
+  letter-spacing: .09em !important;
+  text-transform: uppercase;
+  font-size: 11px !important;
+}
+.nm-luxury-login-submit:hover:not(:disabled) {
+  filter: brightness(1.12) saturate(1.08);
+  box-shadow:
+    0 16px 34px rgba(48,87,168,.34),
+    0 0 26px rgba(123,119,255,.2),
+    inset 0 1.5px 0 rgba(255,255,255,.82) !important;
+}
+.nm-luxury-login-card form > div:last-child button,
+.nm-luxury-login-card form button[type="button"] {
+  color: rgba(236,241,255,.82);
+}
+.nm-luxury-login-card > p:last-of-type {
+  border-color: rgba(222,235,255,.16) !important;
+  color: rgba(230,238,255,.64) !important;
+  letter-spacing: .025em;
+  font-size: 10px !important;
+}
+.nm-luxury-login-card button:focus-visible,
+.nm-luxury-login-card input:focus-visible {
+  outline: 2px solid rgba(188,220,255,.92);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .nm-luxury-login-card {
+    width: min(100%, 382px);
+    padding: 1.25rem !important;
+    border-radius: 26px;
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    backdrop-filter: blur(18px) saturate(145%);
+  }
+  .nm-luxury-login-heading { margin-bottom: 1.05rem !important; }
+  .nm-luxury-login-heading > svg { transform: scale(.88); transform-origin: center bottom; }
+}
+@media (max-height: 720px) {
+  .nm-luxury-login-card {
+    max-height: min(88dvh, 620px) !important;
+    padding-block: 1rem !important;
+  }
+  .nm-luxury-login-heading { margin-bottom: .8rem !important; }
+  .nm-luxury-login-heading > svg { transform: scale(.78); margin-bottom: -.35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nm-luxury-login-card { transform: none !important; will-change: auto; }
+}
