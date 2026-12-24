@@ -900,3 +900,91 @@
     backdrop-filter: none;
   }
 }
+
+
+/* FINAL OVERRIDE — CLEAR GLASS: preserve the wallpaper, never frost the panel. */
+.nm-luxury-login-card,
+.nm-luxury-login-card.nm-has-clear-refraction {
+  background: rgba(8, 12, 28, 0.018) !important;
+  -webkit-backdrop-filter: blur(0.65px) saturate(155%) !important;
+  backdrop-filter: blur(0.65px) saturate(155%) !important;
+  border: 1px solid rgba(240, 249, 255, 0.44) !important;
+  box-shadow:
+    0 28px 72px rgba(0, 0, 0, 0.19),
+    0 0 32px rgba(114, 185, 255, 0.075),
+    inset 0 1.5px 0 rgba(255,255,255,.88),
+    inset 0 -1px 0 rgba(255,255,255,.34),
+    inset 1px 0 0 rgba(255,255,255,.38),
+    inset -1px 0 0 rgba(255,255,255,.30) !important;
+}
+.nm-luxury-login-card::before {
+  opacity: .82 !important;
+  padding: 1.35px !important;
+  background: conic-gradient(
+    from 210deg,
+    rgba(255,255,255,.98),
+    rgba(122,218,255,.62) 18%,
+    rgba(255,255,255,.22) 34%,
+    rgba(194,151,255,.54) 52%,
+    rgba(255,221,174,.58) 72%,
+    rgba(255,255,255,.98)
+  ) !important;
+}
+.nm-luxury-login-card::after {
+  opacity: .9 !important;
+  background:
+    linear-gradient(112deg, rgba(255,255,255,.18), transparent 17% 78%, rgba(176,213,255,.11)),
+    radial-gradient(180px 65px at 50% 0%, rgba(255,255,255,.17), transparent 100%),
+    radial-gradient(260px circle at var(--gx) var(--gy), rgba(255,255,255,.075), transparent 72%) !important;
+}
+.nm-luxury-login-card .nm-liquid-refract-rim,
+.nm-luxury-login-card .nm-liquid-grain { display: none !important; }
+.nm-luxury-login-card .nm-liquid-meniscus {
+  top: 1px !important;
+  left: 12% !important;
+  right: 12% !important;
+  height: 9% !important;
+  opacity: .7 !important;
+  border-radius: 50% 50% 60% 60% / 35% 35% 65% 65% !important;
+  background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.055) 42%, transparent 100%) !important;
+  filter: blur(1px);
+}
+/* Controls are small independent glass objects, not opaque slabs. */
+.nm-luxury-login-input {
+  background: rgba(7, 13, 30, .10) !important;
+  -webkit-backdrop-filter: blur(1.2px) saturate(150%) !important;
+  backdrop-filter: blur(1.2px) saturate(150%) !important;
+  border-color: rgba(236,246,255,.48) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.48),
+    inset 0 -1px 0 rgba(255,255,255,.10),
+    0 5px 18px rgba(0,0,0,.12) !important;
+}
+.nm-luxury-login-submit {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.23), rgba(255,255,255,.045) 45%, rgba(40,78,135,.12)),
+    rgba(15, 28, 58, .16) !important;
+  -webkit-backdrop-filter: blur(2px) saturate(170%) !important;
+  backdrop-filter: blur(2px) saturate(170%) !important;
+  border-color: rgba(242,249,255,.7) !important;
+  box-shadow:
+    0 12px 30px rgba(0,0,0,.18),
+    0 0 22px rgba(116,180,255,.12),
+    inset 0 1.5px 0 rgba(255,255,255,.82),
+    inset 0 -2px 5px rgba(4,12,28,.18) !important;
+}
+@media (max-width: 640px) {
+  .nm-luxury-login-card,
+  .nm-luxury-login-card.nm-has-clear-refraction {
+    background: rgba(8, 12, 28, .012) !important;
+    -webkit-backdrop-filter: blur(.35px) saturate(150%) !important;
+    backdrop-filter: blur(.35px) saturate(150%) !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .nm-luxury-login-card {
+    background: rgba(8, 12, 28, .22) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
