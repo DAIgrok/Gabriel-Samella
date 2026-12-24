@@ -151,6 +151,7 @@ export const HomeView: React.FC = () => {
               photoIndex={(Math.floor(nowMs / 9000) % photos.length) + 1}
               src={photos[Math.floor(nowMs / 9000) % photos.length]?.url}
               alt="Gabriel e Samella"
+              priority
               className="w-full h-full rounded-none"
               imgClassName="w-full h-full object-cover object-right md:object-center mix-blend-screen scale-105"
               hideDetails
