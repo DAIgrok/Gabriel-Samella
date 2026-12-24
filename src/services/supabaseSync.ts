@@ -148,6 +148,7 @@ function rowToCloudPayload(row: CoupleWorldRow): CloudWorldPayload {
     seasonalState: full.seasonalState,
     missionsState: full.missionsState,
     legacyResetBackup: full.legacyResetBackup,
+    launchResetId: full.launchResetId,
   };
 }
 
@@ -226,6 +227,7 @@ function buildCompactFullState(input: SaveCloudInput): Partial<CloudWorldPayload
     seasonalState: input.seasonalState,
     missionsState: input.missionsState,
     ...(input.legacyResetBackup ? { legacyResetBackup: input.legacyResetBackup } : {}),
+    ...(input.launchResetId ? { launchResetId: input.launchResetId } : {}),
   };
 }
 
@@ -358,12 +360,14 @@ export function subscribeSupabaseWorld(
 }
 
 export async function clearSupabaseWorld(
-  preservedCustomGlbModels?: CoupleConfig['customGlbModels']
+  preservedCustomGlbModels?: CoupleConfig['customGlbModels'],
+  options?: { launchResetId?: string; preservedConfig?: CoupleConfig }
 ): Promise<void> {
   if (!supabase || !isSupabaseConfigured) return;
 
+  let configToKeep: Partial<CoupleConfig> | undefined = options?.preservedConfig;
   let customGlbToKeep = preservedCustomGlbModels;
-  if (!customGlbToKeep) {
+  if (!configToKeep || !customGlbToKeep) {
     try {
       const { data } = await supabase
         .from(SUPABASE_WORLD_TABLE)
@@ -371,7 +375,10 @@ export async function clearSupabaseWorld(
         .eq('world_id', COUPLE_WORLD_ID)
         .maybeSingle();
       const existingFull = (data as { full_state?: { config?: CoupleConfig } } | null)?.full_state;
-      if (existingFull?.config?.customGlbModels) {
+      if (!configToKeep && existingFull?.config) {
+        configToKeep = existingFull.config;
+      }
+      if (!customGlbToKeep && existingFull?.config?.customGlbModels) {
         customGlbToKeep = existingFull.config.customGlbModels;
       }
     } catch {
@@ -379,7 +386,13 @@ export async function clearSupabaseWorld(
     }
   }
 
-  await supabase.from(SUPABASE_MESSAGES_TABLE).delete().eq('world_id', COUPLE_WORLD_ID);
+  const nextConfig =
+    configToKeep || customGlbToKeep
+      ? {
+          ...(configToKeep || {}),
+          ...(customGlbToKeep ? { customGlbModels: customGlbToKeep } : {}),
+        }
+      : undefined;
 
   await supabase
     .from(SUPABASE_WORLD_TABLE)
@@ -398,13 +411,10 @@ export async function clearSupabaseWorld(
         dream_house_state: {},
         purchased_store_ids: [],
         store_items_state: {},
-        full_state: customGlbToKeep
-          ? {
-              config: {
-                customGlbModels: customGlbToKeep,
-              },
-            }
-          : {},
+        full_state: {
+          ...(nextConfig ? { config: nextConfig } : {}),
+          ...(options?.launchResetId ? { launchResetId: options.launchResetId } : {}),
+        },
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'world_id' }

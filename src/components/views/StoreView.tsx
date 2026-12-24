@@ -292,39 +292,39 @@ export const StoreView: React.FC = () => {
                     disabled={isSpectator && !item.purchased}
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (isSpectator || item.purchased) {
+                      if (isSpectator || (item.purchased && !item.redeemed)) {
+                        setActiveModalItem(item);
+                        return;
+                      }
+                      if (item.redeemed && !canAfford) {
                         setActiveModalItem(item);
                         return;
                       }
                       if (buyStoreItem(item.id)) {
-                        setActiveModalItem({ ...item, purchased: true });
+                        setActiveModalItem({ ...item, purchased: true, redeemed: false });
                       }
                     }}
                     className={`px-4 min-h-[40px] rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center gap-1.5 ${
                       isSpectator
                         ? 'bg-white/6 text-purple-200 border border-white/15'
-                        : item.purchased
-                        ? item.redeemed
-                          ? 'bg-indigo-600/35 text-indigo-100 border border-indigo-400/35'
-                          : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-[0_6px_18px_-4px_rgba(16,185,129,0.55)]'
+                        : item.purchased && !item.redeemed
+                        ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-[0_6px_18px_-4px_rgba(16,185,129,0.55)]'
                         : canAfford
                         ? 'bg-gradient-to-r from-[#e11d74] to-[#7c3aed] hover:brightness-110 text-white shadow-[0_8px_20px_-6px_rgba(225,29,116,0.65)]'
-                        : 'bg-white/5 text-purple-300/60 border border-white/10'
+                        : 'bg-white/5 text-purple-200/75 border border-white/12'
                     }`}
                   >
                     {isSpectator ? (
                       <span>Ver detalhes</span>
-                    ) : item.purchased ? (
-                      item.redeemed ? (
-                        <span>Comprovante</span>
-                      ) : (
-                        <>
-                          <Sparkles className="w-3.5 h-3.5" />
-                          <span>Resgatar</span>
-                        </>
-                      )
+                    ) : item.purchased && !item.redeemed ? (
+                      <>
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Resgatar</span>
+                      </>
+                    ) : item.redeemed ? (
+                      <span>{canAfford ? 'Comprar de novo' : `Faltam ${item.price - coins}`}</span>
                     ) : (
-                      <span>{canAfford ? 'Garantir vale' : 'Juntar diam.'}</span>
+                      <span>{canAfford ? 'Garantir vale' : `Faltam ${item.price - coins}`}</span>
                     )}
                   </button>
                 </div>
@@ -471,10 +471,20 @@ export const StoreView: React.FC = () => {
                         {liveModalItem.actionLabel || 'Resgatar Agora'}
                       </button>
                     ) : (
-                      <div className="flex-1 min-h-[44px] rounded-xl bg-indigo-500/20 border border-indigo-400/35 text-xs font-bold text-indigo-100 flex items-center justify-center gap-1.5">
-                        <Check className="w-4 h-4" />
-                        <span>Já resgatado</span>
-                      </div>
+                      <button
+                        type="button"
+                        disabled={coins < liveModalItem.price}
+                        onClick={() => {
+                          if (buyStoreItem(liveModalItem.id)) {
+                            setActiveModalItem({ ...liveModalItem, purchased: true, redeemed: false });
+                          }
+                        }}
+                        className="flex-1 min-h-[44px] rounded-xl bg-gradient-to-r from-[#e11d74] to-[#7c3aed] hover:brightness-110 text-white text-xs font-bold shadow-lg disabled:opacity-45 cursor-pointer inline-flex items-center justify-center gap-1.5"
+                      >
+                        <span>{coins >= liveModalItem.price ? 'Comprar de novo' : `Faltam ${liveModalItem.price - coins}`}</span>
+                        <DiamondGemIcon className="w-3.5 h-3.5" />
+                        <span>{liveModalItem.price}</span>
+                      </button>
                     )}
                   </div>
                 </motion.div>

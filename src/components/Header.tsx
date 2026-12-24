@@ -33,7 +33,7 @@ export const Header: React.FC = () => {
       <div className="flex items-center gap-3 min-w-0">
         <button
           onClick={() => setIsDrawerOpen(!isDrawerOpen)}
-          className="md:hidden min-w-[44px] min-h-[44px] rounded-xl bg-purple-950/60 border border-purple-500/30 flex items-center justify-center text-pink-300 hover:text-white cursor-pointer shrink-0"
+          className="md:hidden min-w-[44px] min-h-[44px] rounded-2xl bg-[#16092d]/85 border border-white/15 shadow-[0_8px_22px_-8px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.2)] flex items-center justify-center text-pink-200 hover:text-white hover:border-[#e8c589]/40 nm-tactile cursor-pointer shrink-0"
           title="Abrir Menu"
           aria-label="Abrir Menu"
         >
@@ -62,11 +62,11 @@ export const Header: React.FC = () => {
         <button
           onClick={() => setExtendedView('loja')}
           title="Loja — Seus Diamantes"
-          className="flex items-center gap-2 px-3 min-h-[44px] rounded-full bg-[#170a2c]/80 hover:bg-[#230f44] border border-purple-500/40 text-xs font-semibold text-pink-200 shadow-[0_0_15px_rgba(168,85,247,0.25)] transition-all cursor-pointer group"
+          className="flex items-center gap-2 px-3.5 min-h-[44px] rounded-full bg-gradient-to-b from-[#230e44]/90 to-[#120626]/95 hover:from-[#30145c]/95 hover:to-[#190935]/95 border border-white/15 hover:border-[#e8c589]/45 text-xs font-semibold text-pink-100 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.82),0_0_18px_-8px_rgba(225,29,116,0.35),inset_0_1px_0_rgba(255,255,255,0.22)] nm-tactile cursor-pointer group"
         >
           <DiamondGemIcon className="w-4 h-4 text-pink-300 group-hover:scale-110 transition-transform" />
           <span className="font-mono text-sm tabular-nums">{coins}</span>
-          <span className="w-4 h-4 rounded-full bg-purple-800/80 flex items-center justify-center text-[10px] text-pink-300 ml-0.5">
+          <span className="w-4 h-4 rounded-full bg-purple-800/80 border border-white/15 flex items-center justify-center text-[10px] text-pink-200 ml-0.5">
             +
           </span>
         </button>
@@ -76,7 +76,7 @@ export const Header: React.FC = () => {
             onClick={() => setIsSettingsOpen(true)}
             title="Cantinho do Gabriel"
             aria-label="Cantinho do Gabriel"
-            className="min-w-[44px] min-h-[44px] rounded-full bg-[#170a2c]/70 hover:bg-purple-900/60 border border-[#e8c589]/40 flex items-center justify-center text-[#e8c589] hover:text-white transition-all cursor-pointer"
+            className="min-w-[44px] min-h-[44px] rounded-full bg-[#170a2c]/85 hover:bg-[#2a124d] border border-[#e8c589]/40 shadow-[0_10px_24px_-8px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.2)] flex items-center justify-center text-[#e8c589] hover:text-white nm-tactile cursor-pointer"
           >
             <Settings className="w-4 h-4" />
           </button>

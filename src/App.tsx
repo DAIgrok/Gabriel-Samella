@@ -30,9 +30,9 @@ import { MaintenanceView } from './components/views/MaintenanceView';
 import { AdminSettingsModal } from './components/views/AdminSettingsModal';
 import { PhotoVisualizerModal } from './components/PhotoVisualizerModal';
 import { PermissionsModal } from './components/PermissionsModal';
+import { FivemNotificationStack } from './components/FivemNotificationStack';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, MessageCircle, X } from 'lucide-react';
-import { DiamondGemIcon, VectorGlyphIcon } from './components/icons/CustomIcons';
+import { ArrowLeft } from 'lucide-react';
 import { trackDailyAction } from './utils/progressionSystem';
 
 const MainAppContent: React.FC = () => {
@@ -41,12 +41,10 @@ const MainAppContent: React.FC = () => {
     isLoading,
     isLoggedIn,
     isSpectator,
+    journeyStarted,
     extendedView,
     setExtendedView,
     goBack,
-    toastMessage,
-    inAppChatToast,
-    dismissInAppChatToast,
     isSettingsOpen,
     setIsSettingsOpen,
     selectedPhoto,
@@ -59,6 +57,7 @@ const MainAppContent: React.FC = () => {
     chatLockConfig,
     isChatUnlocked,
     isDrawerOpen,
+    showToast,
   } = useApp();
 
   const lastPhotoIdRef = useRef<string | null>(null);
@@ -67,7 +66,7 @@ const MainAppContent: React.FC = () => {
   const lastGamesPlayedRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!isLoggedIn) return;
+    if (!isLoggedIn || isSpectator || !journeyStarted) return;
     trackDailyAction('open_tab', 1, extendedView);
     if (extendedView === 'loja') trackDailyAction('visit_store', 1);
     if (extendedView === 'calendario') trackDailyAction('visit_calendar', 1);
@@ -79,10 +78,10 @@ const MainAppContent: React.FC = () => {
     if (extendedView === 'conquistas') trackDailyAction('visit_achievements', 1);
     if (extendedView === 'aquario') trackDailyAction('visit_aquarium', 1);
     if (extendedView === 'perfil') trackDailyAction('open_profile', 1);
-  }, [isLoggedIn, extendedView, unlockAchievement]);
+  }, [isLoggedIn, isSpectator, journeyStarted, extendedView, unlockAchievement]);
 
   useEffect(() => {
-    if (!isLoggedIn || !selectedPhoto) {
+    if (!isLoggedIn || isSpectator || !journeyStarted || !selectedPhoto) {
       lastPhotoIdRef.current = null;
       return;
     }
@@ -90,10 +89,10 @@ const MainAppContent: React.FC = () => {
       lastPhotoIdRef.current = selectedPhoto.id;
       trackDailyAction('view_photo', 1);
     }
-  }, [isLoggedIn, selectedPhoto]);
+  }, [isLoggedIn, isSpectator, journeyStarted, selectedPhoto]);
 
   useEffect(() => {
-    if (!isLoggedIn || !selectedLetter) {
+    if (!isLoggedIn || isSpectator || !journeyStarted || !selectedLetter) {
       lastLetterIdRef.current = null;
       return;
     }
@@ -101,17 +100,18 @@ const MainAppContent: React.FC = () => {
       lastLetterIdRef.current = selectedLetter.id;
       trackDailyAction('read_letter', 1);
     }
-  }, [isLoggedIn, selectedLetter]);
+  }, [isLoggedIn, isSpectator, journeyStarted, selectedLetter]);
 
   useEffect(() => {
-    if (!isLoggedIn) return;
+    if (!isLoggedIn || isSpectator || !journeyStarted) return;
     if (isPlaying && !wasPlayingRef.current) {
       trackDailyAction('play_music', 1);
     }
     wasPlayingRef.current = isPlaying;
-  }, [isLoggedIn, isPlaying]);
+  }, [isLoggedIn, isSpectator, journeyStarted, isPlaying]);
 
   useEffect(() => {
+    if (!isLoggedIn || isSpectator || !journeyStarted) return;
     const count = gameRecords?.gamesPlayed ?? 0;
     if (lastGamesPlayedRef.current === null) {
       lastGamesPlayedRef.current = count;
@@ -121,7 +121,20 @@ const MainAppContent: React.FC = () => {
       trackDailyAction('play_game', count - lastGamesPlayedRef.current);
       lastGamesPlayedRef.current = count;
     }
-  }, [gameRecords?.gamesPlayed]);
+  }, [isLoggedIn, isSpectator, journeyStarted, gameRecords?.gamesPlayed]);
+
+  useEffect(() => {
+    if (!isLoggedIn || isSpectator) return;
+    const onMissionReady = (event: Event) => {
+      const detail = (event as CustomEvent<{ id?: string; title?: string }>).detail;
+      if (!detail?.title) return;
+      showToast(`Missão pronta: ${detail.title}.`, 'sparkles', undefined, {
+        targetView: 'perfil',
+      });
+    };
+    window.addEventListener('nm:daily-mission-ready', onMissionReady);
+    return () => window.removeEventListener('nm:daily-mission-ready', onMissionReady);
+  }, [isLoggedIn, isSpectator, showToast]);
 
   if (isLoading) {
     return <LoadingScreen />;
@@ -253,68 +266,8 @@ const MainAppContent: React.FC = () => {
         onSelectPhoto={(p) => setSelectedPhoto(p)}
       />
 
-      {/* WhatsApp-style 3-second clickable Chat Notification Banner */}
-      <AnimatePresence>
-        {inAppChatToast && (
-          <motion.div
-            initial={{ opacity: 0, y: -40, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -32, scale: 0.96 }}
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92vw] max-w-sm rounded-2xl bg-[#190830]/95 border border-pink-400/50 shadow-[0_12px_36px_rgba(236,72,153,0.45)] backdrop-blur-xl p-3 flex items-center gap-3 cursor-pointer"
-            onClick={() => {
-              dismissInAppChatToast();
-              setExtendedView('conversas');
-            }}
-          >
-            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center flex-shrink-0 border border-white/25">
-              <MessageCircle className="w-5 h-5 text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-pink-200 truncate">
-                  Nova mensagem
-                </span>
-                <span className="text-[10px] text-purple-300/70">agora</span>
-              </div>
-              <p className="text-xs text-white/90 truncate">
-                Você recebeu uma mensagem privada.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                dismissInAppChatToast();
-              }}
-              className="p-1 text-purple-300/70 hover:text-white cursor-pointer"
-              aria-label="Fechar aviso"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Global Toast Notification (Vector SVG icons, zero emojis) */}
-      <AnimatePresence>
-        {toastMessage && (
-          <motion.div
-            initial={{ opacity: 0, y: 30, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.9 }}
-            className="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-[#1c0836]/95 border border-pink-400/50 text-white text-xs font-semibold shadow-[0_0_25px_rgba(244,114,182,0.5)] backdrop-blur-md flex items-center gap-2 max-w-[90vw]"
-          >
-            <VectorGlyphIcon name={toastMessage.icon || 'sparkles'} className="w-4 h-4 text-pink-300 flex-shrink-0" />
-            <span>{toastMessage.text}</span>
-            {toastMessage.reward && toastMessage.reward > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300 border border-pink-400/40 text-[10px] font-mono inline-flex items-center gap-1">
-                +{toastMessage.reward}
-                <DiamondGemIcon className="w-3 h-3 text-pink-300" />
-              </span>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Compact FiveM-style bottom-left push notifications (swipe to dismiss, click to navigate) */}
+      <FivemNotificationStack />
     </div>
   );
 };

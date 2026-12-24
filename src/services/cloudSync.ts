@@ -228,6 +228,7 @@ export interface CloudWorldPayload {
   missionsState?: MissionsState;
   lastMysteryChestAt?: number;
   legacyResetBackup?: LegacyResetBackup;
+  launchResetId?: string;
   createdAt?: Timestamp | ReturnType<typeof serverTimestamp>;
   updatedAt?: Timestamp | ReturnType<typeof serverTimestamp>;
 }
@@ -483,6 +484,7 @@ export interface SaveCloudInput {
   missionsState: MissionsState;
   lastMysteryChestAt?: number;
   legacyResetBackup?: LegacyResetBackup;
+  launchResetId?: string;
   initialPhotoIds: Set<string>;
   initialSongIds: Set<string>;
 }
@@ -616,6 +618,7 @@ export async function saveCloudWorld(input: SaveCloudInput): Promise<boolean> {
       seasonalState: input.seasonalState,
       missionsState: input.missionsState,
       ...(input.legacyResetBackup ? { legacyResetBackup: input.legacyResetBackup } : {}),
+      ...(input.launchResetId ? { launchResetId: input.launchResetId } : {}),
     });
 
     const mutableFields = {

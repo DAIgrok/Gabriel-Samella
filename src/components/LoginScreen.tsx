@@ -333,21 +333,22 @@ export const LoginScreen: React.FC = () => {
         paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom, 1.25rem))',
       }}
     >
-      {/* Hidden SVG Optical Refraction Definition (used strictly on glass rim where supported) */}
+      {/* Hidden SVG Optical Refraction Definition (bends light strictly along curved glass rim, zero blur) */}
       <svg width="0" height="0" className="absolute pointer-events-none" aria-hidden="true">
         <defs>
-          <filter id="nm-liquid-refract" x="-10%" y="-10%" width="120%" height="120%">
+          <filter id="nm-liquid-refract" x="-12%" y="-12%" width="124%" height="124%">
             <feTurbulence
               type="fractalNoise"
-              baseFrequency="0.012 0.018"
+              baseFrequency="0.008 0.012"
               numOctaves="2"
-              seed="7"
+              seed="11"
               result="noise"
             />
+            <feGaussianBlur in="noise" stdDeviation="2.5" result="smoothNoise" />
             <feDisplacementMap
               in="SourceGraphic"
-              in2="noise"
-              scale="8"
+              in2="smoothNoise"
+              scale="18"
               xChannelSelector="R"
               yChannelSelector="G"
             />
@@ -415,14 +416,17 @@ export const LoginScreen: React.FC = () => {
           onPointerLeave={handleCardPointerLeave}
           className="nm-liquid-card w-full max-h-[82dvh] overflow-y-auto px-5 py-4 sm:px-6 sm:py-5"
         >
-          {/* Multi-layer Optical Glass Interiors */}
+          {/* Multi-layer Optical Glass Rim (100% clear interior, bent crystal walls) */}
           <div className="nm-liquid-refract-rim" aria-hidden="true" />
           <div className="nm-liquid-meniscus" aria-hidden="true" />
-          <div className="nm-liquid-grain" aria-hidden="true" />
 
-          {/* Top luminous champagne-white hairline gleam */}
+          {/* Top sharp silver-white crystal highlight */}
           <div
-            className="absolute top-0 left-9 right-9 h-px bg-gradient-to-r from-transparent via-white/85 to-transparent pointer-events-none z-10"
+            className="absolute top-0 left-10 right-10 h-[1.5px] bg-gradient-to-r from-transparent via-white to-transparent pointer-events-none z-10 opacity-95"
+            aria-hidden="true"
+          />
+          <div
+            className="absolute bottom-0 left-12 right-12 h-px bg-gradient-to-r from-transparent via-white/80 to-transparent pointer-events-none z-10"
             aria-hidden="true"
           />
 
@@ -484,10 +488,10 @@ export const LoginScreen: React.FC = () => {
               Nosso <span className="text-fuchsia-200">Mundo</span>{' '}
               <span className="text-pink-300">♡</span>
             </h1>
-            <p className="text-[11px] text-purple-50/85 tracking-[0.14em] mt-0.5">
+            <p className="text-[11px] text-white/90 tracking-[0.14em] mt-0.5 nm-liquid-text">
               Código · Amor · Eternidade
             </p>
-            <p className="text-xs font-medium text-white/95 mt-1.5">
+            <p className="text-xs font-medium text-white mt-1.5 nm-liquid-text">
               Bem-vinda ao nosso cantinho ♡
             </p>
           </div>
@@ -499,8 +503,8 @@ export const LoginScreen: React.FC = () => {
                 Sua senha
               </label>
 
-              <div className="relative group">
-                <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-purple-100/80 group-focus-within:text-[#fde68a] transition-colors pointer-events-none z-10">
+              <div className="nm-liquid-input-shell relative group">
+                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-white/90 group-focus-within:text-white transition-colors pointer-events-none z-10 drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)]">
                   <Lock className="w-4 h-4" />
                 </div>
 
@@ -518,27 +522,27 @@ export const LoginScreen: React.FC = () => {
                     if (status === 'error') setStatus('idle');
                   }}
                   placeholder="Sua senha"
-                  className="nm-liquid-input w-full min-h-[48px] pl-10 pr-12 py-2.5 rounded-2xl text-white placeholder:text-purple-100/65 text-sm tracking-wider"
+                  className="nm-liquid-input relative z-10 w-full min-h-[50px] pl-11 pr-12 py-2.5 rounded-full text-white text-sm tracking-wider"
                 />
 
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-purple-100/80 hover:text-white hover:bg-white/12 transition-colors cursor-pointer z-10"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-white/90 hover:text-white hover:bg-white/10 transition-colors cursor-pointer z-10 drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)]"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
 
-              {/* Luminous progress filament */}
-              <div className="h-[3px] w-full rounded-full bg-white/12 overflow-hidden">
+              {/* Delicate crystal progress hairline */}
+              <div className="h-[2px] mx-4 rounded-full bg-white/18 overflow-hidden">
                 <motion.div
-                  className="h-full bg-gradient-to-r from-[#c084fc] via-[#f472b6] to-[#fde68a]"
+                  className="h-full bg-gradient-to-r from-white/70 via-sky-200 to-white"
                   initial={false}
                   animate={{
                     width: `${Math.min(100, passcode.length * 16.7)}%`,
-                    opacity: passcode.length > 0 ? 1 : 0.3,
+                    opacity: passcode.length > 0 ? 1 : 0.25,
                   }}
                   transition={{ duration: 0.2, ease: 'easeOut' }}
                 />
@@ -596,16 +600,16 @@ export const LoginScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowForgotModal(true)}
-                className="min-h-[44px] px-4 py-1.5 rounded-xl text-xs font-medium text-white/85 hover:text-[#fde68a] hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 py-1.5 rounded-full text-xs font-medium text-white/95 hover:text-white hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer nm-liquid-text"
               >
-                <HelpCircle className="w-3.5 h-3.5 text-pink-200/90" />
+                <HelpCircle className="w-3.5 h-3.5 text-white/90" />
                 <span>Esqueceu sua senha?</span>
               </button>
             </div>
           </form>
 
           {/* Subtle footer attribution */}
-          <p className="relative z-10 mt-1.5 pt-2 border-t border-white/18 text-[10.5px] text-white/75 text-center leading-snug">
+          <p className="relative z-10 mt-1.5 pt-2 border-t border-white/25 text-[10.5px] text-white/90 text-center leading-snug nm-liquid-text">
             Feito com amor por {config.myName || 'Gabriel'} para{' '}
             {config.partnerName || 'Samella'} ♡
           </p>

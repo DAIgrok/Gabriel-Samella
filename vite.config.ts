@@ -40,6 +40,8 @@ export default defineConfig(() => {
         'react/jsx-runtime',
         'react/jsx-dev-runtime',
         'motion/react',
+        'gsap',
+        'gsap/ScrollTrigger',
         'lucide-react',
         'three',
         'three/examples/jsm/controls/OrbitControls.js',

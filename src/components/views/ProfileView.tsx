@@ -57,7 +57,7 @@ export const ProfileView: React.FC = () => {
       className="space-y-5 pb-28 max-w-2xl mx-auto"
     >
       {/* 1. Romantic Profile Hero Card */}
-      <div className="rounded-3xl p-6 bg-gradient-to-br from-[#160a2c]/95 via-[#0e051c]/95 to-[#070210]/95 border border-purple-500/30 shadow-[0_12px_40px_rgba(0,0,0,0.6)] relative overflow-hidden flex flex-col items-center text-center">
+      <div className="rounded-[28px] p-6 sm:p-7 nm-surface-luxury relative overflow-hidden flex flex-col items-center text-center">
         {/* Subtle decorative glow */}
         <div className="absolute -top-16 -right-16 w-48 h-48 bg-pink-600/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-purple-600/15 rounded-full blur-3xl pointer-events-none" />
@@ -117,7 +117,7 @@ export const ProfileView: React.FC = () => {
       <ProfileProgressionPanel />
 
       {/* 2. Key Relationship Landmarks */}
-      <div className="rounded-3xl p-5 bg-[#120524]/85 border border-purple-500/25 shadow-lg space-y-3">
+      <div className="rounded-[26px] p-5 sm:p-6 nm-surface-luxury space-y-3.5">
         <h3 className="text-xs font-bold text-purple-300 uppercase tracking-wider flex items-center gap-2">
           <Heart className="w-3.5 h-3.5 text-pink-400" />
           <span>Nossas datas e detalhes</span>
@@ -173,7 +173,7 @@ export const ProfileView: React.FC = () => {
       </div>
 
       {/* 3. Real Progress Stats Grid */}
-      <div className="rounded-3xl p-5 bg-[#120524]/85 border border-purple-500/25 shadow-lg space-y-3">
+      <div className="rounded-[26px] p-5 sm:p-6 nm-surface-luxury space-y-3.5">
         <h3 className="text-xs font-bold text-purple-300 uppercase tracking-wider flex items-center gap-2">
           <Sparkles className="w-3.5 h-3.5 text-pink-400" />
           <span>Tudo o que a gente já fez aqui</span>
@@ -240,7 +240,7 @@ export const ProfileView: React.FC = () => {
       </div>
 
       {/* 4. Mini Photos Preview */}
-      <div className="rounded-3xl p-5 bg-[#120524]/85 border border-purple-500/25 shadow-lg space-y-3">
+      <div className="rounded-[26px] p-5 sm:p-6 nm-surface-luxury space-y-3.5">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold text-purple-300 uppercase tracking-wider flex items-center gap-2">
             <ImageIcon className="w-3.5 h-3.5 text-pink-400" />
@@ -285,10 +285,10 @@ export const ProfileView: React.FC = () => {
       <div className="pt-1">
         <button
           onClick={() => setIsLoggedIn(false)}
-          className="w-full min-h-[44px] py-3 px-4 rounded-2xl bg-[#1b0a33] hover:bg-[#28114c] border border-purple-500/30 text-purple-200 hover:text-white flex items-center justify-center gap-2 text-xs font-semibold cursor-pointer transition-colors"
+          className="w-full min-h-[48px] py-3 px-4 rounded-2xl nm-surface-luxury nm-tactile text-purple-100 hover:text-white flex items-center justify-center gap-2 text-xs font-semibold cursor-pointer"
         >
-          <Lock className="w-4 h-4 text-pink-400" />
-          <span>Bloquear Aplicativo com Senha</span>
+          <Lock className="w-4 h-4 text-pink-300" />
+          <span>Bloquear aplicativo com senha</span>
         </button>
       </div>
     </motion.div>

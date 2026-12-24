@@ -65,7 +65,6 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
     timeCapsules,
     addTimeCapsule,
     removeTimeCapsule,
-    isSpectator,
   } = useApp();
 
   const expectedCreatorPin =
@@ -1234,9 +1233,9 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
                   <div className="flex items-start gap-2 text-xs text-rose-200">
                     <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-bold text-white block">Preparar para Entrega (QR Code)</span>
+                      <span className="font-bold text-white block">Zerar para lançamento</span>
                       <span className="text-[11px] text-rose-200/80">
-                        Zera diamantes, árvore, pets, cartas lidas e conquistas na nuvem e no aparelho para ela começar tudo do zero ao escanear.
+                        Zera diamantes, nível/XP, missões diárias, conquistas, jogos, roleta, baú e compras da loja. Tudo só ativa quando ela entrar pela primeira vez — fotos, músicas, senhas e cartas ficam salvos.
                       </span>
                     </div>
                   </div>
@@ -1246,7 +1245,7 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
                       type="button"
                       disabled={isResetting}
                       onClick={handlePreLaunchReset}
-                      className={`px-4 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                      className={`px-4 min-h-[44px] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                         confirmReset
                           ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-lg'
                           : 'bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-400/40'
@@ -1257,8 +1256,8 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
                         {isResetting
                           ? 'Zerando...'
                           : confirmReset
-                          ? 'Confirmar: Zerar Tudo Agora'
-                          : 'Zerar Progresso para Lançamento'}
+                          ? 'Confirmar: Zerar para lançamento'
+                          : 'Zerar para lançamento'}
                       </span>
                     </button>
 

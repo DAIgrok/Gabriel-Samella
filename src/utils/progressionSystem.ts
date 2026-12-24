@@ -46,6 +46,49 @@ export interface DailyProgressState {
 const PROGRESSION_STORAGE_KEY = 'nm_player_progression_v1';
 const DAILY_PROGRESS_STORAGE_KEY = 'nm_daily_progress_v1';
 const UPDATE_EVENT = 'nm:progression-updated';
+export const CURRENT_LAUNCH_RESET_ID = 'launch-2026-12-24-final';
+export const LAUNCH_RESET_SENTINEL_KEY = 'nm_launch_reset_done_id';
+
+export function resetProgressionForLaunch(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const cleanProgression: PlayerProgressionState = {
+      xp: 0,
+      level: 1,
+      streakDays: 0,
+      lastClaimDate: null,
+      totalDailyClaimed: 0,
+      missionsHidden: false,
+      retroBonusApplied: true,
+    };
+    const cleanDaily: DailyProgressState = {
+      dateKey: getTodayDateKey(),
+      counts: {},
+      visitedTabs: [],
+      claimedIds: [],
+    };
+    window.localStorage.setItem(PROGRESSION_STORAGE_KEY, JSON.stringify(cleanProgression));
+    window.localStorage.setItem(DAILY_PROGRESS_STORAGE_KEY, JSON.stringify(cleanDaily));
+    // Clear one-time special letter and fireworks flags so they open fresh on launch day
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (
+        k &&
+        (k.startsWith('nm_special_fireworks_') ||
+          k.startsWith('nm_fireworks_seen_') ||
+          k.startsWith('nm_special_letter_seen_'))
+      ) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => window.localStorage.removeItem(k));
+    window.localStorage.setItem(LAUNCH_RESET_SENTINEL_KEY, CURRENT_LAUNCH_RESET_ID);
+  } catch {
+    // ignore storage errors
+  }
+  window.dispatchEvent(new CustomEvent(UPDATE_EVENT));
+}
 
 // 18 unique real-action daily missions rotated deterministically each day
 export const DAILY_MISSIONS_POOL: DailyMissionDef[] = [
@@ -244,10 +287,10 @@ export function getYesterdayDateKey(): string {
   return getTodayDateKey(d);
 }
 
-// Normal-difficulty XP curve (fair, rewarding, scales gently)
+// Balanced normal-difficulty XP curve: Level 2 reachable naturally on day 1 (80 XP), smooth steady progression after
 export function getXpForLevel(level: number): number {
   const lv = Math.max(1, level);
-  return Math.round(120 + (lv - 1) * 55 + Math.pow(lv - 1, 1.35) * 18);
+  return Math.round(80 + (lv - 1) * 45 + Math.pow(lv - 1, 1.35) * 14);
 }
 
 export function computeLevelFromXp(totalXp: number): {
@@ -427,6 +470,11 @@ export function trackDailyAction(
 ): void {
   if (typeof window === 'undefined') return;
   const progress = loadDailyProgress();
+  const todaysMissions = getDailyMissionsForDate(progress.dateKey);
+  const beforeCounts = new Map<string, number>();
+  for (const m of todaysMissions) {
+    beforeCounts.set(m.id, getMissionCurrentCount(m, progress));
+  }
 
   if (kind === 'open_tab' && tabId) {
     if (!progress.visitedTabs.includes(tabId)) {
@@ -438,6 +486,17 @@ export function trackDailyAction(
   }
 
   saveDailyProgress(progress);
+
+  for (const m of todaysMissions) {
+    if (progress.claimedIds.includes(m.id)) continue;
+    const before = beforeCounts.get(m.id) ?? 0;
+    const after = getMissionCurrentCount(m, progress);
+    if (before < m.target && after >= m.target) {
+      window.dispatchEvent(
+        new CustomEvent('nm:daily-mission-ready', { detail: { id: m.id, title: m.title } })
+      );
+    }
+  }
 }
 
 export function getMissionCurrentCount(

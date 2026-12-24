@@ -8,18 +8,39 @@
     --font-display: 'Outfit', sans-serif;
     --font-body: 'Plus Jakarta Sans', sans-serif;
     --nm-canvas: #050816;
-    --nm-surface: rgba(18, 6, 36, 0.72);
+    --nm-surface: rgba(16, 7, 34, 0.78);
+    --nm-surface-elevated: rgba(24, 11, 50, 0.84);
+    --nm-border-hairline: rgba(255, 255, 255, 0.11);
+    --nm-border-soft: rgba(192, 132, 252, 0.22);
+    --nm-border-warm: rgba(232, 197, 137, 0.38);
     --nm-violet: #7c3aed;
     --nm-magenta: #e11d74;
     --nm-champagne: #e8c589;
+    --nm-shadow-soft: 0 18px 46px -18px rgba(2, 1, 12, 0.82), 0 4px 14px -4px rgba(2, 1, 12, 0.55);
+    --nm-shadow-deep: 0 28px 72px -22px rgba(2, 1, 12, 0.92), 0 0 36px -18px rgba(124, 58, 237, 0.3);
+    --nm-ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  html,
+  html {
+    background-color: var(--nm-canvas);
+    color: #f8fafc;
+    scroll-behavior: smooth;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   body {
     font-family: var(--font-body);
-    background-color: #050816;
+    background-color: var(--nm-canvas);
     color: #f8fafc;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    transition-timing-function: var(--nm-ease-silk);
   }
 }
 
@@ -37,63 +58,142 @@
 
 .font-display {
   font-family: var(--font-display);
+  letter-spacing: -0.015em;
 }
 
 .liquid-glass-nav {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(28, 12, 56, 0.78) 42%,
-    rgba(10, 6, 26, 0.88) 100%
+    rgba(255, 255, 255, 0.13) 0%,
+    rgba(24, 10, 48, 0.84) 38%,
+    rgba(8, 4, 22, 0.92) 100%
   );
-  backdrop-filter: blur(24px) saturate(165%);
-  -webkit-backdrop-filter: blur(24px) saturate(165%);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow:
-    0 12px 40px rgba(3, 4, 16, 0.78),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0 rgba(232, 197, 137, 0.14);
+    0 20px 48px -12px rgba(2, 2, 14, 0.88),
+    0 0 28px -14px rgba(225, 29, 116, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(232, 197, 137, 0.16);
 }
 
-/* Glassmorphism Styles */
+/* Soft Luxury Elevation 1: Base Velvet Surface */
 .glass-panel {
-  background: rgba(14, 8, 34, 0.74);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(168, 85, 247, 0.2);
-  box-shadow: 0 10px 35px 0 rgba(0, 0, 0, 0.45);
+  background: linear-gradient(
+    158deg,
+    rgba(26, 12, 52, 0.78) 0%,
+    rgba(13, 6, 30, 0.84) 55%,
+    rgba(8, 4, 20, 0.9) 100%
+  );
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid var(--nm-border-hairline);
+  box-shadow:
+    var(--nm-shadow-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
 }
 
+/* Soft Luxury Elevation 2: Tactile Interactive Surface */
 .glass-panel-interactive {
-  background: rgba(18, 9, 40, 0.74);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(192, 132, 252, 0.2);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  background: linear-gradient(
+    155deg,
+    rgba(30, 14, 58, 0.8) 0%,
+    rgba(14, 6, 34, 0.86) 100%
+  );
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    0 12px 32px -12px rgba(2, 1, 12, 0.76),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition:
+    transform 0.24s var(--nm-ease-silk),
+    background 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.24s ease;
 }
 
-.glass-panel-interactive:hover,
+.glass-panel-interactive:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(
+    155deg,
+    rgba(42, 19, 78, 0.86) 0%,
+    rgba(20, 9, 44, 0.92) 100%
+  );
+  border-color: var(--nm-border-warm);
+  box-shadow:
+    0 18px 40px -14px rgba(2, 1, 12, 0.85),
+    0 0 28px -10px rgba(225, 29, 116, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
 .glass-panel-interactive:active {
-  background: rgba(30, 14, 60, 0.85);
-  border-color: rgba(232, 197, 137, 0.4);
-  box-shadow: 0 10px 30px rgba(124, 58, 237, 0.28);
+  transform: scale(0.985);
 }
 
+/* Soft Luxury Elevation 3: Featured Velvet Depth Card */
 .glass-card-glow {
-  background: linear-gradient(135deg, rgba(20, 10, 46, 0.84) 0%, rgba(10, 6, 28, 0.9) 100%);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid rgba(192, 132, 252, 0.24);
-  box-shadow: 0 12px 40px -10px rgba(124, 58, 237, 0.28), inset 0 1px 1px 0 rgba(255, 255, 255, 0.14);
+  background:
+    radial-gradient(120% 80% at 12% 0%, rgba(124, 58, 237, 0.18) 0%, transparent 56%),
+    radial-gradient(90% 70% at 88% 100%, rgba(225, 29, 116, 0.1) 0%, transparent 54%),
+    linear-gradient(155deg, rgba(24, 11, 48, 0.88) 0%, rgba(11, 5, 26, 0.94) 100%);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    var(--nm-shadow-deep),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(232, 197, 137, 0.08);
+  transition:
+    transform 0.26s var(--nm-ease-silk),
+    border-color 0.26s ease,
+    box-shadow 0.26s ease;
+}
+
+.nm-surface-luxury {
+  background:
+    radial-gradient(110% 75% at 10% 0%, rgba(225, 29, 116, 0.12) 0%, transparent 55%),
+    linear-gradient(158deg, rgba(24, 10, 48, 0.92) 0%, rgba(12, 5, 28, 0.95) 60%, rgba(7, 3, 18, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 22px 54px -20px rgba(0, 0, 0, 0.88),
+    0 4px 16px -6px rgba(124, 58, 237, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(232, 197, 137, 0.08);
+  transition:
+    transform 0.25s var(--nm-ease-silk),
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.nm-surface-luxury:hover {
+  border-color: rgba(232, 197, 137, 0.28);
+  box-shadow:
+    0 28px 64px -22px rgba(0, 0, 0, 0.92),
+    0 0 32px -14px rgba(225, 29, 116, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.nm-tactile {
+  transition:
+    transform 0.2s var(--nm-ease-silk),
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.nm-tactile:active {
+  transform: scale(0.982);
 }
 
 .purple-glow {
-  box-shadow: 0 0 35px rgba(168, 85, 247, 0.2);
+  box-shadow: 0 0 38px -6px rgba(168, 85, 247, 0.24);
 }
 
 .accent-glow {
-  text-shadow: 0 0 10px rgba(244, 114, 182, 0.6), 0 0 20px rgba(192, 132, 252, 0.4);
+  text-shadow: 0 0 12px rgba(244, 114, 182, 0.5), 0 2px 14px rgba(0, 0, 0, 0.45);
 }
 
 /* Neon Glow Utilities */
@@ -296,67 +396,80 @@
     background: none;
   }
   .smooth-card-hover,
-  .smooth-card-hover:hover {
+  .smooth-card-hover:hover,
+  .glass-panel-interactive,
+  .glass-panel-interactive:hover,
+  .glass-panel-interactive:active,
+  .glass-card-glow,
+  .nm-surface-luxury,
+  .nm-tactile,
+  .nm-tactile:active {
     transform: none !important;
     transition: none !important;
   }
 }
 
 /* =====================================================================
-   Optical Liquid Glass System (HTML5 + CSS3 + SVG Refraction)
+   Pure Optical Liquid Glass System (iPhone-style crystal clear glass)
+   Strictly scoped to Login screen — zero cloudiness, zero interior blur
    ===================================================================== */
 .nm-liquid-stage {
-  perspective: 1100px;
+  perspective: 1200px;
 }
 
 .nm-liquid-card {
-  --gx: 50%;
-  --gy: 18%;
-  --g-opacity: 0.45;
+  --gx: 32%;
+  --gy: 14%;
+  --g-opacity: 0.6;
   --tilt-x: 0deg;
   --tilt-y: 0deg;
 
   position: relative;
-  border-radius: 34px;
+  border-radius: 36px;
   isolation: isolate;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.1) 0%,
-    rgba(255, 255, 255, 0.03) 34%,
-    rgba(8, 4, 24, 0.14) 68%,
-    rgba(244, 114, 182, 0.07) 100%
-  );
-  backdrop-filter: blur(8px) saturate(165%) brightness(1.08);
-  -webkit-backdrop-filter: blur(8px) saturate(165%) brightness(1.08);
-  border: 1px solid rgba(255, 255, 255, 0.34);
+  /* Pure crystal transparency — lets the wallpaper shine through razor-sharp */
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(255, 255, 255, 0.42);
   box-shadow:
-    0 24px 64px -18px rgba(2, 2, 16, 0.62),
-    0 0 32px -12px rgba(244, 114, 182, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.32),
-    inset 1px 0 0 rgba(255, 255, 255, 0.42),
-    inset -1px 0 0 rgba(255, 255, 255, 0.28);
+    /* Outer soft crystal elevation & dark liquid meniscus edge */
+    0 22px 54px -20px rgba(0, 0, 0, 0.58),
+    0 0 0 1px rgba(0, 0, 0, 0.28),
+    /* Razor-sharp inner silver/white blown-glass rim reflections */
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 3px 6px rgba(255, 255, 255, 0.28),
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -4px 8px rgba(10, 20, 40, 0.34),
+    /* Left/right curved specular bands (warm & cool crystal dispersion) */
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.78),
+    inset -1.5px 0 0 rgba(205, 232, 255, 0.56),
+    inset 6px 0 12px -8px rgba(255, 236, 205, 0.35),
+    inset -6px 0 12px -8px rgba(155, 215, 255, 0.32);
   transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) translateZ(0);
   transform-style: preserve-3d;
   transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease;
   will-change: transform;
 }
 
-/* Crisp iPhone-style prismatic rim using CSS mask exclusion */
+/* Sculpted chromatic liquid rim (silver, ice-blue, warm champagne, dark bend) */
 .nm-liquid-card::before {
   content: '';
   position: absolute;
-  inset: 0;
-  padding: 1.25px;
+  inset: -0.5px;
+  padding: 2px;
   border-radius: inherit;
   background: conic-gradient(
-    from 125deg at var(--gx) var(--gy),
-    rgba(255, 255, 255, 0.95) 0deg,
-    rgba(255, 255, 255, 0.26) 68deg,
-    rgba(244, 114, 182, 0.46) 138deg,
-    rgba(255, 255, 255, 0.85) 210deg,
-    rgba(192, 132, 252, 0.38) 288deg,
-    rgba(255, 255, 255, 0.95) 360deg
+    from 135deg at var(--gx) var(--gy),
+    rgba(255, 255, 255, 1) 0deg,
+    rgba(195, 230, 255, 0.78) 38deg,
+    rgba(20, 28, 44, 0.42) 78deg,
+    rgba(255, 255, 255, 0.92) 128deg,
+    rgba(255, 224, 178, 0.62) 168deg,
+    rgba(16, 22, 36, 0.45) 216deg,
+    rgba(255, 255, 255, 0.96) 268deg,
+    rgba(175, 225, 255, 0.68) 318deg,
+    rgba(255, 255, 255, 1) 360deg
   );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
@@ -368,21 +481,19 @@
   mask-composite: exclude;
   pointer-events: none;
   z-index: 2;
-  opacity: 0.96;
 }
 
-/* Interactive liquid specular sheen moving with touch/cursor */
+/* Thin liquid light ribbon sweeping across outer crystal curve on hover/drift */
 .nm-liquid-card::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
   background: radial-gradient(
-    280px circle at var(--gx) var(--gy),
-    rgba(255, 255, 255, 0.32) 0%,
-    rgba(255, 255, 255, 0.1) 24%,
-    rgba(244, 114, 182, 0.08) 46%,
-    transparent 70%
+    220px circle at var(--gx) var(--gy),
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(205, 235, 255, 0.08) 28%,
+    transparent 62%
   );
   opacity: var(--g-opacity);
   mix-blend-mode: screen;
@@ -391,42 +502,13 @@
   z-index: 1;
 }
 
-/* Subtle top curved lens reflection */
-.nm-liquid-meniscus {
-  position: absolute;
-  top: 2px;
-  left: 10%;
-  right: 10%;
-  height: 30%;
-  border-radius: 50% 50% 42% 42% / 22% 22% 78% 78%;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.28) 0%,
-    rgba(255, 255, 255, 0.04) 55%,
-    transparent 100%
-  );
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* Tactile quartz micro-grain overlay */
-.nm-liquid-grain {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  opacity: 0.045;
-  pointer-events: none;
-  z-index: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-}
-
-/* Edge-only optical lens distortion (never blurs text inside card) */
+/* Edge-only optical lens distortion (bends wallpaper sharply at curved glass rim, center stays 100% clear) */
 @supports (backdrop-filter: url(#nm-liquid-refract)) {
   .nm-liquid-refract-rim {
     position: absolute;
-    inset: -1px;
+    inset: 0;
     border-radius: inherit;
-    backdrop-filter: url(#nm-liquid-refract) blur(6px);
+    backdrop-filter: url(#nm-liquid-refract) saturate(128%) contrast(1.06);
     -webkit-mask:
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
@@ -435,48 +517,157 @@
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
     mask-composite: exclude;
-    padding: 16px;
-    opacity: 0.45;
+    padding: 18px;
+    opacity: 0.92;
     pointer-events: none;
     z-index: 0;
   }
 }
 
-/* Concave crystal glass-well input (ultra-transparent) */
-.nm-liquid-input {
-  background: linear-gradient(
-    180deg,
-    rgba(8, 4, 24, 0.28) 0%,
-    rgba(255, 255, 255, 0.06) 100%
-  );
-  backdrop-filter: blur(8px) saturate(145%);
-  -webkit-backdrop-filter: blur(8px) saturate(145%);
-  border: 1px solid rgba(255, 255, 255, 0.32);
+/* Delicate inner hairline highlight ring replicating blown glass wall thickness */
+.nm-liquid-meniscus {
+  position: absolute;
+  inset: 4px;
+  border-radius: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow:
-    inset 0 1px 4px rgba(2, 1, 12, 0.28),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.26);
-  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.15) 35%,
+    rgba(0, 0, 0, 0.08) 65%,
+    rgba(0, 0, 0, 0.9) 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.15) 35%,
+    rgba(0, 0, 0, 0.08) 65%,
+    rgba(0, 0, 0, 0.9) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
 }
 
-.nm-liquid-input:hover {
-  border-color: rgba(255, 255, 255, 0.48);
+.nm-liquid-grain {
+  display: none;
+}
+
+/* Razor-sharp text contrast over crystal-clear glass without any opaque backdrop box */
+.nm-liquid-text {
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.85),
+    0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+/* 100% Transparent iPhone Liquid Glass Password Capsule */
+.nm-liquid-input-shell {
+  position: relative;
+  border-radius: 9999px;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    /* Subtle dark optical refraction groove around perimeter */
+    0 8px 24px -10px rgba(0, 0, 0, 0.52),
+    0 0 0 1px rgba(0, 0, 0, 0.32),
+    /* Pure silver/white liquid top & bottom curved reflections */
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 2.5px 5px rgba(255, 255, 255, 0.24),
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.28),
+    /* Subtle warm/cool prism bends on opposite rounded caps */
+    inset 2.5px 0 3px -1px rgba(255, 232, 195, 0.65),
+    inset -2.5px 0 3px -1px rgba(175, 226, 255, 0.65);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+/* Chromatic hairline border around password capsule */
+.nm-liquid-input-shell::before {
+  content: '';
+  position: absolute;
+  inset: -0.5px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(190, 230, 255, 0.78) 24%,
+    rgba(16, 24, 40, 0.42) 48%,
+    rgba(255, 230, 190, 0.75) 72%,
+    rgba(255, 255, 255, 0.96) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Sharp curved white specular sliver on top edge of capsule */
+.nm-liquid-input-shell::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 20px;
+  right: 20px;
+  height: 1px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.92) 22%,
+    rgba(255, 255, 255, 0.35) 50%,
+    rgba(220, 242, 255, 0.92) 78%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+.nm-liquid-input-shell:hover {
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+.nm-liquid-input-shell:focus-within {
+  border-color: #ffffff;
+  box-shadow:
+    0 12px 28px -10px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 0 18px -4px rgba(255, 255, 255, 0.42),
+    inset 0 1.5px 0 #ffffff,
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.92),
+    inset 3px 0 4px -1px rgba(255, 232, 195, 0.82),
+    inset -3px 0 4px -1px rgba(175, 226, 255, 0.82);
+}
+
+.nm-liquid-input {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none;
+  box-shadow: none;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
 }
 
 .nm-liquid-input:focus {
   outline: none;
-  background: linear-gradient(
-    180deg,
-    rgba(10, 5, 32, 0.38) 0%,
-    rgba(255, 255, 255, 0.1) 100%
-  );
-  border-color: rgba(255, 255, 255, 0.85);
-  box-shadow:
-    inset 0 1px 4px rgba(2, 1, 12, 0.26),
-    0 0 0 3px rgba(244, 114, 182, 0.24),
-    0 0 22px -6px rgba(255, 255, 255, 0.35);
 }
 
-/* Convex liquid glass submit button */
+.nm-liquid-input::placeholder {
+  color: rgba(255, 255, 255, 0.82);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+/* Pure Transparent Crystal Capsule Button (No cloudy pink/purple fill) */
 .nm-liquid-btn {
   --bx: 50%;
   --by: 50%;
@@ -484,35 +675,42 @@
 
   position: relative;
   overflow: hidden;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.56);
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.68);
   background: linear-gradient(
-    135deg,
-    rgba(225, 29, 116, 0.5) 0%,
-    rgba(124, 58, 237, 0.52) 52%,
-    rgba(59, 130, 246, 0.44) 100%
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.02) 48%,
+    rgba(255, 255, 255, 0.09) 100%
   );
-  backdrop-filter: blur(10px) saturate(185%);
-  -webkit-backdrop-filter: blur(10px) saturate(185%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   box-shadow:
-    0 12px 28px -8px rgba(124, 58, 237, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    inset 0 -1px 4px rgba(18, 6, 42, 0.24);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.22s ease;
+    0 12px 28px -10px rgba(0, 0, 0, 0.56),
+    0 0 0 1px rgba(0, 0, 0, 0.32),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.72),
+    inset 2.5px 0 3px -1px rgba(255, 232, 195, 0.6),
+    inset -2.5px 0 3px -1px rgba(175, 226, 255, 0.62);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.88);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.2s ease;
 }
 
 .nm-liquid-btn::before {
   content: '';
   position: absolute;
-  top: 1px;
-  left: 4px;
-  right: 4px;
-  height: 48%;
-  border-radius: 14px 14px 50% 50% / 14px 14px 36% 36%;
+  top: 2px;
+  left: 18px;
+  right: 18px;
+  height: 1px;
+  border-radius: 9999px;
   background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.42) 0%,
-    rgba(255, 255, 255, 0.08) 100%
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.96) 24%,
+    rgba(255, 255, 255, 0.4) 50%,
+    rgba(215, 240, 255, 0.95) 78%,
+    transparent 100%
   );
   pointer-events: none;
 }
@@ -523,8 +721,8 @@
   inset: 0;
   background: radial-gradient(
     110px circle at var(--bx) var(--by),
-    rgba(255, 255, 255, 0.48) 0%,
-    rgba(255, 255, 255, 0.1) 42%,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(205, 235, 255, 0.12) 40%,
     transparent 72%
   );
   opacity: var(--b-spot);
@@ -534,11 +732,12 @@
 
 .nm-liquid-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  filter: brightness(1.08);
+  border-color: #ffffff;
   box-shadow:
-    0 16px 34px -6px rgba(225, 29, 116, 0.5),
-    0 0 24px -4px rgba(168, 85, 247, 0.52),
-    inset 0 1px 0 rgba(255, 255, 255, 0.86);
+    0 16px 34px -8px rgba(0, 0, 0, 0.62),
+    0 0 22px -6px rgba(255, 255, 255, 0.45),
+    inset 0 1.5px 0 #ffffff,
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.92);
 }
 
 .nm-liquid-btn:active:not(:disabled) {
@@ -546,14 +745,8 @@
 }
 
 .nm-liquid-btn:focus-visible {
-  outline: 2px solid #fde68a;
+  outline: 2px solid #ffffff;
   outline-offset: 2px;
-}
-
-@supports not (backdrop-filter: blur(4px)) {
-  .nm-liquid-card {
-    background: linear-gradient(145deg, rgba(24, 11, 52, 0.92), rgba(8, 4, 22, 0.94));
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

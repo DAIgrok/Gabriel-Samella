@@ -82,7 +82,7 @@ export const ProfileProgressionPanel: React.FC = () => {
     const res = claimDailyMissionReward(mission);
     if (!res.ok) return;
 
-    addCoins(mission.rewardCoins, `${mission.title} · +${mission.rewardXp} XP`);
+    addCoins(mission.rewardCoins, `${mission.title} · +${mission.rewardXp} XP`, 'perfil');
     triggerHeartExplosion(0.5, 0.35);
 
     const updated = loadProgressionState();
@@ -99,8 +99,10 @@ export const ProfileProgressionPanel: React.FC = () => {
     if (res.leveledUp) {
       window.setTimeout(() => {
         showToast(
-          `Você subiu para o nível ${res.newLevel}: ${getLevelTitle(res.newLevel)}!`,
-          'sparkles'
+          `Você subiu para o nível ${res.newLevel}: ${getLevelTitle(res.newLevel)}.`,
+          'sparkles',
+          undefined,
+          { targetView: 'perfil' }
         );
       }, 650);
     }
@@ -109,11 +111,11 @@ export const ProfileProgressionPanel: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Game-style Level & XP Card */}
-      <section className="rounded-3xl p-5 bg-gradient-to-br from-[#1d0a3b]/95 via-[#110526]/95 to-[#090218]/95 border border-purple-400/35 shadow-[0_14px_40px_rgba(0,0,0,0.55)] space-y-4">
+      <section className="rounded-[26px] p-5 sm:p-6 nm-surface-luxury space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#7c3aed] via-[#e11d74] to-[#e8c589] p-[2px] shadow-[0_0_24px_rgba(225,29,116,0.4)] shrink-0">
-              <div className="w-full h-full rounded-[14px] bg-[#0e0420] flex flex-col items-center justify-center leading-none">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#7c3aed] via-[#e11d74] to-[#e8c589] p-[1.5px] shadow-[0_12px_28px_-8px_rgba(225,29,116,0.45)] shrink-0">
+              <div className="w-full h-full rounded-[14.5px] bg-[#0e0420] flex flex-col items-center justify-center leading-none">
                 <span className="text-[9px] uppercase tracking-wider text-purple-200/75 font-semibold">
                   Nível
                 </span>
@@ -124,7 +126,7 @@ export const ProfileProgressionPanel: React.FC = () => {
             </div>
 
             <div className="min-w-0">
-              <h3 className="text-base sm:text-lg font-bold text-white truncate">
+              <h3 className="text-base sm:text-lg font-bold font-display text-white truncate">
                 {rankTitle}
               </h3>
               <p className="text-xs text-purple-200/80 tabular-nums mt-0.5 flex flex-wrap items-center gap-x-2">
@@ -141,7 +143,7 @@ export const ProfileProgressionPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => setExtendedView('conquistas')}
-            className="min-h-[44px] px-3.5 rounded-2xl bg-white/8 hover:bg-white/14 border border-white/15 text-xs font-semibold text-amber-200 flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+            className="min-h-[44px] px-3.5 rounded-2xl bg-white/8 hover:bg-white/14 border border-white/15 text-xs font-semibold text-amber-200 flex items-center gap-1.5 shrink-0 cursor-pointer nm-tactile"
           >
             <Trophy className="w-4 h-4 text-amber-300" />
             <span className="tabular-nums">{unlockedAchCount}/{achievements.length}</span>
@@ -150,7 +152,7 @@ export const ProfileProgressionPanel: React.FC = () => {
 
         {/* XP Bar */}
         <div className="space-y-1.5">
-          <div className="w-full h-2.5 rounded-full bg-purple-950/90 border border-purple-400/20 overflow-hidden">
+          <div className="w-full h-2.5 rounded-full bg-purple-950/90 border border-white/10 overflow-hidden shadow-[inset_0_1px_4px_rgba(0,0,0,0.55)]">
             <motion.div
               initial={false}
               animate={{ width: `${levelInfo.progressPct}%` }}
@@ -166,7 +168,7 @@ export const ProfileProgressionPanel: React.FC = () => {
       </section>
 
       {/* Hideable Daily Rotating Missions Panel */}
-      <section className="rounded-3xl bg-[#120524]/88 border border-purple-500/25 shadow-lg overflow-hidden">
+      <section className="rounded-[26px] nm-surface-luxury overflow-hidden">
         <div className="p-4 sm:p-5 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">

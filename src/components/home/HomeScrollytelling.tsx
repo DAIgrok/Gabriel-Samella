@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import Lenis from 'lenis';
 import { useReducedMotion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { trackDailyAction } from '../../utils/progressionSystem';
@@ -314,25 +313,6 @@ export const HomeScrollytelling: React.FC = () => {
       };
     }
 
-    // Smooth scrolling via Lenis while on Home (cleaned up on unmount so other views stay native)
-    let lenis: Lenis | null = null;
-    let rafId = 0;
-    try {
-      lenis = new Lenis({
-        duration: 1.05,
-        smoothWheel: true,
-        touchMultiplier: 1.2,
-      });
-      lenis.on('scroll', ScrollTrigger.update);
-      const raf = (time: number) => {
-        lenis?.raf(time);
-        rafId = window.requestAnimationFrame(raf);
-      };
-      rafId = window.requestAnimationFrame(raf);
-    } catch {
-      lenis = null;
-    }
-
     const trigger = ScrollTrigger.create({
       trigger: track,
       start: 'top top',
@@ -351,8 +331,6 @@ export const HomeScrollytelling: React.FC = () => {
     return () => {
       window.removeEventListener('resize', onResize);
       trigger.kill();
-      if (rafId) window.cancelAnimationFrame(rafId);
-      if (lenis) lenis.destroy();
     };
   }, [prefersReducedMotion, unlockAchievement, videoReady]);
 

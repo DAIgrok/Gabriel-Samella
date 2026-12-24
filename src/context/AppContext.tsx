@@ -76,6 +76,13 @@ import {
 import { soundEngine } from '../utils/audioSynth';
 import { resolveActiveSeasonalEvent, SeasonalThemeMeta } from '../utils/seasonalEngine';
 import { captureCanvasSnapshotWithFrame } from '../utils/virtualCamera';
+import {
+  CURRENT_LAUNCH_RESET_ID,
+  getLevelTitle,
+  grantPlayerXp,
+  LAUNCH_RESET_SENTINEL_KEY,
+  resetProgressionForLaunch,
+} from '../utils/progressionSystem';
 import { realAudio } from '../services/realAudio';
 import { deleteMediaBlob } from '../services/localMediaStore';
 import {
@@ -238,7 +245,8 @@ interface AppContextType {
   requestNotificationPermission: () => Promise<NotificationPermission | 'unsupported'>;
   easterEggs: EasterEgg[];
   recentEasterEgg: (EasterEgg & { justDiscovered?: boolean }) | null;
-  toastMessage: { text: string; icon?: string; reward?: number } | null;
+  toastMessage: { id?: number; title?: string; text: string; icon?: string; reward?: number; targetView?: ExtendedView } | null;
+  dismissToast: () => void;
   treeWaterCount: number;
   treeState: LoveTreeState;
   loveTree: LoveTreeState;
@@ -283,7 +291,7 @@ interface AppContextType {
   verifyPasscode: (code: string) => { ok: boolean; role?: ViewerRole };
   unlockWithPasscode: (code: string) => { ok: boolean; role?: ViewerRole };
   setIsLoadingDone: (done: boolean) => void;
-  addCoins: (amount: number, reason?: string) => void;
+  addCoins: (amount: number, reason?: string, targetView?: ExtendedView) => void;
   spendCoins: (amount: number) => boolean;
   nextDailyMessage: () => void;
   prevDailyMessage: () => void;
@@ -372,7 +380,12 @@ interface AppContextType {
   updateChatLockConfig: (next: { enabled?: boolean; customPin?: string }) => void;
   triggerEasterEgg: (id: string) => void;
   closeEasterEggModal: () => void;
-  showToast: (text: string, icon?: string, reward?: number) => void;
+  showToast: (
+    text: string,
+    icon?: string,
+    reward?: number,
+    options?: { targetView?: ExtendedView; title?: string }
+  ) => void;
   updateConfig: (newConfig: Partial<CoupleConfig>) => void;
   updateGameRecord: (partial: Partial<GameRecords>) => void;
   claimGameReward: (
@@ -419,6 +432,7 @@ interface AppContextType {
   // Seasonal & Missions & Virtual Camera
   setSeasonalMode: (mode: 'auto' | 'preview', previewEvent?: SeasonalEventId) => void;
   claimSeasonalProp: (propId: string, rewardCoins: number, label: string) => boolean;
+  markSpecialDateSeen: (seenKey: string) => void;
   claimIntegratedMission: (missionId: string) => boolean;
   captureVirtualPhoto: (containerEl: HTMLElement | null, sceneTitle: string, subtitle: string) => boolean;
   triggerHeartExplosion: (x?: number, y?: number) => void;
@@ -737,9 +751,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     NotificationPermission | 'unsupported'
   >(() => (typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'));
   const [toastMessage, setToastMessage] = useState<{
+    id?: number;
+    title?: string;
     text: string;
     icon?: string;
     reward?: number;
+    targetView?: ExtendedView;
   } | null>(null);
 
   // Google Drive & Auth States
@@ -1161,12 +1178,76 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         ]);
         if (!active) return;
 
-        if (supaWorld) {
-          applyCloudPayload(supaWorld, true);
+        const cloudLaunchId = supaWorld?.launchResetId;
+        const localLaunchId =
+          typeof window !== 'undefined'
+            ? window.localStorage.getItem(LAUNCH_RESET_SENTINEL_KEY)
+            : null;
+        const shouldRunOneTimeLaunchReset =
+          localLaunchId !== CURRENT_LAUNCH_RESET_ID &&
+          cloudLaunchId !== CURRENT_LAUNCH_RESET_ID;
+
+        if (shouldRunOneTimeLaunchReset) {
+          // One-time pre-launch progress reset — preserves real photos, songs, passcodes, and config!
+          resetProgressionForLaunch();
+          const preservedConfig = supaWorld?.config || config;
+          const preservedGlb = preservedConfig?.customGlbModels || readLocalCustomGlbModels();
+          writeLocalCustomGlbModels(preservedGlb);
+          await Promise.all([
+            clearSupabaseWorld(preservedGlb, {
+              launchResetId: CURRENT_LAUNCH_RESET_ID,
+              preservedConfig,
+            }).catch(() => {}),
+            clearCloudWorld(preservedGlb).catch(() => {}),
+          ]);
+          setJourneyStarted(false);
+          setCoins(0);
+          setCurrentDailyIndex(0);
+          setAchievements(INITIAL_ACHIEVEMENTS.map((a) => ({ ...a })));
+          setStoreItems(INITIAL_STORE_ITEMS.map((i) => ({ ...i })));
+          setEasterEggs(INITIAL_EASTER_EGGS.map((e) => ({ ...e })));
+          setGameRecords({
+            gamesPlayed: 0,
+            bestQuizScore: 0,
+            bestMemoryMoves: 0,
+            ticTacToeWins: 0,
+            bestHearts: 0,
+            highestScore: 0,
+            dailyPlayDate: '',
+            dailyRewardsCount: {},
+            lastRewardAt: {},
+          });
+          setLastMysteryChestAt(0);
+          lastWheelSpinRef.current = 0;
+          setMissionsState({ ...INITIAL_MISSIONS_STATE });
+          setDailyWheel({ ...INITIAL_DAILY_WHEEL });
+          setTreeWaterCount(0);
+          setTreeState({ ...INITIAL_TREE_STATE });
+          setKitten({ ...INITIAL_KITTEN });
+          setDreamHouse({ ...INITIAL_DREAM_HOUSE });
+          setAquarium({ ...INITIAL_AQUARIUM_STATE });
+          setSeasonalState({ ...INITIAL_SEASONAL_STATE });
+          if (preservedConfig) {
+            setConfig((prev) => ({ ...prev, ...preservedConfig }));
+          }
+          claimedAchievementIdsRef.current.clear();
+          claimedLetterIdsRef.current.clear();
         } else {
-          const legacyWorld = await loadCloudWorld().catch(() => null);
-          if (active && legacyWorld) {
-            applyCloudPayload(legacyWorld, false);
+          if (cloudLaunchId === CURRENT_LAUNCH_RESET_ID && localLaunchId !== CURRENT_LAUNCH_RESET_ID) {
+            // Cloud already reset for this launch — sync sentinel locally without wiping active progress!
+            try {
+              window.localStorage.setItem(LAUNCH_RESET_SENTINEL_KEY, CURRENT_LAUNCH_RESET_ID);
+            } catch {
+              // ignore storage errors
+            }
+          }
+          if (supaWorld) {
+            applyCloudPayload(supaWorld, true);
+          } else {
+            const legacyWorld = await loadCloudWorld().catch(() => null);
+            if (active && legacyWorld) {
+              applyCloudPayload(legacyWorld, false);
+            }
           }
         }
 
@@ -1426,6 +1507,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       seasonalState,
       missionsState,
       legacyResetBackup,
+      launchResetId: CURRENT_LAUNCH_RESET_ID,
       initialPhotoIds: INITIAL_PHOTO_IDS,
       initialSongIds: INITIAL_SONG_IDS,
     };
@@ -1655,15 +1737,35 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
   }, []);
 
-  const showToast = (text: string, icon = 'sparkles', reward?: number) => {
+  const dismissToast = () => {
+    if (toastTimeoutRef.current) {
+      window.clearTimeout(toastTimeoutRef.current);
+      toastTimeoutRef.current = null;
+    }
+    setToastMessage(null);
+  };
+
+  const showToast = (
+    text: string,
+    icon = 'sparkles',
+    reward?: number,
+    options?: { targetView?: ExtendedView; title?: string }
+  ) => {
     if (toastTimeoutRef.current) {
       window.clearTimeout(toastTimeoutRef.current);
     }
-    setToastMessage({ text, icon, reward });
+    setToastMessage({
+      id: Date.now() + Math.random(),
+      title: options?.title,
+      text,
+      icon,
+      reward,
+      targetView: options?.targetView,
+    });
     toastTimeoutRef.current = window.setTimeout(() => {
       setToastMessage(null);
       toastTimeoutRef.current = null;
-    }, 3500);
+    }, 4200);
   };
 
   const guardSpectator = (): boolean => {
@@ -2039,11 +2141,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const addCoins = (amount: number, reason?: string) => {
+  const addCoins = (amount: number, reason?: string, targetView?: ExtendedView) => {
     if (isSpectator || amount <= 0) return;
     soundEngine.playSparkle();
     setCoins((prev) => prev + amount);
-    showToast(reason ? `${reason} (+${amount})` : `+${amount} Diamantes`, 'diamond', amount);
+    showToast(
+      reason ? `${reason} (+${amount})` : `Você ganhou ${amount} diamantes.`,
+      'diamond',
+      amount,
+      { targetView: targetView || 'loja' }
+    );
   };
 
   const spendCoins = (amount: number): boolean => {
@@ -2085,8 +2192,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     );
 
     if (rewardToGrant > 0) {
-      addCoins(rewardToGrant, `Conquista: ${unlockedTitle}`);
+      addCoins(rewardToGrant, `Conquista liberada: ${unlockedTitle}`, 'conquistas');
       triggerHeartExplosion();
+    } else {
+      showToast(`Conquista liberada: ${unlockedTitle}`, 'sparkles', undefined, {
+        targetView: 'conquistas',
+      });
+    }
+    const xpRes = grantPlayerXp(25);
+    if (xpRes.leveledUp) {
+      window.setTimeout(() => {
+        showToast(
+          `Você subiu para o nível ${xpRes.nextState.level}: ${getLevelTitle(xpRes.nextState.level)}.`,
+          'sparkles',
+          undefined,
+          { targetView: 'perfil' }
+        );
+      }, 750);
     }
   };
 
@@ -2140,6 +2262,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     if (!alreadyClaimed && target.rewardCoins > 0) {
       addCoins(Math.min(3, target.rewardCoins), `Carta lida: "${target.title}"`);
+      const xpRes = grantPlayerXp(20);
+      if (xpRes.leveledUp) {
+        window.setTimeout(() => {
+          showToast(
+            `Você subiu para o nível ${xpRes.nextState.level}: ${getLevelTitle(xpRes.nextState.level)}.`,
+            'sparkles',
+            undefined,
+            { targetView: 'perfil' }
+          );
+        }, 750);
+      }
       unlockAchievement('ach-first-letter');
       setAchievements((prev) =>
         prev.map((a) =>
@@ -2539,7 +2672,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       Boolean(item.petTypeTarget) &&
       (kitten.deadPets || []).includes(item.petTypeTarget as PetType);
 
-    if (item.purchased && !isDeadPetRevival) {
+    const isVoucherRepurchase =
+      (item.category === 'vales' || Boolean(item.voucherCode)) && Boolean(item.redeemed);
+
+    if (item.purchased && !isDeadPetRevival && !isVoucherRepurchase) {
       showToast('Item já adquirido e ativo!', 'shop');
       return true;
     }
@@ -2549,7 +2685,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setStoreItems((prev) =>
         prev.map((i) =>
           i.id === id
-            ? { ...i, purchased: true, equipped: true, customColor: chosenHex || i.customColor }
+            ? {
+                ...i,
+                purchased: true,
+                equipped: true,
+                redeemed: isVoucherRepurchase ? false : i.redeemed,
+                redeemedAt: isVoucherRepurchase ? undefined : i.redeemedAt,
+                customColor: chosenHex || i.customColor,
+              }
             : i
         )
       );
@@ -3816,6 +3959,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (nextGamesCount >= 10) unlockAchievement('ach-arcade-10');
     if (nextGamesCount >= 25) unlockAchievement('ach-arcade-25');
     addCoins(granted, reason);
+    const xpRes = grantPlayerXp(18);
+    if (xpRes.leveledUp) {
+      window.setTimeout(() => {
+        showToast(
+          `Você subiu para o nível ${xpRes.nextState.level}: ${getLevelTitle(xpRes.nextState.level)}.`,
+          'sparkles',
+          undefined,
+          { targetView: 'perfil' }
+        );
+      }, 750);
+    }
     return { rewarded: granted, capped: false };
   };
 
@@ -4359,6 +4513,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return true;
   };
 
+  const markSpecialDateSeen = (seenKey: string) => {
+    if (!seenKey || isSpectator) return;
+    setSeasonalState((prev) => {
+      const existing = prev.seenSpecialDates || [];
+      if (existing.includes(seenKey)) return prev;
+      return {
+        ...prev,
+        seenSpecialDates: [...existing, seenKey],
+      };
+    });
+  };
+
   const claimIntegratedMission = (missionId: string): boolean => {
     if (guardSpectator()) return false;
     if (missionsState.claimedIds.includes(missionId)) return false;
@@ -4434,13 +4600,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const resetAllData = async () => {
     setJourneyStarted(false);
+    setSeasonalState({ ...INITIAL_SEASONAL_STATE });
+    resetProgressionForLaunch();
     const glbToPreserve = config.customGlbModels || readLocalCustomGlbModels();
     writeLocalCustomGlbModels(glbToPreserve);
     try {
-      await clearSupabaseWorld(glbToPreserve);
+      await clearSupabaseWorld(glbToPreserve, {
+        launchResetId: CURRENT_LAUNCH_RESET_ID,
+        preservedConfig: config,
+      });
       await clearCloudWorld(glbToPreserve).catch(() => {});
     } catch (e) {
       console.warn('Erro ao limpar nuvem:', e);
+    }
+    try {
+      window.localStorage.setItem(LAUNCH_RESET_SENTINEL_KEY, CURRENT_LAUNCH_RESET_ID);
+    } catch {
+      // ignore storage errors
     }
     window.location.reload();
   };
@@ -4499,6 +4675,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         easterEggs,
         recentEasterEgg,
         toastMessage,
+        dismissToast,
         treeWaterCount,
         treeState,
         loveTree: treeState,
@@ -4648,6 +4825,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         toggleAquariumDecor,
         setSeasonalMode,
         claimSeasonalProp,
+        markSpecialDateSeen,
         claimIntegratedMission,
         captureVirtualPhoto,
         triggerHeartExplosion,

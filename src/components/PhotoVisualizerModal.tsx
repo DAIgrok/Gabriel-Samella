@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   X,
   ChevronLeft,
@@ -16,7 +16,6 @@ import {
 import { MemoryPhoto } from '../types';
 import { SmartPhoto } from './SmartPhoto';
 import { useApp } from '../context/AppContext';
-import { soundEngine } from '../utils/audioSynth';
 
 interface PhotoVisualizerModalProps {
   photo: MemoryPhoto | null;
@@ -31,6 +30,7 @@ export const PhotoVisualizerModal: React.FC<PhotoVisualizerModalProps> = ({
   onClose,
   onSelectPhoto,
 }) => {
+  const prefersReducedMotion = useReducedMotion();
   const { toggleFavoritePhoto, triggerHeartExplosion, isPlaying, togglePlay, currentSong } = useApp();
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
@@ -38,11 +38,46 @@ export const PhotoVisualizerModal: React.FC<PhotoVisualizerModalProps> = ({
   const thumbnailsRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  const currentIndex = photo ? photos.findIndex((p) => p.id === photo.id) : -1;
+  const safePhotos = Array.isArray(photos) ? photos : [];
+  const rawIndex = photo ? safePhotos.findIndex((p) => p.id === photo.id) : -1;
+  const currentIndex = rawIndex >= 0 ? rawIndex : 0;
+
+  const handleNext = useCallback(
+    (e?: React.MouseEvent) => {
+      if (e) e.stopPropagation();
+      if (safePhotos.length === 0) return;
+      const nextIdx = (currentIndex + 1) % safePhotos.length;
+      const nextPhoto = safePhotos[nextIdx];
+      if (!nextPhoto) return;
+      onSelectPhoto(nextPhoto);
+      setZoom(1);
+      setRotation(0);
+    },
+    [currentIndex, safePhotos, onSelectPhoto]
+  );
+
+  const handlePrev = useCallback(
+    (e?: React.MouseEvent) => {
+      if (e) e.stopPropagation();
+      if (safePhotos.length === 0) return;
+      const prevIdx = (currentIndex - 1 + safePhotos.length) % safePhotos.length;
+      const prevPhoto = safePhotos[prevIdx];
+      if (!prevPhoto) return;
+      onSelectPhoto(prevPhoto);
+      setZoom(1);
+      setRotation(0);
+    },
+    [currentIndex, safePhotos, onSelectPhoto]
+  );
 
   useEffect(() => {
+    if (!photo) {
+      setIsSlideshow(false);
+      setZoom(1);
+      setRotation(0);
+      return;
+    }
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!photo) return;
       if (e.key === 'ArrowRight') {
         handleNext();
       } else if (e.key === 'ArrowLeft') {
@@ -56,57 +91,31 @@ export const PhotoVisualizerModal: React.FC<PhotoVisualizerModalProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [photo, photos, currentIndex]);
+  }, [photo, handleNext, handlePrev, onClose]);
 
   useEffect(() => {
-    let timer: number;
-    if (isSlideshow && photo && photos.length > 1) {
-      timer = window.setInterval(() => {
-        handleNext();
-      }, 4000);
-    }
-    return () => clearInterval(timer);
-  }, [isSlideshow, photo, photos, currentIndex]);
+    if (!isSlideshow || !photo || safePhotos.length <= 1) return;
+    const timer = window.setInterval(() => {
+      handleNext();
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [isSlideshow, photo, safePhotos.length, handleNext]);
 
   useEffect(() => {
-    if (thumbnailsRef.current && currentIndex >= 0) {
-      const activeThumb = thumbnailsRef.current.children[currentIndex] as HTMLElement;
-      if (activeThumb) {
-        activeThumb.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-      }
+    if (photo && thumbnailsRef.current && currentIndex >= 0) {
+      const activeThumb = thumbnailsRef.current.children[currentIndex] as HTMLElement | undefined;
+      activeThumb?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     }
-  }, [currentIndex]);
-
-  if (!photo) return null;
-
-  const handleNext = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    if (photos.length === 0) return;
-    soundEngine.playHeartPop();
-    const nextIdx = (currentIndex + 1) % photos.length;
-    onSelectPhoto(photos[nextIdx]);
-    setZoom(1);
-    setRotation(0);
-  };
-
-  const handlePrev = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    if (photos.length === 0) return;
-    soundEngine.playHeartPop();
-    const prevIdx = (currentIndex - 1 + photos.length) % photos.length;
-    onSelectPhoto(photos[prevIdx]);
-    setZoom(1);
-    setRotation(0);
-  };
+  }, [photo, currentIndex]);
 
   const handleZoomIn = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setZoom((z) => Math.min(2.5, z + 0.3));
+    setZoom((z) => Math.min(2.5, Number((z + 0.3).toFixed(2))));
   };
 
   const handleZoomOut = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setZoom((z) => Math.max(1, z - 0.3));
+    setZoom((z) => Math.max(1, Number((z - 0.3).toFixed(2))));
   };
 
   const handleRotate = (e: React.MouseEvent) => {
@@ -116,221 +125,246 @@ export const PhotoVisualizerModal: React.FC<PhotoVisualizerModalProps> = ({
 
   const handleToggleFavorite = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (!photo) return;
     toggleFavoritePhoto(photo.id);
     triggerHeartExplosion(0.5, 0.5);
   };
 
+  if (typeof document === 'undefined') return null;
+
   return createPortal(
     <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[90] bg-black/95 backdrop-blur-2xl flex flex-col justify-between select-none overflow-hidden"
-        onClick={() => {
-          if (!isSlideshow) onClose();
-        }}
-      >
-        <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-40">
-          <div className="absolute -top-40 -left-40 w-96 h-96 bg-purple-600/30 rounded-full blur-3xl" />
-          <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-pink-600/30 rounded-full blur-3xl" />
-        </div>
-
-        {/* Barra Superior Limpa (sem título, subtítulo, data ou descrição) */}
-        <header
-          className="relative z-30 px-4 py-3 flex items-center justify-between bg-gradient-to-b from-black/80 via-black/40 to-transparent backdrop-blur-md"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="flex items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-mono font-medium text-purple-200 backdrop-blur-md tabular-nums">
-              {currentIndex + 1} / {photos.length}
-            </span>
-
-            {photos.length > 1 && (
-              <button
-                onClick={() => setIsSlideshow((prev) => !prev)}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
-                  isSlideshow
-                    ? 'bg-pink-600 text-white shadow-[0_0_15px_rgba(236,72,153,0.6)]'
-                    : 'bg-white/10 text-white hover:bg-white/20 border border-white/15'
-                }`}
-              >
-                {isSlideshow ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-                <span>{isSlideshow ? 'Pausar' : 'Cinema'}</span>
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={handleZoomOut}
-              disabled={zoom <= 1}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-purple-200 hover:text-white transition-all disabled:opacity-30 cursor-pointer"
-              title="Diminuir Zoom"
-            >
-              <ZoomOut className="w-4 h-4" />
-            </button>
-
-            <button
-              onClick={handleZoomIn}
-              disabled={zoom >= 2.5}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-purple-200 hover:text-white transition-all disabled:opacity-30 cursor-pointer"
-              title="Aumentar Zoom"
-            >
-              <ZoomIn className="w-4 h-4" />
-            </button>
-
-            <button
-              onClick={handleRotate}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-purple-200 hover:text-white transition-all cursor-pointer"
-              title="Girar 90°"
-            >
-              <RotateCw className="w-4 h-4" />
-            </button>
-
-            <button
-              onClick={handleToggleFavorite}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-purple-200 hover:text-pink-400 transition-all cursor-pointer"
-              title="Favoritar"
-            >
-              <Heart
-                className={`w-4 h-4 ${
-                  photo.isFavorite ? 'text-pink-500 fill-pink-500 neon-glow-pink' : ''
-                }`}
-              />
-            </button>
-
-            <button
-              onClick={onClose}
-              className="p-2 rounded-xl bg-pink-600/80 hover:bg-pink-500 text-white transition-all ml-1 shadow-lg cursor-pointer"
-              title="Fechar Visualizador (ESC)"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </header>
-
-        {/* Palco Principal */}
-        <main
-          className="relative flex-1 flex items-center justify-center p-2 sm:p-6 overflow-hidden touch-pan-y"
-          onClick={(e) => e.stopPropagation()}
-          onTouchStart={(e) => {
-            if (e.touches.length === 1 && zoom <= 1.05) {
-              touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-            } else {
-              touchStartRef.current = null;
-            }
-          }}
-          onTouchEnd={(e) => {
-            if (!touchStartRef.current || e.changedTouches.length === 0) return;
-            const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
-            const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
-            touchStartRef.current = null;
-            if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-              if (dx < 0) handleNext();
-              else handlePrev();
-            } else if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.5) {
-              onClose();
-            }
+      {photo && (
+        <motion.div
+          key="photo-visualizer-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: prefersReducedMotion ? 0.1 : 0.22 }}
+          className="fixed inset-0 z-[90] bg-[#03020a]/96 backdrop-blur-2xl flex flex-col justify-between select-none overflow-hidden"
+          onClick={() => {
+            if (!isSlideshow) onClose();
           }}
         >
-          {photos.length > 1 && (
-            <>
-              <button
-                onClick={handlePrev}
-                className="absolute left-2 sm:left-6 z-30 p-3 sm:p-4 rounded-full bg-black/60 hover:bg-pink-600 text-white/90 hover:text-white border border-white/15 backdrop-blur-xl transition-all duration-200 shadow-2xl active:scale-90 cursor-pointer"
-                aria-label="Foto Anterior"
-              >
-                <ChevronLeft className="w-6 h-6" />
-              </button>
+          {/* Ambient soft velvet glows */}
+          <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-45">
+            <div className="absolute -top-40 -left-40 w-96 h-96 bg-purple-700/28 rounded-full blur-3xl" />
+            <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-pink-600/24 rounded-full blur-3xl" />
+          </div>
 
-              <button
-                onClick={handleNext}
-                className="absolute right-2 sm:right-6 z-30 p-3 sm:p-4 rounded-full bg-black/60 hover:bg-pink-600 text-white/90 hover:text-white border border-white/15 backdrop-blur-xl transition-all duration-200 shadow-2xl active:scale-90 cursor-pointer"
-                aria-label="Próxima Foto"
-              >
-                <ChevronRight className="w-6 h-6" />
-              </button>
-            </>
-          )}
-
-          <motion.div
-            key={photo.id}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.25 }}
-            className="relative max-w-full max-h-[68vh] sm:max-h-[75vh] rounded-3xl overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.8)] border border-purple-500/30 flex items-center justify-center bg-black/50"
-            style={{
-              transform: `scale(${zoom}) rotate(${rotation}deg)`,
-              transition: 'transform 0.25s ease-out',
-            }}
+          {/* Clean Top Bar */}
+          <header
+            className="relative z-30 px-4 py-3 flex items-center justify-between bg-gradient-to-b from-black/80 via-black/40 to-transparent"
+            style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0.75rem))' }}
+            onClick={(e) => e.stopPropagation()}
           >
-            <SmartPhoto
-              photo={photo}
-              alt="Foto do Casal"
-              className="w-auto h-auto max-w-full max-h-[68vh] sm:max-h-[75vh] object-contain rounded-2xl select-none pointer-events-auto"
-              hideDetails
-            />
-          </motion.div>
-        </main>
+            <div className="flex items-center gap-2">
+              <span className="px-3 py-1.5 rounded-full bg-white/8 border border-white/15 text-xs font-mono font-medium text-purple-100 tabular-nums">
+                {currentIndex + 1} / {Math.max(1, safePhotos.length)}
+              </span>
 
-        {/* Rodapé limpo apenas com player rápido e miniaturas */}
-        <footer
-          className="relative z-30 px-4 py-3 bg-gradient-to-t from-black/95 via-black/80 to-transparent backdrop-blur-xl border-t border-purple-500/20 flex flex-col gap-2.5"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {currentSong && (
-            <div className="flex items-center justify-center">
-              <div className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-purple-400/30 backdrop-blur-md">
-                <Music className="w-3.5 h-3.5 text-pink-400" />
-                <span className="text-xs text-white truncate max-w-[180px] font-medium">
-                  {currentSong.title}
-                </span>
+              {safePhotos.length > 1 && (
                 <button
-                  onClick={togglePlay}
-                  className="p-1 rounded-full bg-pink-600 text-white hover:bg-pink-500 transition-transform active:scale-95 cursor-pointer"
-                  title="Tocar Trilha Sonora"
-                >
-                  {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current ml-0.5" />}
-                </button>
-              </div>
-            </div>
-          )}
-
-          <div
-            ref={thumbnailsRef}
-            className="flex items-center gap-2 overflow-x-auto py-1 px-2 no-scrollbar max-w-4xl mx-auto w-full"
-          >
-            {photos.map((p) => {
-              const isActive = p.id === photo.id;
-              return (
-                <button
-                  key={p.id}
-                  onClick={() => {
-                    soundEngine.playHeartPop();
-                    onSelectPhoto(p);
-                    setZoom(1);
-                    setRotation(0);
-                  }}
-                  className={`relative flex-shrink-0 w-12 h-12 rounded-xl overflow-hidden border-2 transition-all duration-200 cursor-pointer ${
-                    isActive
-                      ? 'border-pink-500 scale-110 shadow-[0_0_12px_rgba(236,72,153,0.8)] z-10'
-                      : 'border-white/20 opacity-50 hover:opacity-100 hover:border-purple-400'
+                  type="button"
+                  onClick={() => setIsSlideshow((prev) => !prev)}
+                  className={`min-h-[40px] flex items-center gap-1.5 px-3.5 rounded-full text-xs font-medium transition-all cursor-pointer active:scale-95 ${
+                    isSlideshow
+                      ? 'bg-[#e11d74] text-white shadow-[0_8px_24px_-6px_rgba(225,29,116,0.65)]'
+                      : 'bg-white/8 text-white hover:bg-white/16 border border-white/15'
                   }`}
                 >
-                  <SmartPhoto
-                    photo={p}
-                    alt="Miniatura"
-                    className="w-full h-full object-cover pointer-events-none"
-                    hideDetails
-                  />
+                  {isSlideshow ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                  <span>{isSlideshow ? 'Pausar' : 'Cinema'}</span>
                 </button>
-              );
-            })}
-          </div>
-        </footer>
-      </motion.div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleZoomOut}
+                disabled={zoom <= 1}
+                className="min-w-[40px] min-h-[40px] rounded-xl bg-white/8 hover:bg-white/16 border border-white/10 text-purple-100 hover:text-white flex items-center justify-center transition-all disabled:opacity-30 cursor-pointer active:scale-95"
+                title="Diminuir zoom"
+                aria-label="Diminuir zoom"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleZoomIn}
+                disabled={zoom >= 2.5}
+                className="min-w-[40px] min-h-[40px] rounded-xl bg-white/8 hover:bg-white/16 border border-white/10 text-purple-100 hover:text-white flex items-center justify-center transition-all disabled:opacity-30 cursor-pointer active:scale-95"
+                title="Aumentar zoom"
+                aria-label="Aumentar zoom"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleRotate}
+                className="min-w-[40px] min-h-[40px] rounded-xl bg-white/8 hover:bg-white/16 border border-white/10 text-purple-100 hover:text-white flex items-center justify-center transition-all cursor-pointer active:scale-95"
+                title="Girar 90 graus"
+                aria-label="Girar foto"
+              >
+                <RotateCw className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleFavorite}
+                className="min-w-[40px] min-h-[40px] rounded-xl bg-white/8 hover:bg-white/16 border border-white/10 text-purple-100 hover:text-pink-300 flex items-center justify-center transition-all cursor-pointer active:scale-95"
+                title="Favoritar"
+                aria-label="Favoritar foto"
+              >
+                <Heart
+                  className={`w-4 h-4 ${
+                    photo.isFavorite ? 'text-pink-400 fill-pink-400' : ''
+                  }`}
+                />
+              </button>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-w-[40px] min-h-[40px] rounded-xl bg-[#e11d74]/85 hover:bg-[#e11d74] text-white flex items-center justify-center transition-all ml-1 shadow-[0_8px_22px_-6px_rgba(225,29,116,0.55)] cursor-pointer active:scale-95"
+                title="Fechar visualizador"
+                aria-label="Fechar visualizador"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </header>
+
+          {/* Main Photo Stage */}
+          <main
+            className="relative flex-1 flex items-center justify-center p-3 sm:p-6 overflow-hidden touch-pan-y"
+            onClick={(e) => e.stopPropagation()}
+            onTouchStart={(e) => {
+              if (e.touches.length === 1 && zoom <= 1.05) {
+                touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+              } else {
+                touchStartRef.current = null;
+              }
+            }}
+            onTouchEnd={(e) => {
+              if (!touchStartRef.current || e.changedTouches.length === 0) return;
+              const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
+              const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
+              touchStartRef.current = null;
+              if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+                if (dx < 0) handleNext();
+                else handlePrev();
+              } else if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.5) {
+                onClose();
+              }
+            }}
+          >
+            {safePhotos.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={handlePrev}
+                  className="absolute left-3 sm:left-6 z-30 min-w-[46px] min-h-[46px] rounded-full bg-black/60 hover:bg-[#e11d74] text-white/90 hover:text-white border border-white/15 backdrop-blur-xl flex items-center justify-center transition-all duration-200 shadow-[0_14px_34px_rgba(0,0,0,0.7)] active:scale-90 cursor-pointer"
+                  aria-label="Foto anterior"
+                >
+                  <ChevronLeft className="w-6 h-6" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="absolute right-3 sm:right-6 z-30 min-w-[46px] min-h-[46px] rounded-full bg-black/60 hover:bg-[#e11d74] text-white/90 hover:text-white border border-white/15 backdrop-blur-xl flex items-center justify-center transition-all duration-200 shadow-[0_14px_34px_rgba(0,0,0,0.7)] active:scale-90 cursor-pointer"
+                  aria-label="Próxima foto"
+                >
+                  <ChevronRight className="w-6 h-6" />
+                </button>
+              </>
+            )}
+
+            <motion.div
+              key={photo.id}
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="relative max-w-full max-h-[68vh] sm:max-h-[75vh] rounded-[26px] overflow-hidden shadow-[0_32px_90px_-20px_rgba(0,0,0,0.95)] border border-white/15 flex items-center justify-center bg-black/50"
+              style={{
+                transform: `scale(${zoom}) rotate(${rotation}deg)`,
+                transition: prefersReducedMotion ? 'none' : 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+            >
+              <SmartPhoto
+                photo={photo}
+                alt="Foto do casal"
+                className="w-auto h-auto max-w-full max-h-[68vh] sm:max-h-[75vh] object-contain rounded-[22px] select-none pointer-events-auto"
+                hideDetails
+              />
+            </motion.div>
+          </main>
+
+          {/* Clean Footer with Thumbnails */}
+          <footer
+            className="relative z-30 px-4 py-3 bg-gradient-to-t from-black/95 via-black/75 to-transparent border-t border-white/10 flex flex-col gap-2.5"
+            style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0.75rem))' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {currentSong && (
+              <div className="flex items-center justify-center">
+                <div className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/8 border border-white/15 backdrop-blur-md">
+                  <Music className="w-3.5 h-3.5 text-pink-300" />
+                  <span className="text-xs text-white truncate max-w-[180px] font-medium">
+                    {currentSong.title}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={togglePlay}
+                    className="w-7 h-7 rounded-full bg-[#e11d74] text-white hover:brightness-110 flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+                    title="Tocar trilha"
+                    aria-label={isPlaying ? 'Pausar música' : 'Tocar música'}
+                  >
+                    {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current ml-0.5" />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div
+              ref={thumbnailsRef}
+              className="flex items-center gap-2 overflow-x-auto py-1 px-2 no-scrollbar max-w-4xl mx-auto w-full"
+            >
+              {safePhotos.map((p) => {
+                const isActive = p.id === photo.id;
+                return (
+                  <button
+                    type="button"
+                    key={p.id}
+                    onClick={() => {
+                      onSelectPhoto(p);
+                      setZoom(1);
+                      setRotation(0);
+                    }}
+                    className={`relative flex-shrink-0 w-12 h-12 rounded-xl overflow-hidden border-2 transition-all duration-200 cursor-pointer ${
+                      isActive
+                        ? 'border-[#e8c589] scale-105 shadow-[0_0_16px_rgba(232,197,137,0.5)] z-10'
+                        : 'border-white/15 opacity-55 hover:opacity-100 hover:border-white/40'
+                    }`}
+                  >
+                    <SmartPhoto
+                      photo={p}
+                      alt="Miniatura"
+                      className="w-full h-full object-cover pointer-events-none"
+                      hideDetails
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </footer>
+        </motion.div>
+      )}
     </AnimatePresence>,
     document.body
   );

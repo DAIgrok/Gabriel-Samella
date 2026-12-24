@@ -470,6 +470,7 @@ export interface SeasonalState {
   previewEvent: SeasonalEventId;
   claimedProps: string[];
   memoriesSeen: SeasonalEventId[];
+  seenSpecialDates?: string[];
 }
 
 export interface IntegratedMission {
