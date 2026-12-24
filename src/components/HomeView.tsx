@@ -143,7 +143,7 @@ export const HomeView: React.FC = () => {
       <Header />
 
       {/* 2 & 3. Asymmetric Desktop Showcase: Romantic Hero + Live Music & Love Counter */}
-      <section className="relative rounded-3xl overflow-hidden p-5 sm:p-6 md:p-8 min-h-[205px] md:min-h-[235px] bg-gradient-to-r from-[#0d041c] via-[#15072e]/90 to-[#240a44]/80 border border-purple-500/20 shadow-[0_12px_40px_rgba(0,0,0,0.5)] flex flex-col justify-between">
+      <section className="relative rounded-3xl overflow-hidden p-5 sm:p-6 md:p-8 min-h-[205px] md:min-h-[235px] nm-showcase-surface border border-purple-300/20 flex flex-col justify-between">
         {photos.length > 0 && (
           <div className="absolute top-0 right-0 bottom-0 w-full md:w-2/3 pointer-events-none overflow-hidden opacity-80">
             <SmartPhoto
