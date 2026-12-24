@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Target, Plus, Check, Trash2, Pencil, Calendar, X, Sparkles, Archive, Lock } from 'lucide-react';
+import { Target, Plus, Check, Trash2, Pencil, Calendar, X, Sparkles, Archive } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { CoupleGoal, GoalPriority } from '../../types';
 import { motion, useReducedMotion } from 'motion/react';
@@ -56,7 +56,7 @@ export const GoalsView: React.FC = () => {
   const [priority, setPriority] = useState<GoalPriority>('alta');
   const [targetDate, setTargetDate] = useState('');
   const [notes, setNotes] = useState('');
-  const [addedBy, setAddedBy] = useState<'Samella' | 'Gabriel'>('Samella');
+  const currentAuthor: 'Samella' | 'Gabriel' = isSpectator ? 'Gabriel' : 'Samella';
 
   const completedCount = coupleGoals.filter((g) => g.completed).length;
   const totalCount = coupleGoals.length;
@@ -80,18 +80,15 @@ export const GoalsView: React.FC = () => {
     setPriority('alta');
     setTargetDate('');
     setNotes('');
-    setAddedBy('Samella');
     setShowForm(false);
   };
 
   const openCreateForm = () => {
-    if (isSpectator) return;
     resetForm();
     setShowForm(true);
   };
 
   const openEditForm = (goal: CoupleGoal) => {
-    if (isSpectator) return;
     setEditingGoalId(goal.id);
     setTitle(goal.title);
     setCategory(GOAL_CATEGORIES.includes(goal.category) ? goal.category : 'Momentos');
@@ -99,7 +96,6 @@ export const GoalsView: React.FC = () => {
     setPriority(goal.priority || 'media');
     setTargetDate(goal.targetDate || '');
     setNotes(goal.notes || '');
-    setAddedBy(goal.addedBy || 'Gabriel');
     setShowForm(true);
   };
 
@@ -114,11 +110,12 @@ export const GoalsView: React.FC = () => {
       priority,
       targetDate: targetDate || undefined,
       notes: notes.trim() || undefined,
-      addedBy,
+      addedBy: currentAuthor,
     };
 
     if (editingGoalId) {
-      updateCoupleGoal(editingGoalId, payload);
+      const { addedBy: _ignoreAuthor, ...updates } = payload;
+      updateCoupleGoal(editingGoalId, updates);
     } else {
       addCoupleGoal(payload);
     }
@@ -177,16 +174,14 @@ export const GoalsView: React.FC = () => {
               <Archive className="w-4 h-4 text-pink-300" />
               <span className="hidden sm:inline">Arquivo</span>
             </button>
-            {!isSpectator && (
-              <button
-                type="button"
-                onClick={() => (showForm ? resetForm() : openCreateForm())}
-                className="min-h-[44px] px-4 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-md whitespace-nowrap active:scale-[0.98] transition"
-              >
-                {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-                <span>{showForm ? 'Fechar' : 'Novo Desejo'}</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => (showForm ? resetForm() : openCreateForm())}
+              className="min-h-[44px] px-4 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-md whitespace-nowrap active:scale-[0.98] transition"
+            >
+              {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              <span>{showForm ? 'Fechar' : 'Novo Desejo'}</span>
+            </button>
           </div>
         </div>
 
@@ -295,25 +290,14 @@ export const GoalsView: React.FC = () => {
               />
             </div>
 
-            <div className="space-y-1">
-              <label className="text-xs text-purple-200/80 block">Adicionado por</label>
-              <div className="grid grid-cols-2 gap-1.5">
-                {(['Samella', 'Gabriel'] as const).map((person) => (
-                  <button
-                    key={person}
-                    type="button"
-                    onClick={() => setAddedBy(person)}
-                    className={`min-h-[44px] rounded-xl border text-xs font-semibold cursor-pointer transition ${
-                      addedBy === person
-                        ? 'bg-pink-600/30 border-pink-400 text-white'
-                        : 'bg-purple-950/60 border-purple-500/25 text-purple-200/75'
-                    }`}
-                  >
-                    {person}
-                  </button>
-                ))}
+            {!editingGoalId && (
+              <div className="space-y-1">
+                <label className="text-xs text-purple-200/80 block">Vai entrar como</label>
+                <div className="min-h-[44px] px-3.5 rounded-xl bg-pink-600/18 border border-pink-400/35 text-xs font-semibold text-pink-100 flex items-center">
+                  {currentAuthor} (pela sua senha)
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           <textarea
@@ -480,28 +464,24 @@ export const GoalsView: React.FC = () => {
                     </div>
                   </button>
 
-                  {!isSpectator ? (
-                    <div className="flex items-center shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => openEditForm(goal)}
-                        aria-label="Editar desejo"
-                        className="min-w-[44px] min-h-[44px] rounded-xl text-purple-300/60 hover:text-white hover:bg-white/10 flex items-center justify-center cursor-pointer"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeCoupleGoal(goal.id)}
-                        aria-label="Remover desejo"
-                        className="min-w-[44px] min-h-[44px] rounded-xl text-purple-300/50 hover:text-rose-300 hover:bg-rose-500/10 flex items-center justify-center cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ) : (
-                    <Lock className="w-3.5 h-3.5 text-purple-300/50 mt-2 shrink-0" />
-                  )}
+                  <div className="flex items-center shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openEditForm(goal)}
+                      aria-label="Editar desejo"
+                      className="min-w-[44px] min-h-[44px] rounded-xl text-purple-300/60 hover:text-white hover:bg-white/10 flex items-center justify-center cursor-pointer"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeCoupleGoal(goal.id)}
+                      aria-label="Remover desejo"
+                      className="min-w-[44px] min-h-[44px] rounded-xl text-purple-300/50 hover:text-rose-300 hover:bg-rose-500/10 flex items-center justify-center cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
             );
@@ -554,24 +534,22 @@ export const GoalsView: React.FC = () => {
                         <span className="text-[10px] text-purple-300/75">{item.category}</span>
                       </div>
                     </div>
-                    {!isSpectator && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          addCoupleGoal({
-                            title: item.title,
-                            category: item.category,
-                            icon: item.icon || 'sparkles',
-                            priority: item.priority || 'media',
-                            notes: item.notes,
-                            addedBy: item.addedBy || 'Gabriel',
-                          });
-                        }}
-                        className="min-h-[36px] px-3 rounded-xl bg-pink-600/35 hover:bg-pink-600/55 border border-pink-400/40 text-[11px] font-bold text-white shrink-0 cursor-pointer"
-                      >
-                        + Adicionar
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addCoupleGoal({
+                          title: item.title,
+                          category: item.category,
+                          icon: item.icon || 'sparkles',
+                          priority: item.priority || 'media',
+                          notes: item.notes,
+                          addedBy: currentAuthor,
+                        });
+                      }}
+                      className="min-h-[36px] px-3 rounded-xl bg-pink-600/35 hover:bg-pink-600/55 border border-pink-400/40 text-[11px] font-bold text-white shrink-0 cursor-pointer"
+                    >
+                      + Adicionar
+                    </button>
                   </div>
                 ))}
               </div>

@@ -106,112 +106,109 @@ export const INITIAL_COUPLE_CONFIG: CoupleConfig = {
   },
 };
 
-// 60+ Authentic Heartfelt Romantic Phrases & Poems
+// Authentic everyday phrases in natural São Paulo Brazilian Portuguese (all IDs preserved)
 export const INITIAL_PHRASES: Phrase[] = [
-  { id: 'p1', text: 'Eu não sabia que os sonhos existiam, até o dia que você chegou.', category: 'romantica' },
-  { id: 'p2', text: 'Se eu pudesse escolher de novo, escolheria você em todas as vidas possíveis.', category: 'romantica' },
+  { id: 'p1', text: 'Eu não imaginava que ia ficar tão apegado assim em alguém até conhecer você.', category: 'romantica' },
+  { id: 'p2', text: 'Se desse pra voltar no tempo, eu passaria por tudo de novo só pra te encontrar igual.', category: 'romantica' },
   { id: 'p3', text: 'O amor é paciente, o amor é bondoso. Não inveja, não se vangloria, não se orgulha.', category: 'biblica', reference: '1 Coríntios 13:4' },
-  { id: 'p4', text: 'Bom dia, meu amor! Acordei pensando no quanto seu sorriso ilumina meu mundo.', category: 'bom-dia' },
-  { id: 'p5', text: 'Boa noite, minha princesa. Que os seus sonhos sejam tão doces quanto a sua presença.', category: 'boa-noite' },
-  { id: 'p6', text: 'O seu abraço é o único lugar do mundo onde tudo faz sentido e o silêncio é paz.', category: 'carinho' },
-  { id: 'p7', text: 'Estar com você é como ouvir minha música favorita pela primeira vez todos os dias.', category: 'romantica' },
-  { id: 'p8', text: 'Caminhar com você torna qualquer tempestade suave e qualquer caminho mais bonito.', category: 'companheirismo' },
+  { id: 'p4', text: 'Bom dia, amor. Acordei pensando em você já logo cedo.', category: 'bom-dia' },
+  { id: 'p5', text: 'Boa noite, dorme bem. Amanhã a gente se fala de novo.', category: 'boa-noite' },
+  { id: 'p6', text: 'Ficar abraçado com você é a melhor parte da minha semana inteira.', category: 'carinho' },
+  { id: 'p7', text: 'Você é aquela pessoa que eu não enjoo nunca de conversar.', category: 'romantica' },
+  { id: 'p8', text: 'Qualquer dia pesado fica bem mais leve quando eu tô do seu lado.', category: 'companheirismo' },
   { id: 'p9', text: 'Acima de tudo, porém, revistam-se do amor, que é o elo perfeito.', category: 'biblica', reference: 'Colossenses 3:14' },
-  { id: 'p10', text: 'Você não é apenas o meu amor, é meu porto seguro, meu riso fácil e minha melhor escolha.', category: 'carinho' },
-  { id: 'p11', text: 'Amo o jeito como você ri das minhas piadas bobas e como seus olhos brilham quando está feliz.', category: 'carinho' },
-  { id: 'p12', text: 'Bom dia para a pessoa que transformou a minha vida em uma poesia diária.', category: 'bom-dia' },
-  { id: 'p13', text: 'Durma bem, meu coração. Lembre-se sempre de que estarei aqui amanhã e sempre por você.', category: 'boa-noite' },
-  { id: 'p14', text: 'Quando olho nos seus olhos, vejo todo o meu futuro refletido neles.', category: 'romantica' },
-  { id: 'p15', text: 'Obrigado por ser minha parceira de vida, minha melhor ouvinte e meu maior incentivo.', category: 'companheirismo' },
+  { id: 'p10', text: 'Além de namorada, você virou minha melhor amiga fácil.', category: 'carinho' },
+  { id: 'p11', text: 'Gosto demais de quando você ri das minhas besteiras sem graça.', category: 'carinho' },
+  { id: 'p12', text: 'Bom dia! Passando só pra te desejar um dia tranquilo e bem bom.', category: 'bom-dia' },
+  { id: 'p13', text: 'Descansa direitinho aí hoje. Qualquer coisa me chama, tá?', category: 'boa-noite' },
+  { id: 'p14', text: 'Quando eu penso no que eu quero daqui pra frente, você tá em tudo.', category: 'romantica' },
+  { id: 'p15', text: 'Valeu por me ouvir sempre e me apoiar até quando eu tô meio perdidão.', category: 'companheirismo' },
   { id: 'p16', text: 'O meu amado é meu, e eu sou dele.', category: 'biblica', reference: 'Cânticos 2:16' },
-  { id: 'p17', text: 'Você é a resposta mais bonita das minhas orações.', category: 'biblica' },
-  { id: 'p18', text: 'Mesmo nos dias mais difíceis, um minuto ao seu lado recarrega toda a minha alma.', category: 'carinho' },
-  { id: 'p19', text: 'Não importa a distância ou a rotina, o que sinto por você só cresce a cada pôr do sol.', category: 'romantica' },
-  { id: 'p20', text: 'Você tem um jeitinho único de fazer tudo ficar mais leve e mais colorido.', category: 'carinho' },
-  { id: 'p21', text: 'Prometo segurar a sua mão em cada passo do nosso caminho.', category: 'companheirismo' },
-  { id: 'p22', text: 'Bom dia! Lembre-se hoje do quanto você é forte, admirável e incrivelmente linda.', category: 'bom-dia' },
-  { id: 'p23', text: 'Boa noite. Deita a cabeça no travesseiro com a certeza de que você é amada além das palavras.', category: 'boa-noite' },
+  { id: 'p17', text: 'Acho que Deus acertou demais quando colocou você no meu caminho.', category: 'biblica' },
+  { id: 'p18', text: 'Mesmo num dia corrido em SP, falar cinco minutos com você já melhora tudo.', category: 'carinho' },
+  { id: 'p19', text: 'A rotina aperta às vezes, mas o que eu sinto por você só vai ficando mais forte.', category: 'romantica' },
+  { id: 'p20', text: 'Você tem um jeito de deixar qualquer rolê simples bom pra caramba.', category: 'carinho' },
+  { id: 'p21', text: 'Tô contigo no que der e vier, de verdade.', category: 'companheirismo' },
+  { id: 'p22', text: 'Bom dia, gata. Não esquece de comer direito e beber água hoje.', category: 'bom-dia' },
+  { id: 'p23', text: 'Boa noite! Deita tranquila sabendo que eu gosto muito de você.', category: 'boa-noite' },
   { id: 'p24', text: 'Tudo sofre, tudo crê, tudo espera, tudo suporta. O amor jamais acaba.', category: 'biblica', reference: '1 Coríntios 13:7-8' },
-  { id: 'p25', text: 'Eu te amo não apenas pelo que você é, mas pelo que sou quando estou com você.', category: 'romantica' },
-  { id: 'p26', text: 'Nossa história é a minha favorita de todas as que o universo já escreveu.', category: 'romantica' },
-  { id: 'p27', text: 'Adoro quando você me olha de canto de olho e dá aquele sorrisinho que só você sabe dar.', category: 'carinho' },
-  { id: 'p28', text: 'Você é o melhor capítulo da minha história.', category: 'romantica' },
-  { id: 'p29', text: 'Nas curvas do tempo, meu coração sempre vai encontrar o caminho de volta para você.', category: 'romantica' },
-  { id: 'p30', text: 'É maravilhoso saber que posso ser 100% eu mesmo ao seu lado, sem medos.', category: 'companheirismo' },
-  { id: 'p31', text: 'Bom dia, meu raio de sol. Que seu dia seja tão radiante e especial quanto você.', category: 'bom-dia' },
-  { id: 'p32', text: 'Que a paz do céu guarde seu sono nesta noite, meu amor.', category: 'boa-noite' },
+  { id: 'p25', text: 'Eu gosto muito de quem eu sou quando tô com você.', category: 'romantica' },
+  { id: 'p26', text: 'A nossa história é a coisa mais da hora que já aconteceu comigo.', category: 'romantica' },
+  { id: 'p27', text: 'Adoro quando você olha de lado e já dá aquela risadinha.', category: 'carinho' },
+  { id: 'p28', text: 'Você virou a melhor parte dos meus dias.', category: 'romantica' },
+  { id: 'p29', text: 'Não importa onde eu esteja, sempre dá vontade de voltar correndo pra você.', category: 'romantica' },
+  { id: 'p30', text: 'É muito bom poder ser eu mesmo do seu lado, sem precisar fingir nada.', category: 'companheirismo' },
+  { id: 'p31', text: 'Bom dia! Espero que o seu dia hoje renda e passe rapidinho.', category: 'bom-dia' },
+  { id: 'p32', text: 'Boa noite, meu bem. Deus cuide do seu descanso hoje.', category: 'boa-noite' },
   { id: 'p33', text: 'As muitas águas não podem apagar este amor, nem os rios afogá-lo.', category: 'biblica', reference: 'Cânticos 8:7' },
-  { id: 'p34', text: 'A cada dia que passa, descubro um novo motivo para me apaixonar de novo por você.', category: 'romantica' },
-  { id: 'p35', text: 'Minha parte favorita do dia é qualquer momento em que posso ouvir a sua voz.', category: 'carinho' },
-  { id: 'p36', text: 'Você me ensinou o que é amar com respeito, admiração e carinho de verdade.', category: 'romantica' },
-  { id: 'p37', text: 'Juntos somos mais fortes, mais felizes e infinitamente mais completos.', category: 'companheirismo' },
-  { id: 'p38', text: 'Espero que você nunca se esqueça do valor imenso que tem na minha vida.', category: 'carinho' },
-  { id: 'p39', text: 'Seu cheiro tem gosto de lar e calma no meio do caos.', category: 'carinho' },
-  { id: 'p40', text: 'Bom dia! Só passei para te lembrar que você é a dona do meu coração.', category: 'bom-dia' },
-  { id: 'p41', text: 'Feche os olhos e sinta o meu beijo de boa noite onde quer que você esteja.', category: 'boa-noite' },
+  { id: 'p34', text: 'Cada semana que passa eu descubro mais um motivo pra gostar ainda mais de você.', category: 'romantica' },
+  { id: 'p35', text: 'Adoro ouvir você me contando como foi seu dia, mesmo os detalhes bestas.', category: 'carinho' },
+  { id: 'p36', text: 'Com você eu aprendi a ter paciência, conversar direito e cuidar de verdade.', category: 'romantica' },
+  { id: 'p37', text: 'A gente junto funciona muito bem, sério.', category: 'companheirismo' },
+  { id: 'p38', text: 'Nunca esquece o quanto você faz diferença na minha vida.', category: 'carinho' },
+  { id: 'p39', text: 'Seu cheiro me dá uma paz gigante, parece que tudo desliga na hora.', category: 'carinho' },
+  { id: 'p40', text: 'Bom dia! Só passando pra falar que eu tô com saudade.', category: 'bom-dia' },
+  { id: 'p41', text: 'Fecha o olho e imagina um beijo meu aí de boa noite.', category: 'boa-noite' },
   { id: 'p42', text: 'Quem encontra uma esposa encontra algo excelente; recebeu uma bênção do Senhor.', category: 'biblica', reference: 'Provérbios 18:22' },
-  { id: 'p43', text: 'Com você, até os dias mais simples viram memórias inesquecíveis.', category: 'companheirismo' },
-  { id: 'p44', text: 'Meu amor por você não cabe em medidas, não tem prazo e nunca perde o brilho.', category: 'romantica' },
-  { id: 'p45', text: 'Eu conto os segundos até a hora de te ver de novo.', category: 'carinho' },
-  { id: 'p46', text: 'Você tem a alma mais linda que já conheci neste mundo.', category: 'carinho' },
-  { id: 'p47', text: 'Obrigado por cada abraço apertado quando eu mais precisei.', category: 'carinho' },
-  { id: 'p48', text: 'Deus foi generoso demais quando cruzou os nossos caminhos naquele dia.', category: 'biblica' },
-  { id: 'p49', text: 'Meu lugar preferido no universo é dentro do seu abraço quentinho.', category: 'carinho' },
-  { id: 'p50', text: 'Te amo ontem, te amo hoje e te amarei por todos os amanhãs que virão.', category: 'romantica' },
+  { id: 'p43', text: 'Com você, até não fazer nada no sofá vira um programa bom.', category: 'companheirismo' },
+  { id: 'p44', text: 'O que eu sinto por você não é fase não, é coisa de verdade.', category: 'romantica' },
+  { id: 'p45', text: 'Já tô contando as horas pra te ver de novo.', category: 'carinho' },
+  { id: 'p46', text: 'Você é uma pessoa muito boa de coração, dá orgulho de ver.', category: 'carinho' },
+  { id: 'p47', text: 'Valeu por cada abraço forte na hora que eu tava precisando.', category: 'carinho' },
+  { id: 'p48', text: 'Sou muito grato a Deus por ter colocado a gente na vida um do outro.', category: 'biblica' },
+  { id: 'p49', text: 'Meu lugar favorito é onde você estiver comigo.', category: 'carinho' },
+  { id: 'p50', text: 'Te amo hoje e vou continuar te amando nos próximos dias todos.', category: 'romantica' },
   { id: 'p51', text: '“Que não seja imortal, posto que é chama / Mas que seja infinito enquanto dure.”', category: 'poema', reference: 'Vinicius de Moraes' },
-  { id: 'p52', text: '“Eu amo tudo o que foi / Tudo o que já não é / A dor que já me não dói / A antiga e errônea fé...” Mas você é meu presente eterno.', category: 'poema', reference: 'Fernando Pessoa' },
-  { id: 'p53', text: '“Há um doce mistério no modo como a sua mão se encaixa perfeitamente na minha.”', category: 'romantica' },
-  { id: 'p54', text: '“Se o amor é uma arte, você é a mais sublime das obras-primas.”', category: 'poema' },
-  { id: 'p55', text: '“Em você encontrei meu lar, meu refúgio e o início de todos os meus melhores dias.”', category: 'romantica' },
-  { id: 'p56', text: 'Bom dia, amor da minha vida! Que hoje você encontre motivos para sorrir a cada esquina.', category: 'bom-dia' },
-  { id: 'p57', text: 'Boa noite, minha Samella. Descansa que amanhã teremos mais um dia para nos amarmos.', category: 'boa-noite' },
+  { id: 'p52', text: '“Eu amo tudo o que foi / Tudo o que já não é / A dor que já me não dói / A antiga e errônea fé...”', category: 'poema', reference: 'Fernando Pessoa' },
+  { id: 'p53', text: 'Gosto demais de andar de mão dada com você na rua.', category: 'romantica' },
+  { id: 'p54', text: 'Se eu pudesse escolher alguém pra dividir tudo, ia ser você de novo sem pensar.', category: 'romantica' },
+  { id: 'p55', text: 'Com você eu me sinto em casa, bem tranquilo mesmo.', category: 'romantica' },
+  { id: 'p56', text: 'Bom dia, amor! Que seu dia hoje seja bem leve e feliz.', category: 'bom-dia' },
+  { id: 'p57', text: 'Boa noite, Samella. Dorme bem que amanhã tem mais.', category: 'boa-noite' },
   { id: 'p58', text: '“Onde quer que fores, irei eu; e onde quer que pousares à noite, ali pousarei eu.”', category: 'biblica', reference: 'Rute 1:16' },
-  { id: 'p59', text: '“Para o mundo você pode ser uma pessoa, mas para mim você é o mundo inteiro.”', category: 'romantica' },
-  { id: 'p60', text: '“E no meio de tanta gente, foi no seu abraço que encontrei a paz que o mundo não me deu.”', category: 'carinho' },
+  { id: 'p59', text: 'Pra todo mundo você pode ser só mais uma pessoa, mas pra mim você é tudo.', category: 'romantica' },
+  { id: 'p60', text: 'No meio de tanta correria, é do seu lado que eu fico de boa de verdade.', category: 'carinho' },
 ];
 
-// 200+ Curated Romantic Daily Messages for Gabriel & Samella
+// 200+ Curated Daily Messages for Gabriel & Samella
 export const INITIAL_DAILY_MESSAGES: DailyMessage[] = ROMANTIC_DAILY_MESSAGES;
 
-// Classic archived letters preserved for pre-reset backup & optional reading
+// Archived letters rewritten in natural, informal SP Brazilian Portuguese (IDs preserved)
 export const LEGACY_ARCHIVE_LETTERS: Letter[] = [
   {
     id: 'l1',
-    title: 'O dia em que você mudou o meu mundo',
-    date: '12 de Junho de 2023',
-    excerpt: 'Lembro como se fosse ontem do momento em que percebi que minha vida nunca mais seria a mesma...',
-    content: `Minha Samella,
+    title: 'O dia em que tudo começou',
+    date: '12 de junho de 2023',
+    excerpt: 'Eu lembro direitinho de como era antes e como ficou depois que você chegou...',
+    content: `Oi, Samella,
 
-Lembro com absoluta clareza de como as coisas pareciam normais antes de você, e de como tudo ganhou cor e intensidade quando nossos caminhos se cruzaram. Desde aquele 12 de Junho, aprendi o verdadeiro significado de ter alguém ao lado não por acaso, mas por escolha diária e profunda.
+Parando pra pensar, antes de você era tudo meio normal, sabe? Aí desde aquele 12 de junho as coisas mudaram muito pra melhor. Eu aprendi o que é gostar de alguém de verdade e escolher tá junto todo dia, sem esforço.
 
-Você trouxe leveza para os meus dias pesados, risadas para os momentos tensos e uma paz que eu sequer sabia que existia. Olhar para você é ter a certeza de que Deus foi infinitamente bom comigo.
+Você deixou meus dias bem mais leves, me faz rir até quando eu tô estressado e me traz uma paz que eu nem sabia explicar direito. Sou muito grato a Deus por ter cruzado nossos caminhos.
 
-Obrigado por ser essa mulher tão doce, forte, inteligente e que me inspira a ser alguém melhor a cada amanhecer.
+Valeu por ser essa mulher firmeza, inteligente, carinhosa e que me faz querer ser um cara cada vez melhor.
 
-Com todo o meu amor,
+Te amo demais,
 Gabriel ♡`,
     read: false,
     isFavorite: false,
     rewardCoins: 5,
     tags: ['Início', 'Nosso Dia', 'Especial'],
-    hiddenSecret: 'Dica Secreta: Tocar no coração do contador revela uma surpresa! ♡',
   },
   {
     id: 'l2',
-    title: 'Para quando você tiver um dia difícil',
-    date: 'Para qualquer momento',
-    excerpt: 'Se as coisas estiverem pesadas hoje, abra esta carta e respire fundo...',
-    content: `Meu amor,
+    title: 'Pra quando você tiver num dia ruim',
+    date: 'Pra qualquer hora',
+    excerpt: 'Se hoje o dia tiver pesado demais, lê isso aqui com calma...',
+    content: `Amor,
 
-Se você está lendo isso em um dia em que as coisas não saíram como o planejado, quero que pare tudo por um minuto, feche os olhos e respire bem fundo.
+Se hoje as coisas não saíram do jeito que você queria, para um pouquinho, respira fundo e tenta não se cobrar tanto.
 
-Lembre-se de quem você é: uma mulher incrivelmente capaz, batalhadora, bondosa e cheia de luz. Os dias ruins passam, o cansaço passa, mas a sua essência brilhante permanece intacta.
+Eu vejo o quanto você corre atrás, o quanto você é capaz e o coração bom que você tem. Dia ruim passa, cansaço passa, mas você continua sendo incrível do mesmo jeito.
 
-Não se cobre tanto. Você já faz o seu melhor e eu sinto um orgulho indescritível de cada pequeno passo que você dá. Estou aqui segurando a sua mão, mesmo quando estivermos longe um do outro fisicamente.
+Tô muito orgulhoso de você, de verdade. Mesmo quando eu não tô aí pertinho na hora, pode contar comigo sempre. Logo mais a gente se vê e eu te dou um abraço bem apertado.
 
-Você nunca estará sozinha. Logo, logo estarei te abraçando bem apertado.
-
-Amo você infinitamente! ♡`,
+Te amo muito ♡`,
     read: false,
     isFavorite: false,
     rewardCoins: 5,
@@ -219,19 +216,18 @@ Amo você infinitamente! ♡`,
   },
   {
     id: 'l3',
-    title: 'Promessas que guardo no meu coração',
-    date: 'Eterno',
-    excerpt: 'Existem coisas que não mudam com o tempo, e o meu compromisso com você é uma delas...',
-    content: `Samella, minha vida,
+    title: 'O que eu quero cumprir com você',
+    date: 'Sempre',
+    excerpt: 'Umas coisas simples que eu prometo continuar fazendo pela gente...',
+    content: `Samella,
 
-Prometo continuar te ouvindo com a mesma atenção do primeiro dia.
-Prometo rir das suas piadas, te fazer cafuné até você dormir e secar qualquer lágrima que ousar cair dos seus olhos.
-Prometo sonhar os seus sonhos junto com você e comemorar cada conquista sua como se fosse a minha maior vitória.
-Prometo ser o seu refúgio, seu melhor amigo e seu companheiro leal em todas as estações da vida.
+Quero continuar te ouvindo com paciência igual no começo.
+Quero continuar rindo das suas piadas, te fazendo cafuné até você pegar no sono e tá do seu lado nas horas boas e nas chatas.
+Quero comemorar cada conquista sua junto com você e continuar sendo seu amigo antes de tudo.
 
-O que sinto por você não é passageiro; é uma construção diária feita de respeito, carinho e oração.
+O que eu sinto por você não é fogo de palha não. É coisa séria, de respeito, carinho e parceria todo dia.
 
-Você é o meu amor para sempre.`,
+Tô contigo sempre.`,
     read: false,
     isFavorite: false,
     rewardCoins: 5,
@@ -239,70 +235,70 @@ Você é o meu amor para sempre.`,
   },
   {
     id: 'l4',
-    title: 'Sobre as pequenas coisas que amo em você',
+    title: 'As coisas bobas que eu amo em você',
     date: 'Detalhes',
-    excerpt: 'Não são só as grandes coisas; é o jeito como você arruma o cabelo e fala sobre o que gosta...',
-    content: `Eu amo quando você fica empolgada contando sobre o seu dia.
-Amo quando você coloca a cabeça no meu ombro sem dizer nada.
-Amo o som da sua risada espontânea quando algo é muito engraçado.
-Amo seu coração generoso que sempre se preocupa com as pessoas ao seu redor.
-Amo o fato de você tornar qualquer lugar especial simplesmente por estar nele.
+    excerpt: 'Não é só nas datas grandes não, é no dia a dia mesmo...',
+    content: `Eu amo quando você fica animada me contando como foi seu dia.
+Amo quando você encosta a cabeça no meu ombro sem falar nada.
+Amo sua risada quando algo é muito engraçado.
+Amo o jeito que você se preocupa com quem você gosta.
+Amo como qualquer rolê normal fica bom só porque você tá junto.
 
-Você é linda de um jeito que vai muito além do que um espelho pode mostrar.
+Você é linda demais, por fora e por dentro.
 
-Com todo carinho do universo,
-Seu amor ♡`,
+Um beijo enorme,
+Gabriel ♡`,
     read: false,
     isFavorite: false,
     rewardCoins: 5,
-    tags: ['Detalhes', 'Elogios', 'Denguinho'],
+    tags: ['Detalhes', 'Elogios', 'Carinho'],
   },
   {
     id: 'l5',
-    title: 'Nosso futuro e nossos sonhos',
-    date: 'Visão',
-    excerpt: 'Quando fecho os olhos e penso em daqui a 10, 20 ou 50 anos, você sempre está lá...',
-    content: `Minha princesa,
+    title: 'A gente lá na frente',
+    date: 'Planos',
+    excerpt: 'Quando eu penso nos próximos anos, você tá em todos os planos...',
+    content: `Amor,
 
-Quando penso no futuro, não vejo apenas dias comuns; vejo nossa casa com o nosso cheiro, nossas viagens planejadas no meio da noite, nossos momentos de silêncio compartilhado no sofá e todas as histórias que ainda vamos colecionar.
+Quando eu penso no futuro, eu imagino a nossa casa do nosso jeito, nossas viagens marcadas meio em cima da hora, a gente jogado no sofá sem fazer nada e um monte de história boa pra contar.
 
-A vida é curta demais para não viver um amor de verdade, e tenho a maior certeza do mundo de que encontrei a pessoa certa para caminhar lado a lado até ficarmos bem velhinhos.
+A vida passa rápido demais pra não ficar perto de quem a gente gosta de verdade, e eu tenho certeza que é com você que eu quero seguir.
 
-Obrigado por sonhar junto comigo!`,
+Valeu por sonhar junto comigo.`,
     read: false,
     isFavorite: false,
     rewardCoins: 5,
-    tags: ['Futuro', 'Sonhos', 'Família'],
+    tags: ['Futuro', 'Sonhos', 'Casa'],
   },
   {
     id: 'l6',
-    title: 'Para quando você sentir saudades',
+    title: 'Quando bater saudade',
     date: 'Saudade',
-    excerpt: 'A distância física nunca diminui um sentimento que mora no fundo do peito...',
+    excerpt: 'Mesmo longe por alguns dias, não muda nada do que eu sinto...',
     content: `Samella,
 
-Se a saudade bater forte hoje, lembre-se de que a distância física nada pode contra o laço que construímos. Quando fecho os olhos, sinto o seu abraço quentinho e escuto o timbre suave da sua voz.
+Se a saudade bater forte hoje, dá uma olhada nas nossas fotos e lembra da gente rindo junto. Ficar longe uns dias é ruim mesmo, mas só aumenta a vontade de te ver de novo.
 
-Cada minuto longe é apenas uma contagem regressiva para estarmos juntos de novo. Não deixe o silêncio pesar; olhe para as nossas fotos, lembre das nossas conversas até tarde e saiba que meu pensamento está com você em cada batida do meu peito.
+Não fica chateada sozinha não. Me manda mensagem, me liga se quiser, que eu sempre dou um jeito de te ouvir.
 
-Logo estaremos juntinhos. Te amo mais do que ontem! ♡`,
+Logo mais a gente tá junto de novo. Te amo demais ♡`,
     read: false,
     isFavorite: false,
     rewardCoins: 5,
-    tags: ['Saudade', 'Carinho', 'Conexão'],
+    tags: ['Saudade', 'Carinho', 'Juntos'],
   },
   {
     id: 'l7',
-    title: 'A mulher extraordinária que você é',
+    title: 'O quanto eu te admiro',
     date: 'Admiração',
-    excerpt: 'Às vezes você esquece a força gigante e a beleza rara que carrega...',
-    content: `Minha linda Samella,
+    excerpt: 'Às vezes você esquece o tamanho da força que você tem...',
+    content: `Samella,
 
-Às vezes, na correria do dia a dia, a gente esquece de olhar no espelho e reconhecer a nossa própria grandiosidade. Mas eu nunca esqueço de admirar a mulher admirável que você é.
+Na correria do dia a dia a gente acaba esquecendo de olhar pro que já conquistou, mas eu vejo tudo e acho você foda demais.
 
-Sua determinação, sua delicadeza mesmo em meio a tempestades, sua honestidade e sua ternura são coisas que me deixam sem palavras. Você não é apenas a mulher que eu amo; é a pessoa que eu mais respeito neste mundo.
+Sua força, sua honestidade e o jeito que você trata todo mundo me dão muito orgulho. Eu não só te amo, eu respeito demais quem você é.
 
-Nunca duvide do seu potencial. O mundo é pequeno demais para o tamanho da sua luz! ♡`,
+Nunca duvida de você mesma não, porque você dá conta de tudo o que quiser.`,
     read: false,
     isFavorite: false,
     rewardCoins: 5,
@@ -310,50 +306,50 @@ Nunca duvide do seu potencial. O mundo é pequeno demais para o tamanho da sua l
   },
   {
     id: 'l8',
-    title: 'Nossos domingos preguiçosos e o valor da paz',
-    date: 'Simplicidade',
-    excerpt: 'Os melhores momentos da minha vida são os mais simples ao seu lado...',
-    content: `Meu dengo,
+    title: 'Nossos domingos de boa',
+    date: 'Paz',
+    excerpt: 'Não precisa de festa cara nem nada mirabolante pra ser perfeito...',
+    content: `Amor,
 
-A gente não precisa de grandes festas ou de viagens cinematográficas todos os dias para ser feliz. Meu momento mais precioso é aquele domingo simples em que a gente não faz quase nada: apenas divide um café, assiste a uma série boba e fica trocando carinho no sofá.
+A gente não precisa sair pra lugar chique toda hora pra ficar feliz. Meu rolê favorito mesmo é ficar de boa num domingo com você: comer alguma coisa gostosa, ver uma série qualquer e ficar junto no sofá.
 
-A paz que sinto ao deitar a cabeça no seu peito vale mais do que qualquer riqueza do mundo. Com você, o simples se torna o paraíso.
+É bom demais ter essa paz com você. Não troco isso por nada.
 
-Obrigado por ser minha calmaria diária. ♡`,
+Valeu por deixar minha vida mais tranquila ♡`,
     read: false,
     isFavorite: false,
     rewardCoins: 5,
-    tags: ['Paz', 'Simplicidade', 'Lar'],
+    tags: ['Paz', 'Simplicidade', 'Domingo'],
   },
   {
     id: 'l9',
-    title: 'O poder do seu abraço',
-    date: 'Refúgio',
-    excerpt: 'Existe uma cura que remédio nenhum traz, mas que seu abraço resolve em segundos...',
+    title: 'Seu abraço resolve tudo',
+    date: 'Abraço',
+    excerpt: 'Parece que quando você me abraça o resto do mundo dá uma pausa...',
     content: `Samella,
 
-Não sei que mágica você faz, mas quando você me abraça apertado, todas as preocupações do mundo parecem perder a força. Seu abraço é meu escudo contra o estresse, o cansaço e os medos.
+Não sei explicar, mas quando você me abraça forte, o estresse e o cansaço somem rapidinho. É muito bom ter alguém com quem a gente pode simplesmente descansar sem ficar pensando em problema.
 
-É o lugar onde posso desarmar todas as minhas defesas e simplesmente descansar. Prometo sempre ser esse mesmo abrigo para você quando os ventos soprarem forte.
+Quero sempre ser esse mesmo apoio pra você também quando o dia apertar.
 
-Você é o meu refúgio seguro! ♡`,
+Te amo demais ♡`,
     read: false,
     isFavorite: false,
     rewardCoins: 5,
-    tags: ['Abraço', 'Proteção', 'Cuidado'],
+    tags: ['Abraço', 'Cuidado', 'Paz'],
   },
   {
     id: 'l10',
-    title: 'Uma oração de gratidão por nós',
-    date: 'Fé & Amor',
-    excerpt: 'Agradeço todos os dias a Deus pelo presente precioso que é ter você...',
-    content: `Minha princesa,
+    title: 'Só agradecendo por nós dois',
+    date: 'Fé',
+    excerpt: 'Agradeço sempre a Deus por você tá na minha vida...',
+    content: `Amor,
 
-Todas as noites, quando fecho os olhos e converso com Deus, a primeira palavra que sai dos meus lábios é gratidão. Gratidão por Ele ter cruzado os nossos caminhos, por ter guardado o seu coração e por permitir que a gente construa um amor alicerçado no respeito, na fé e na verdade.
+Toda vez que eu falo com Deus, uma das primeiras coisas que eu agradeço é por você. Por Ele ter colocado a gente na vida um do outro e por a gente tá construindo algo baseado em respeito, carinho e verdade.
 
-Que o Senhor continue abençoando nossos passos, protegendo nossos planos e fortalecendo nosso vínculo a cada novo dia.
+Que Ele continue cuidando da gente, dos nossos planos e abençoando tudo o que a gente quer viver junto.
 
-Com todo o meu amor e minhas bênçãos,
+Com amor,
 Gabriel ♡`,
     read: false,
     isFavorite: false,
@@ -362,16 +358,16 @@ Gabriel ♡`,
   },
   {
     id: 'l11',
-    title: 'O som da sua risada',
+    title: 'A sua risada',
     date: 'Alegria',
-    excerpt: 'Se eu pudesse escolher um som para ouvir pela eternidade, seria a sua risada...',
-    content: `Minha Samella,
+    excerpt: 'Não tem nada mais da hora do que conseguir te fazer rir...',
+    content: `Samella,
 
-Nada no mundo tem mais graça do que quando eu consigo te fazer rir daquela piada sem sentido ou daquela careta boba. A sua risada sincera é o som mais gostoso do universo. Ela ilumina o ambiente e faz qualquer tristeza ir embora num estalar de dedos.
+Nada me deixa mais feliz do que soltar alguma besteira e ver você rachando de rir. Sua risada é boa demais de ouvir, muda o clima da hora.
 
-Prometo fazer de tudo, todos os dias, para que você tenha sempre motivos para sorrir assim.
+Vou continuar fazendo careta e falando besteira só pra ver você sorrindo assim sempre.
 
-Seu bobo apaixonado,
+Te amo,
 Gabriel ♡`,
     read: false,
     isFavorite: false,
@@ -380,21 +376,20 @@ Gabriel ♡`,
   },
   {
     id: 'l12',
-    title: 'Pacto de Amor Eterno: Nós dois contra o mundo',
-    date: 'Para Sempre',
-    excerpt: 'Um pacto selado na lealdade, no respeito e na certeza de que somos um só...',
+    title: 'Nós dois na mesma equipe',
+    date: 'Parceria',
+    excerpt: 'Independente do que acontecer, a gente resolve junto...',
     content: `Samella,
 
-Esta carta é um lembrete solene e apaixonado do nosso pacto:
-Não importa o que aconteça lá fora, não importam as mudanças do mundo ou os desafios que a vida colocar à nossa frente, nós somos uma equipe. Nós conversamos, nós nos perdoamos, nós aprendemos juntos e nós nunca soltamos a mão um do outro.
+Só queria deixar isso salvo aqui: aconteça o que acontecer lá fora, a gente é parceiro. A gente conversa, resolve na calma, aprende um com o outro e segue junto.
 
-Eu escolho você hoje, escolho amanhã e escolherei em cada dia que Deus me conceder fôlego.
+Eu escolho você hoje, amanhã e em todos os dias que vierem pela frente.
 
-Você é o meu amor eterno. ♡`,
+Te amo muito ♡`,
     read: false,
     isFavorite: false,
     rewardCoins: 8,
-    tags: ['Pacto', 'Lealdade', 'Eternidade'],
+    tags: ['Parceria', 'Lealdade', 'Amor'],
   },
 ];
 

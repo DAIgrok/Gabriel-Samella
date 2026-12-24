@@ -46,6 +46,7 @@ export interface DailyProgressState {
 const PROGRESSION_STORAGE_KEY = 'nm_player_progression_v1';
 const DAILY_PROGRESS_STORAGE_KEY = 'nm_daily_progress_v1';
 const UPDATE_EVENT = 'nm:progression-updated';
+const LOCAL_MUTATION_EVENT = 'nm:progression-local-mutated';
 export const CURRENT_LAUNCH_RESET_ID = 'launch-2026-12-24-final';
 export const LAUNCH_RESET_SENTINEL_KEY = 'nm_launch_reset_done_id';
 
@@ -415,7 +416,7 @@ export function loadProgressionState(): PlayerProgressionState {
   };
 }
 
-export function saveProgressionState(state: PlayerProgressionState): void {
+export function saveProgressionState(state: PlayerProgressionState, isRemote = false): void {
   try {
     window.localStorage.setItem(PROGRESSION_STORAGE_KEY, JSON.stringify(state));
   } catch {
@@ -423,6 +424,9 @@ export function saveProgressionState(state: PlayerProgressionState): void {
   }
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(UPDATE_EVENT));
+    if (!isRemote) {
+      window.dispatchEvent(new CustomEvent(LOCAL_MUTATION_EVENT));
+    }
   }
 }
 
@@ -452,7 +456,7 @@ export function loadDailyProgress(): DailyProgressState {
   };
 }
 
-export function saveDailyProgress(progress: DailyProgressState): void {
+export function saveDailyProgress(progress: DailyProgressState, isRemote = false): void {
   try {
     window.localStorage.setItem(DAILY_PROGRESS_STORAGE_KEY, JSON.stringify(progress));
   } catch {
@@ -460,7 +464,68 @@ export function saveDailyProgress(progress: DailyProgressState): void {
   }
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(UPDATE_EVENT));
+    if (!isRemote) {
+      window.dispatchEvent(new CustomEvent(LOCAL_MUTATION_EVENT));
+    }
   }
+}
+
+export function applyRemoteProgression(
+  progression?: Partial<PlayerProgressionState> | null,
+  daily?: Partial<DailyProgressState> | null
+): void {
+  if (typeof window === 'undefined') return;
+  let changed = false;
+
+  if (progression && typeof progression === 'object') {
+    const xp = Math.max(0, Math.round(Number(progression.xp) || 0));
+    const { level } = computeLevelFromXp(xp);
+    const normalized: PlayerProgressionState = {
+      xp,
+      level,
+      streakDays: Math.max(0, Math.round(Number(progression.streakDays) || 0)),
+      lastClaimDate: typeof progression.lastClaimDate === 'string' ? progression.lastClaimDate : null,
+      totalDailyClaimed: Math.max(0, Math.round(Number(progression.totalDailyClaimed) || 0)),
+      missionsHidden: Boolean(progression.missionsHidden),
+      retroBonusApplied: Boolean(progression.retroBonusApplied),
+    };
+    try {
+      window.localStorage.setItem(PROGRESSION_STORAGE_KEY, JSON.stringify(normalized));
+      changed = true;
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  if (daily && typeof daily === 'object' && typeof daily.dateKey === 'string') {
+    const today = getTodayDateKey();
+    if (daily.dateKey === today) {
+      const normalizedDaily: DailyProgressState = {
+        dateKey: today,
+        counts: daily.counts && typeof daily.counts === 'object' ? { ...daily.counts } : {},
+        visitedTabs: Array.isArray(daily.visitedTabs) ? daily.visitedTabs.slice(0, 40) : [],
+        claimedIds: Array.isArray(daily.claimedIds) ? daily.claimedIds.slice(0, 40) : [],
+      };
+      try {
+        window.localStorage.setItem(DAILY_PROGRESS_STORAGE_KEY, JSON.stringify(normalizedDaily));
+        changed = true;
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }
+
+  if (changed) {
+    window.dispatchEvent(new CustomEvent(UPDATE_EVENT));
+  }
+}
+
+export function subscribeLocalProgressionMutations(listener: () => void): () => void {
+  if (typeof window === 'undefined') return () => undefined;
+  window.addEventListener(LOCAL_MUTATION_EVENT, listener);
+  return () => {
+    window.removeEventListener(LOCAL_MUTATION_EVENT, listener);
+  };
 }
 
 export function trackDailyAction(

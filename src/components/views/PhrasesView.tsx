@@ -36,7 +36,7 @@ export const PhrasesView: React.FC = () => {
   const handleCopy = (phrase: Phrase) => {
     navigator.clipboard.writeText(phrase.text);
     setCopiedId(phrase.id);
-    showToast('Frase copiada com sucesso! ♡', 'heart');
+    showToast('Frase copiada! ♡', 'heart');
     triggerHeartExplosion();
     setTimeout(() => setCopiedId(null), 2000);
   };
@@ -53,13 +53,13 @@ export const PhrasesView: React.FC = () => {
       <div className="text-center space-y-1">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-500/20 border border-pink-400/30 text-xs font-semibold text-pink-300 mb-1">
           <BookHeart className="w-3.5 h-3.5" />
-          <span>Palavras guardadas</span>
+          <span>Do meu jeito</span>
         </div>
         <h2 className="text-2xl md:text-3xl font-bold text-white font-display">
-          Coisas que eu te diria ♡
+          Coisas que eu diria ♡
         </h2>
         <p className="text-xs md:text-sm text-purple-200/70">
-          Um monte de jeitos simples de te lembrar que você mora no meu coração.
+          Umas frases que eu sempre falo ou penso quando lembro de você.
         </p>
       </div>
 
@@ -70,7 +70,7 @@ export const PhrasesView: React.FC = () => {
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar uma palavra especial (ex: abraço, sorriso, Deus)..."
+          placeholder="Procurar alguma frase (ex: abraço, risada, Deus)..."
           className="w-full pl-10 pr-4 py-3 rounded-2xl bg-purple-950/60 border border-purple-500/30 text-sm text-white focus:outline-none focus:border-pink-400 backdrop-blur-md"
         />
       </div>

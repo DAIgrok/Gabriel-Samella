@@ -44,6 +44,7 @@ import {
   StoreItem,
   TimeCapsuleItem,
 } from '../types';
+import { DailyProgressState, PlayerProgressionState } from '../utils/progressionSystem';
 
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
@@ -226,9 +227,12 @@ export interface CloudWorldPayload {
   aquariumState?: AquariumState;
   seasonalState?: SeasonalState;
   missionsState?: MissionsState;
+  playerProgression?: PlayerProgressionState;
+  dailyProgress?: DailyProgressState;
   lastMysteryChestAt?: number;
   legacyResetBackup?: LegacyResetBackup;
   launchResetId?: string;
+  updatedAtMs?: number;
   createdAt?: Timestamp | ReturnType<typeof serverTimestamp>;
   updatedAt?: Timestamp | ReturnType<typeof serverTimestamp>;
 }
@@ -293,13 +297,21 @@ export async function loadCloudWorld(): Promise<CloudWorldPayload | null> {
       'loadCloudWorld'
     );
     if (!snap.exists()) return null;
-    return snap.data() as CloudWorldPayload;
+    const raw = snap.data() as CloudWorldPayload;
+    const tsMs =
+      typeof raw.updatedAtMs === 'number' && Number.isFinite(raw.updatedAtMs)
+        ? raw.updatedAtMs
+        : raw.updatedAt && typeof (raw.updatedAt as { toMillis?: () => number }).toMillis === 'function'
+        ? (raw.updatedAt as { toMillis: () => number }).toMillis()
+        : 0;
+    return { ...raw, updatedAtMs: tsMs };
   } catch (error) {
     if (isFirestoreUnavailableError(error)) {
       warnFirestoreOfflineOnce('loadCloudWorld');
       return null;
     }
-    handleFirestoreError(error, OperationType.GET, path);
+    console.warn('Firestore loadCloudWorld notice:', error);
+    return null;
   }
 }
 
@@ -309,7 +321,14 @@ export function subscribeCloudWorld(onUpdate: (data: CloudWorldPayload) => void)
     docRef,
     (snap) => {
       if (snap.metadata.hasPendingWrites || !snap.exists()) return;
-      onUpdate(snap.data() as CloudWorldPayload);
+      const raw = snap.data() as CloudWorldPayload;
+      const tsMs =
+        typeof raw.updatedAtMs === 'number' && Number.isFinite(raw.updatedAtMs)
+          ? raw.updatedAtMs
+          : raw.updatedAt && typeof (raw.updatedAt as { toMillis?: () => number }).toMillis === 'function'
+          ? (raw.updatedAt as { toMillis: () => number }).toMillis()
+          : 0;
+      onUpdate({ ...raw, updatedAtMs: tsMs });
     },
     (err) => {
       if (isFirestoreUnavailableError(err)) {
@@ -482,9 +501,12 @@ export interface SaveCloudInput {
   aquariumState: AquariumState;
   seasonalState: SeasonalState;
   missionsState: MissionsState;
+  playerProgression?: PlayerProgressionState;
+  dailyProgress?: DailyProgressState;
   lastMysteryChestAt?: number;
   legacyResetBackup?: LegacyResetBackup;
   launchResetId?: string;
+  updatedAtMs?: number;
   initialPhotoIds: Set<string>;
   initialSongIds: Set<string>;
 }
@@ -617,6 +639,35 @@ export async function saveCloudWorld(input: SaveCloudInput): Promise<boolean> {
       aquariumState: input.aquariumState,
       seasonalState: input.seasonalState,
       missionsState: input.missionsState,
+      ...(input.playerProgression
+        ? {
+            playerProgression: {
+              xp: Math.max(0, Math.round(input.playerProgression.xp || 0)),
+              level: Math.max(1, Math.round(input.playerProgression.level || 1)),
+              streakDays: Math.max(0, Math.round(input.playerProgression.streakDays || 0)),
+              lastClaimDate: input.playerProgression.lastClaimDate || null,
+              totalDailyClaimed: Math.max(0, Math.round(input.playerProgression.totalDailyClaimed || 0)),
+              missionsHidden: Boolean(input.playerProgression.missionsHidden),
+              retroBonusApplied: Boolean(input.playerProgression.retroBonusApplied),
+            },
+          }
+        : {}),
+      ...(input.dailyProgress
+        ? {
+            dailyProgress: {
+              dateKey: String(input.dailyProgress.dateKey || '').slice(0, 16),
+              counts: input.dailyProgress.counts || {},
+              visitedTabs: Array.isArray(input.dailyProgress.visitedTabs)
+                ? input.dailyProgress.visitedTabs.slice(0, 40)
+                : [],
+              claimedIds: Array.isArray(input.dailyProgress.claimedIds)
+                ? input.dailyProgress.claimedIds.slice(0, 40)
+                : [],
+            },
+          }
+        : {}),
+      lastMysteryChestAt: Math.max(0, Math.round(Number.isFinite(input.lastMysteryChestAt) ? (input.lastMysteryChestAt || 0) : 0)),
+      updatedAtMs: Math.max(0, Math.round(input.updatedAtMs ?? Date.now())),
       ...(input.legacyResetBackup ? { legacyResetBackup: input.legacyResetBackup } : {}),
       ...(input.launchResetId ? { launchResetId: input.launchResetId } : {}),
     });
@@ -641,7 +692,8 @@ export async function saveCloudWorld(input: SaveCloudInput): Promise<boolean> {
       warnFirestoreOfflineOnce('saveCloudWorld');
       return false;
     }
-    handleFirestoreError(error, OperationType.WRITE, path);
+    console.warn('Firestore saveCloudWorld notice:', error);
+    return false;
   }
 }
 

@@ -41,10 +41,9 @@ export const LettersView: React.FC = () => {
   const [isWriting, setIsWriting] = useState(false);
   const [showArchiveModal, setShowArchiveModal] = useState(false);
 
-  // Two-way letter composer state
-  const [senderChoice, setSenderChoice] = useState<CouplePerson>('Gabriel');
-  const sender: CouplePerson = isSpectator ? 'Gabriel' : senderChoice;
-  const recipient: CouplePerson = sender === 'Gabriel' ? 'Samella' : 'Gabriel';
+  // Author automatically comes from login passcode (2010 = Gabriel, 120623 = Samella)
+  const sender: CouplePerson = isSpectator ? 'Gabriel' : 'Samella';
+  const recipient: CouplePerson = isSpectator ? 'Samella' : 'Gabriel';
   const [newTitle, setNewTitle] = useState('');
   const [newContent, setNewContent] = useState('');
   const [newExcerpt, setNewExcerpt] = useState('');
@@ -183,11 +182,11 @@ export const LettersView: React.FC = () => {
           </div>
         )}
 
-        {/* Antique Handwritten Signature & Footer */}
+        {/* Signature & Footer */}
         <div className="relative z-10 pt-5 mt-auto border-t border-[#8b5e2b]/30 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-center sm:text-left">
             <span className="block text-[11px] uppercase tracking-widest text-[#6d4520]">
-              Selado com todo amor por
+              De
             </span>
             <span className="font-romantic text-3xl text-[#6e1225] leading-none block mt-1">
               {selectedLetter.sender || selectedLetter.authorName || config.myName} ♡
@@ -199,7 +198,7 @@ export const LettersView: React.FC = () => {
             onClick={() => setSelectedLetter(null)}
             className="px-6 min-h-[44px] rounded-xl bg-[#6e1225] hover:bg-[#881830] text-[#f9e7c5] text-xs font-bold tracking-wide shadow-md transition-all cursor-pointer"
           >
-            Guardar no Coração
+            Fechar
           </button>
         </div>
       </motion.div>
@@ -221,7 +220,7 @@ export const LettersView: React.FC = () => {
         <div className="flex items-center justify-between pb-3 border-b border-purple-500/20 mb-4">
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <Feather className="w-4 h-4 text-pink-400" />
-            <span>Nova Carta Real do Casal</span>
+            <span>Escrever uma carta</span>
           </h3>
           <button
             type="button"
@@ -234,40 +233,9 @@ export const LettersView: React.FC = () => {
         </div>
 
         <form onSubmit={handleCreateLetter} className="space-y-4">
-          {isSpectator ? (
-            <div className="p-3 rounded-xl bg-pink-600/20 border border-pink-400/40 text-xs font-semibold text-pink-100">
-              Enviando como Gabriel para Samella
-            </div>
-          ) : (
-            <div>
-              <label className="text-xs text-purple-300 block mb-1.5">
-                Quem está escrevendo agora?
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {(['Gabriel', 'Samella'] as CouplePerson[]).map((person) => {
-                  const target = person === 'Gabriel' ? 'Samella' : 'Gabriel';
-                  const active = sender === person;
-                  return (
-                    <button
-                      key={person}
-                      type="button"
-                      onClick={() => setSenderChoice(person)}
-                      className={`min-h-[48px] py-2 px-3 rounded-xl text-xs font-bold border transition cursor-pointer flex flex-col items-center justify-center ${
-                        active
-                          ? 'bg-pink-600/35 border-pink-400 text-white shadow'
-                          : 'glass-panel border-purple-500/25 text-purple-300 hover:text-white'
-                      }`}
-                    >
-                      <span>Sou {person}</span>
-                      <span className="text-[10px] font-normal text-pink-200/80">
-                        Enviar para {target}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <div className="p-3 rounded-xl bg-pink-600/18 border border-pink-400/35 text-xs font-semibold text-pink-100">
+            Vai de {sender} para {recipient} (pela sua senha)
+          </div>
 
           <div>
             <label className="text-xs text-purple-300 block mb-1">Título da Carta</label>
@@ -287,21 +255,21 @@ export const LettersView: React.FC = () => {
               type="text"
               value={newExcerpt}
               onChange={(e) => setNewExcerpt(e.target.value)}
-              placeholder="Uma prévia carinhosa na capa do envelope..."
+              placeholder="Uma frase curta pra aparecer na capa..."
               className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-purple-950/70 border border-purple-500/30 text-white text-sm focus:outline-none focus:border-pink-400"
             />
           </div>
 
           <div>
             <label className="text-xs text-purple-300 block mb-1">
-              Carta Completa (sem limite de palavras)
+              O que você quer falar (sem limite)
             </label>
             <textarea
               required
               rows={7}
               value={newContent}
               onChange={(e) => setNewContent(e.target.value)}
-              placeholder={`Escreva do coração para ${recipient}...`}
+              placeholder={`Escreve aí o que você tá sentindo pra ${recipient}...`}
               className="w-full px-3.5 py-2.5 rounded-xl bg-purple-950/70 border border-purple-500/30 text-white text-sm focus:outline-none focus:border-pink-400 resize-y min-h-[150px]"
             />
           </div>
@@ -402,13 +370,13 @@ export const LettersView: React.FC = () => {
       <div className="text-center space-y-1">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-500/20 border border-pink-400/30 text-xs font-semibold text-pink-300 mb-1">
           <WaxSealIcon className="w-3.5 h-3.5" />
-          <span>Correio de Amor · Gabriel ↔ Samella</span>
+          <span>Gabriel ↔ Samella</span>
         </div>
         <h2 className="text-2xl md:text-3xl font-bold text-white font-display">
-          Nossas Cartas Reais ♡
+          Nossas cartas ♡
         </h2>
         <p className="text-xs md:text-sm text-purple-200/75 flex items-center justify-center gap-1.5 flex-wrap">
-          <span>Escrevam um para o outro com sincronização em tempo real. Abrir uma carta nova rende +2</span>
+          <span>Pra gente deixar uns recados salvos um pro outro. Abrir uma carta nova rende +2</span>
           <DiamondGemIcon className="w-3.5 h-3.5 inline-block" />
         </p>
       </div>

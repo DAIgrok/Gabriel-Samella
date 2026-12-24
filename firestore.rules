@@ -51,7 +51,12 @@ service cloud.firestore {
           'aquariumState',
           'seasonalState',
           'missionsState',
+          'playerProgression',
+          'dailyProgress',
+          'lastMysteryChestAt',
           'legacyResetBackup',
+          'launchResetId',
+          'updatedAtMs',
           'createdAt',
           'updatedAt'
         ])
@@ -81,7 +86,37 @@ service cloud.firestore {
         && (!('aquariumState' in data) || (data.aquariumState is map && data.aquariumState.keys().size() <= 16))
         && (!('seasonalState' in data) || (data.seasonalState is map && data.seasonalState.keys().size() <= 10))
         && (!('missionsState' in data) || (data.missionsState is map && data.missionsState.keys().size() <= 12))
-        && (!('legacyResetBackup' in data) || (data.legacyResetBackup is map && data.legacyResetBackup.keys().size() <= 8));
+        && (!('playerProgression' in data) || (
+          data.playerProgression is map
+          && data.playerProgression.keys().size() <= 12
+          && data.playerProgression.keys().hasOnly([
+            'xp',
+            'level',
+            'streakDays',
+            'lastClaimDate',
+            'totalDailyClaimed',
+            'missionsHidden',
+            'retroBonusApplied'
+          ])
+        ))
+        && (!('dailyProgress' in data) || (
+          data.dailyProgress is map
+          && data.dailyProgress.keys().size() <= 10
+          && data.dailyProgress.keys().hasOnly([
+            'dateKey',
+            'counts',
+            'visitedTabs',
+            'claimedIds'
+          ])
+          && (!('dateKey' in data.dailyProgress) || (data.dailyProgress.dateKey is string && data.dailyProgress.dateKey.size() <= 16))
+          && (!('counts' in data.dailyProgress) || (data.dailyProgress.counts is map && data.dailyProgress.counts.keys().size() <= 40))
+          && (!('visitedTabs' in data.dailyProgress) || (data.dailyProgress.visitedTabs is list && data.dailyProgress.visitedTabs.size() <= 40))
+          && (!('claimedIds' in data.dailyProgress) || (data.dailyProgress.claimedIds is list && data.dailyProgress.claimedIds.size() <= 40))
+        ))
+        && (!('lastMysteryChestAt' in data) || (data.lastMysteryChestAt is int && data.lastMysteryChestAt >= 0 && data.lastMysteryChestAt <= 9999999999999))
+        && (!('legacyResetBackup' in data) || (data.legacyResetBackup is map && data.legacyResetBackup.keys().size() <= 8))
+        && (!('launchResetId' in data) || (data.launchResetId is string && data.launchResetId.size() <= 80))
+        && (!('updatedAtMs' in data) || (data.updatedAtMs is int && data.updatedAtMs >= 0 && data.updatedAtMs <= 9999999999999));
     }
 
     function isValidSharedPhoto(data) {
@@ -165,7 +200,12 @@ service cloud.firestore {
           'aquariumState',
           'seasonalState',
           'missionsState',
+          'playerProgression',
+          'dailyProgress',
+          'lastMysteryChestAt',
           'legacyResetBackup',
+          'launchResetId',
+          'updatedAtMs',
           'updatedAt'
         ]);
 

@@ -77,11 +77,15 @@ import { soundEngine } from '../utils/audioSynth';
 import { resolveActiveSeasonalEvent, SeasonalThemeMeta } from '../utils/seasonalEngine';
 import { captureCanvasSnapshotWithFrame } from '../utils/virtualCamera';
 import {
+  applyRemoteProgression,
   CURRENT_LAUNCH_RESET_ID,
   getLevelTitle,
   grantPlayerXp,
   LAUNCH_RESET_SENTINEL_KEY,
+  loadDailyProgress,
+  loadProgressionState,
   resetProgressionForLaunch,
+  subscribeLocalProgressionMutations,
 } from '../utils/progressionSystem';
 import { realAudio } from '../services/realAudio';
 import { deleteMediaBlob } from '../services/localMediaStore';
@@ -769,6 +773,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const cloudHydratedRef = useRef(false);
   const isApplyingRemoteRef = useRef(false);
   const lastSyncedSignatureRef = useRef<string>('');
+  const lastAppliedUpdatedAtMsRef = useRef<number>(0);
+  const lastRefreshAtRef = useRef<number>(0);
+  const hasSubscribedOnceRef = useRef<boolean>(false);
+  const pendingPersistFnRef = useRef<(() => void) | null>(null);
+  const [progressionSyncVersion, setProgressionSyncVersion] = useState(0);
   const isFloatingChatOpenRef = useRef(false);
   const extendedViewRef = useRef<ExtendedView>('inicio');
   const viewStackRef = useRef<ExtendedView[]>([]);
@@ -844,8 +853,24 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const applyCloudPayload = (cloud: CloudWorldPayload, isLiveUpdate = false) => {
     if (!cloud) return;
 
+    const incomingTs =
+      typeof cloud.updatedAtMs === 'number' && Number.isFinite(cloud.updatedAtMs)
+        ? cloud.updatedAtMs
+        : 0;
+    if (
+      isLiveUpdate &&
+      incomingTs > 0 &&
+      lastAppliedUpdatedAtMsRef.current > 0 &&
+      incomingTs < lastAppliedUpdatedAtMsRef.current
+    ) {
+      return;
+    }
+
     if (isLiveUpdate) {
       isApplyingRemoteRef.current = true;
+    }
+    if (incomingTs > 0) {
+      lastAppliedUpdatedAtMsRef.current = Math.max(lastAppliedUpdatedAtMsRef.current, incomingTs);
     }
 
     setJourneyStarted(Boolean(cloud.journeyStarted));
@@ -1118,6 +1143,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         ...cloud.missionsState,
       });
     }
+
+    if (cloud.playerProgression || cloud.dailyProgress) {
+      applyRemoteProgression(cloud.playerProgression, cloud.dailyProgress);
+    }
   };
 
   const triggerChatNotificationAlert = (incomingMsg: ChatMessage) => {
@@ -1163,90 +1192,70 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   useEffect(() => {
     let active = true;
     let unsubscribeWorldLive: (() => void) | null = null;
+    let unsubscribeFirestoreLive: (() => void) | null = null;
     let unsubscribeMessagesLive: (() => void) | null = null;
     let unsubscribePhotosLive: (() => void) | null = null;
     let unsubscribeSongsLive: (() => void) | null = null;
 
-    const bootstrapCloud = async () => {
+    const pickFreshestWorld = (
+      supaWorld: CloudWorldPayload | null,
+      fireWorld: CloudWorldPayload | null
+    ): CloudWorldPayload | null => {
+      if (supaWorld && !fireWorld) return supaWorld;
+      if (!supaWorld && fireWorld) return fireWorld;
+      if (!supaWorld && !fireWorld) return null;
+      const supaTs = supaWorld!.updatedAtMs || 0;
+      const fireTs = fireWorld!.updatedAtMs || 0;
+      if (supaTs > 0 && fireTs > 0 && supaTs !== fireTs) {
+        return supaTs > fireTs ? supaWorld! : fireWorld!;
+      }
+      if ((supaWorld!.coins || 0) !== (fireWorld!.coins || 0)) {
+        return (supaWorld!.coins || 0) >= (fireWorld!.coins || 0) ? supaWorld! : fireWorld!;
+      }
+      return supaWorld!;
+    };
+
+    const refreshCloudWorld = async (force = false) => {
+      const now = Date.now();
+      if (!force && now - lastRefreshAtRef.current < 1200) return;
+      lastRefreshAtRef.current = now;
       try {
-        const [supaWorld, supaMessages, supaPhotos, cloudPhotos, supaSongs] = await Promise.all([
-          loadSupabaseWorld(),
-          loadSupabaseMessages(),
-          loadSupabasePhotos(),
-          loadCloudPhotos().catch(() => [] as MemoryPhoto[]),
-          loadSupabaseSongs(),
+        const [supaWorld, fireWorld] = await Promise.all([
+          loadSupabaseWorld().catch(() => null),
+          loadCloudWorld().catch(() => null),
         ]);
         if (!active) return;
+        const freshest = pickFreshestWorld(supaWorld, fireWorld);
+        if (freshest) {
+          applyCloudPayload(freshest, true);
+        }
+      } catch {
+        // Ignore transient offline errors on resume
+      }
+    };
 
-        const cloudLaunchId = supaWorld?.launchResetId;
-        const localLaunchId =
-          typeof window !== 'undefined'
-            ? window.localStorage.getItem(LAUNCH_RESET_SENTINEL_KEY)
-            : null;
-        const shouldRunOneTimeLaunchReset =
-          localLaunchId !== CURRENT_LAUNCH_RESET_ID &&
-          cloudLaunchId !== CURRENT_LAUNCH_RESET_ID;
-
-        if (shouldRunOneTimeLaunchReset) {
-          // One-time pre-launch progress reset — preserves real photos, songs, passcodes, and config!
-          resetProgressionForLaunch();
-          const preservedConfig = supaWorld?.config || config;
-          const preservedGlb = preservedConfig?.customGlbModels || readLocalCustomGlbModels();
-          writeLocalCustomGlbModels(preservedGlb);
+    const bootstrapCloud = async () => {
+      try {
+        const [supaWorld, fireWorld, supaMessages, supaPhotos, cloudPhotos, supaSongs] =
           await Promise.all([
-            clearSupabaseWorld(preservedGlb, {
-              launchResetId: CURRENT_LAUNCH_RESET_ID,
-              preservedConfig,
-            }).catch(() => {}),
-            clearCloudWorld(preservedGlb).catch(() => {}),
+            loadSupabaseWorld().catch(() => null),
+            loadCloudWorld().catch(() => null),
+            loadSupabaseMessages().catch(() => [] as ChatMessage[]),
+            loadSupabasePhotos().catch(() => [] as MemoryPhoto[]),
+            loadCloudPhotos().catch(() => [] as MemoryPhoto[]),
+            loadSupabaseSongs().catch(() => [] as Song[]),
           ]);
-          setJourneyStarted(false);
-          setCoins(0);
-          setCurrentDailyIndex(0);
-          setAchievements(INITIAL_ACHIEVEMENTS.map((a) => ({ ...a })));
-          setStoreItems(INITIAL_STORE_ITEMS.map((i) => ({ ...i })));
-          setEasterEggs(INITIAL_EASTER_EGGS.map((e) => ({ ...e })));
-          setGameRecords({
-            gamesPlayed: 0,
-            bestQuizScore: 0,
-            bestMemoryMoves: 0,
-            ticTacToeWins: 0,
-            bestHearts: 0,
-            highestScore: 0,
-            dailyPlayDate: '',
-            dailyRewardsCount: {},
-            lastRewardAt: {},
-          });
-          setLastMysteryChestAt(0);
-          lastWheelSpinRef.current = 0;
-          setMissionsState({ ...INITIAL_MISSIONS_STATE });
-          setDailyWheel({ ...INITIAL_DAILY_WHEEL });
-          setTreeWaterCount(0);
-          setTreeState({ ...INITIAL_TREE_STATE });
-          setKitten({ ...INITIAL_KITTEN });
-          setDreamHouse({ ...INITIAL_DREAM_HOUSE });
-          setAquarium({ ...INITIAL_AQUARIUM_STATE });
-          setSeasonalState({ ...INITIAL_SEASONAL_STATE });
-          if (preservedConfig) {
-            setConfig((prev) => ({ ...prev, ...preservedConfig }));
-          }
-          claimedAchievementIdsRef.current.clear();
-          claimedLetterIdsRef.current.clear();
-        } else {
-          if (cloudLaunchId === CURRENT_LAUNCH_RESET_ID && localLaunchId !== CURRENT_LAUNCH_RESET_ID) {
-            // Cloud already reset for this launch — sync sentinel locally without wiping active progress!
+        if (!active) return;
+
+        // NEVER auto-reset on open! Only Gabriel's manual "Zerar para lançamento" button resets progress.
+        const freshestWorld = pickFreshestWorld(supaWorld, fireWorld);
+        if (freshestWorld) {
+          applyCloudPayload(freshestWorld, true);
+          if (freshestWorld.launchResetId) {
             try {
-              window.localStorage.setItem(LAUNCH_RESET_SENTINEL_KEY, CURRENT_LAUNCH_RESET_ID);
+              window.localStorage.setItem(LAUNCH_RESET_SENTINEL_KEY, freshestWorld.launchResetId);
             } catch {
               // ignore storage errors
-            }
-          }
-          if (supaWorld) {
-            applyCloudPayload(supaWorld, true);
-          } else {
-            const legacyWorld = await loadCloudWorld().catch(() => null);
-            if (active && legacyWorld) {
-              applyCloudPayload(legacyWorld, false);
             }
           }
         }
@@ -1274,21 +1283,33 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
         setIsCloudSynced(true);
       } catch (err) {
-        console.warn('Sincronização inicial Supabase aguardando:', err);
+        console.warn('Sincronização inicial aguardando:', err);
       } finally {
         cloudHydratedRef.current = true;
         if (active) {
           if (isSupabaseConfigured) {
-            unsubscribeWorldLive = subscribeSupabaseWorld((remoteWorld) => {
-              if (!active || !cloudHydratedRef.current) return;
-              applyCloudPayload(remoteWorld, true);
-            });
-          } else {
-            unsubscribeWorldLive = subscribeCloudWorld((remoteWorld) => {
-              if (!active || !cloudHydratedRef.current) return;
-              applyCloudPayload(remoteWorld, false);
-            });
+            unsubscribeWorldLive = subscribeSupabaseWorld(
+              (remoteWorld) => {
+                if (!active || !cloudHydratedRef.current) return;
+                applyCloudPayload(remoteWorld, true);
+              },
+              (status) => {
+                if (status === 'SUBSCRIBED') {
+                  if (hasSubscribedOnceRef.current) {
+                    // Catch up any events missed while Android backgrounded or offline
+                    refreshCloudWorld(true);
+                  } else {
+                    hasSubscribedOnceRef.current = true;
+                  }
+                }
+              }
+            );
           }
+          // Always attach Firestore listener as live mirror backup (guarded by updatedAtMs)
+          unsubscribeFirestoreLive = subscribeCloudWorld((remoteWorld) => {
+            if (!active || !cloudHydratedRef.current) return;
+            applyCloudPayload(remoteWorld, true);
+          });
           unsubscribeMessagesLive = subscribeSupabaseMessages(
             (incomingMsg) => {
               if (!active) return;
@@ -1328,14 +1349,49 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
     };
 
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshCloudWorld(false);
+      } else if (document.visibilityState === 'hidden') {
+        pendingPersistFnRef.current?.();
+      }
+    };
+    const handleFocus = () => refreshCloudWorld(false);
+    const handleOnline = () => {
+      pendingPersistFnRef.current?.();
+      refreshCloudWorld(true);
+    };
+    const handlePageHide = () => {
+      pendingPersistFnRef.current?.();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleFocus);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('pagehide', handlePageHide);
+
     bootstrapCloud();
     return () => {
       active = false;
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('pagehide', handlePageHide);
       if (unsubscribeWorldLive) unsubscribeWorldLive();
+      if (unsubscribeFirestoreLive) unsubscribeFirestoreLive();
       if (unsubscribeMessagesLive) unsubscribeMessagesLive();
       if (unsubscribePhotosLive) unsubscribePhotosLive();
       if (unsubscribeSongsLive) unsubscribeSongsLive();
     };
+  }, []);
+
+  // Trigger cloud save immediately whenever Samella earns XP, levels up, or advances a daily mission
+  useEffect(() => {
+    return subscribeLocalProgressionMutations(() => {
+      if (isSpectatorRef.current) return;
+      setJourneyStarted(true);
+      setProgressionSyncVersion((v) => v + 1);
+    });
   }, []);
 
   // Track Realtime Online Presence, Typing, Last Seen & WebRTC Call Signaling after unlock
@@ -1506,8 +1562,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       aquariumState: aquarium,
       seasonalState,
       missionsState,
+      playerProgression: loadProgressionState(),
+      dailyProgress: loadDailyProgress(),
       legacyResetBackup,
       launchResetId: CURRENT_LAUNCH_RESET_ID,
+      updatedAtMs: Date.now(),
       initialPhotoIds: INITIAL_PHOTO_IDS,
       initialSongIds: INITIAL_SONG_IDS,
     };
@@ -1517,6 +1576,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (isApplyingRemoteRef.current) {
       isApplyingRemoteRef.current = false;
       lastSyncedSignatureRef.current = nextSignature;
+      pendingPersistFnRef.current = null;
       return;
     }
 
@@ -1531,23 +1591,31 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       window.clearTimeout(syncTimeoutRef.current);
     }
 
-    syncTimeoutRef.current = window.setTimeout(() => {
+    const flushSave = () => {
+      if (syncTimeoutRef.current) {
+        window.clearTimeout(syncTimeoutRef.current);
+        syncTimeoutRef.current = null;
+      }
+      pendingPersistFnRef.current = null;
+      const writeTs = Date.now();
+      const payloadToSave = { ...saveInput, updatedAtMs: writeTs };
       lastSyncedSignatureRef.current = nextSignature;
+      lastAppliedUpdatedAtMsRef.current = Math.max(lastAppliedUpdatedAtMsRef.current, writeTs);
       const persistCloud = async () => {
-        if (isSupabaseConfigured) {
-          const ok = await saveSupabaseWorld(saveInput);
-          if (ok) {
-            setIsCloudSynced(true);
-            return;
-          }
-        }
-        const saved = await saveCloudWorld(saveInput);
-        setIsCloudSynced(saved);
+        const results = await Promise.allSettled([
+          isSupabaseConfigured ? saveSupabaseWorld(payloadToSave) : Promise.resolve(false),
+          saveCloudWorld(payloadToSave),
+        ]);
+        const anyOk = results.some((r) => r.status === 'fulfilled' && r.value === true);
+        setIsCloudSynced(anyOk);
       };
       persistCloud().catch((err) => {
         console.warn('Cloud sync deferred:', err);
       });
-    }, 400);
+    };
+
+    pendingPersistFnRef.current = flushSave;
+    syncTimeoutRef.current = window.setTimeout(flushSave, 220);
 
     return () => {
       if (syncTimeoutRef.current) {
@@ -1582,6 +1650,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     aquarium,
     seasonalState,
     missionsState,
+    progressionSyncVersion,
     legacyResetBackup,
   ]);
 
@@ -2144,6 +2213,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const addCoins = (amount: number, reason?: string, targetView?: ExtendedView) => {
     if (isSpectator || amount <= 0) return;
     soundEngine.playSparkle();
+    setJourneyStarted(true);
     setCoins((prev) => prev + amount);
     showToast(
       reason ? `${reason} (+${amount})` : `Você ganhou ${amount} diamantes.`,
@@ -2157,6 +2227,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (guardSpectator()) return false;
     if (coins >= amount) {
       soundEngine.playSparkle();
+      setJourneyStarted(true);
       setCoins((prev) => prev - amount);
       return true;
     }
@@ -2328,8 +2399,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const cleanContent = content.trim();
     if (!cleanTitle || !cleanContent) return;
 
-    const effectiveSender: CouplePerson = isSpectator ? 'Gabriel' : sender;
-    const effectiveRecipient: CouplePerson = isSpectator ? 'Samella' : recipient;
+    const effectiveSender: CouplePerson = isSpectator ? 'Gabriel' : 'Samella';
+    const effectiveRecipient: CouplePerson = isSpectator ? 'Samella' : 'Gabriel';
     allowSpectatorWorldSaveRef.current = true;
 
     soundEngine.playSparkle();
@@ -4010,37 +4081,46 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const addCoupleGoal = (goal: Omit<CoupleGoal, 'id' | 'completed'>) => {
-    if (guardSpectator()) return;
+    allowSpectatorWorldSaveRef.current = true;
+    const authorFromPasscode: 'Samella' | 'Gabriel' = isSpectator ? 'Gabriel' : 'Samella';
     soundEngine.playSparkle();
     const item: CoupleGoal = {
       ...goal,
+      addedBy: authorFromPasscode,
       id: `goal-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       completed: false,
       rewardClaimed: false,
     };
     setCoupleGoals((prev) => [item, ...prev]);
-    unlockAchievement('ach-goal-first');
-    showToast('Novo desejo adicionado à lista do casal!', 'sparkles');
+    if (!isSpectator) {
+      unlockAchievement('ach-goal-first');
+    }
+    showToast(`Desejo salvo na lista por ${authorFromPasscode}!`, 'sparkles');
   };
 
   const updateCoupleGoal = (id: string, updates: Partial<CoupleGoal>) => {
-    if (guardSpectator()) return;
+    allowSpectatorWorldSaveRef.current = true;
     soundEngine.playHeartPop();
     setCoupleGoals((prev) =>
-      prev.map((g) => (g.id === id ? { ...g, ...updates } : g))
+      prev.map((g) =>
+        g.id === id ? { ...g, ...updates, addedBy: g.addedBy || updates.addedBy } : g
+      )
     );
     showToast('Desejo atualizado!', 'sparkles');
   };
 
   const toggleCoupleGoal = (id: string) => {
-    if (guardSpectator()) return;
+    allowSpectatorWorldSaveRef.current = true;
     soundEngine.playHeartPop();
     const target = coupleGoals.find((g) => g.id === id);
     if (!target) return;
 
     const nextCompleted = !target.completed;
     const canReward =
-      nextCompleted && !target.rewardClaimed && !claimedGoalIdsRef.current.has(id);
+      !isSpectator &&
+      nextCompleted &&
+      !target.rewardClaimed &&
+      !claimedGoalIdsRef.current.has(id);
 
     if (canReward) {
       claimedGoalIdsRef.current.add(id);
@@ -4062,7 +4142,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       })
     );
 
-    if (nextCompleted) {
+    if (nextCompleted && !isSpectator) {
       setAchievements((prev) =>
         prev.map((a) =>
           a.id === 'ach-goal-done3' && !a.unlocked
@@ -4077,14 +4157,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       triggerHeartExplosion();
       addCoins(2, 'Desejo do casal realizado!');
     } else if (nextCompleted) {
-      showToast('Desejo marcado como realizado!', 'heart');
+      showToast('Desejo marcado como feito!', 'heart');
     }
   };
 
   const removeCoupleGoal = (id: string) => {
-    if (guardSpectator()) return;
+    allowSpectatorWorldSaveRef.current = true;
     setCoupleGoals((prev) => prev.filter((g) => g.id !== id));
-    showToast('Item removido da lista de desejos.', 'sparkles');
+    showToast('Desejo tirado da lista.', 'sparkles');
   };
 
   const addCalendarEvent = (ev: Omit<CalendarEvent, 'id' | 'createdAt'>) => {
@@ -4600,6 +4680,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const resetAllData = async () => {
     setJourneyStarted(false);
+    lastAppliedUpdatedAtMsRef.current = 0;
     setSeasonalState({ ...INITIAL_SEASONAL_STATE });
     resetProgressionForLaunch();
     const glbToPreserve = config.customGlbModels || readLocalCustomGlbModels();

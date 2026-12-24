@@ -147,8 +147,16 @@ function rowToCloudPayload(row: CoupleWorldRow): CloudWorldPayload {
       : full.aquariumState) as CloudWorldPayload['aquariumState'],
     seasonalState: full.seasonalState,
     missionsState: full.missionsState,
+    playerProgression: full.playerProgression,
+    dailyProgress: full.dailyProgress,
     legacyResetBackup: full.legacyResetBackup,
     launchResetId: full.launchResetId,
+    updatedAtMs:
+      typeof full.updatedAtMs === 'number' && Number.isFinite(full.updatedAtMs)
+        ? full.updatedAtMs
+        : row.updated_at
+        ? Date.parse(row.updated_at) || 0
+        : 0,
   };
 }
 
@@ -226,6 +234,9 @@ function buildCompactFullState(input: SaveCloudInput): Partial<CloudWorldPayload
     dailyWheelState: input.dailyWheelState,
     seasonalState: input.seasonalState,
     missionsState: input.missionsState,
+    ...(input.playerProgression ? { playerProgression: input.playerProgression } : {}),
+    ...(input.dailyProgress ? { dailyProgress: input.dailyProgress } : {}),
+    updatedAtMs: input.updatedAtMs ?? Date.now(),
     ...(input.legacyResetBackup ? { legacyResetBackup: input.legacyResetBackup } : {}),
     ...(input.launchResetId ? { launchResetId: input.launchResetId } : {}),
   };
@@ -254,6 +265,8 @@ export function buildWorldSignature(input: SaveCloudInput): string {
     wheel: input.dailyWheelState.lastSpinAt,
     seasonal: input.seasonalState,
     missions: input.missionsState,
+    playerProgression: input.playerProgression,
+    dailyProgress: input.dailyProgress,
     photosCount: input.photos.length,
     songsCount: input.songs.length,
     quizCount: input.customQuizQuestions.length,
@@ -331,7 +344,8 @@ export async function saveSupabaseWorld(input: SaveCloudInput): Promise<boolean>
 }
 
 export function subscribeSupabaseWorld(
-  onRemoteUpdate: (payload: CloudWorldPayload) => void
+  onRemoteUpdate: (payload: CloudWorldPayload) => void,
+  onStatus?: (status: string) => void
 ): () => void {
   if (!supabase || !isSupabaseConfigured) return () => {};
 
@@ -352,7 +366,9 @@ export function subscribeSupabaseWorld(
         onRemoteUpdate(mapped);
       }
     )
-    .subscribe();
+    .subscribe((status) => {
+      onStatus?.(status);
+    });
 
   return () => {
     supabase?.removeChannel(channel);

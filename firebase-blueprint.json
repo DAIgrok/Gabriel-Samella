@@ -111,9 +111,30 @@
           "type": "object",
           "description": "Progresso e recompensas resgatadas das Missões Integradas do universo."
         },
+        "playerProgression": {
+          "type": "object",
+          "description": "Nível, XP, sequência diária (streak) e progresso compartilhado da jogadora."
+        },
+        "dailyProgress": {
+          "type": "object",
+          "description": "Contadores diários, abas visitadas e missões diárias resgatadas sincronizadas ao vivo."
+        },
+        "lastMysteryChestAt": {
+          "type": "integer",
+          "description": "Timestamp (ms) do último Baú Misterioso coletado."
+        },
         "legacyResetBackup": {
           "type": "object",
           "description": "Backup automático único das cartas e desejos anteriores ao reset controlado."
+        },
+        "launchResetId": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Identificador do último reset manual de lançamento."
+        },
+        "updatedAtMs": {
+          "type": "integer",
+          "description": "Timestamp monotônico em milissegundos da última atualização do estado para evitar snapshots antigos."
         },
         "createdAt": {
           "type": "string",
