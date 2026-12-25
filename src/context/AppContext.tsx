@@ -10,6 +10,7 @@ import { User } from 'firebase/auth';
 import {
   Achievement,
   ActiveTab,
+  ActivityFeedCategory,
   AquariumLightMode,
   AquariumState,
   CalendarEvent,
@@ -32,6 +33,9 @@ import {
   LoveTreeState,
   MemoryPhoto,
   MissionsState,
+  NeighborStatusId,
+  PerolaItem,
+  PerolaType,
   PetType,
   Phrase,
   QuizQuestion,
@@ -363,7 +367,7 @@ interface AppContextType {
   toggleShuffle: () => void;
   toggleLoop: () => void;
   toggleFavoriteSong: (id: string) => void;
-  addSong: (song: Omit<Song, 'id'>) => void;
+  addSong: (song: Omit<Song, 'id'>) => Song;
   editSong: (id: string, updates: Partial<Song>) => void;
   removeSong: (id: string) => void;
   unlockAchievement: (id: string) => void;
@@ -447,6 +451,39 @@ interface AppContextType {
     entry: { note?: string; photoUrl?: string; linkedSongId?: string }
   ) => void;
   unmarkPassportPlace: (placeId: string) => void;
+  logActivityEvent: (
+    category: ActivityFeedCategory,
+    title: string,
+    detail: string,
+    opts?: { diamonds?: number; levelReached?: number; notifyTitle?: string; forceActor?: CouplePerson }
+  ) => void;
+  markActivityFeedSeen: () => void;
+  setNeighborStatus: (status: NeighborStatusId) => void;
+  setWeeklySongPick: (
+    songId: string,
+    note?: string,
+    meta?: { youtubeId?: string; title?: string; artist?: string; coverUrl?: string }
+  ) => void;
+  addCoupleBet: (title: string, stake: string) => void;
+  resolveCoupleBet: (betId: string, winner: CouplePerson) => void;
+  removeCoupleBet: (betId: string) => void;
+  updateRealSavings: (updates: { label: string; targetReais: number; savedReais: number }) => void;
+  addPerola: (item: { type: PerolaType; text: string; mediaUrl?: string }) => PerolaItem;
+  toggleFavoritePerola: (id: string) => void;
+  removePerola: (id: string) => void;
+  answerDailyQuestion: (dateKey: string, questionId: string, questionText: string, answerText: string) => void;
+  toggleFavoriteDailyQuestion: (dateKey: string) => void;
+  startPhotoChallenge: (dateKey: string, promptId: string, promptText: string) => void;
+  recordPhotoChallengeAttempt: (dateKey: string, aiReason: string) => void;
+  expirePhotoChallenge: (dateKey: string) => void;
+  completePhotoChallenge: (
+    dateKey: string,
+    promptText: string,
+    photoUrl: string,
+    aiReason: string,
+    rewardCoins: number,
+    rewardXp: number
+  ) => void;
   addCalendarEvent: (ev: Omit<CalendarEvent, 'id' | 'createdAt'>) => void;
   updateCalendarEvent: (id: string, updates: Partial<CalendarEvent>) => void;
   removeCalendarEvent: (id: string) => void;
@@ -1715,9 +1752,26 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           }
         }
         triggerHeartExplosion(0.5, 0.35);
-        showToast(pulse.text, 'heart', undefined, {
-          title: pulse.title || 'Saudade',
-          targetView: pulse.title === 'Rolê sugerido' ? 'metas' : 'inicio',
+        const pulseTitle = pulse.title || 'Saudade';
+        const targetView: ExtendedView =
+          pulseTitle === 'Rolê sugerido'
+            ? 'metas'
+            : pulseTitle === 'Compra na Loja' || pulseTitle === 'Vale Resgatado'
+            ? 'loja'
+            : pulseTitle === 'Novo Nível!'
+            ? 'perfil'
+            : pulseTitle === 'Conquista'
+            ? 'conquistas'
+            : pulseTitle === 'Missão Concluída'
+            ? 'missoes'
+            : pulseTitle === 'Nova Pérola'
+            ? 'perolas'
+            : pulseTitle === 'Pergunta do Dia'
+            ? 'perguntas'
+            : 'inicio';
+        showToast(pulse.text, pulseTitle === 'Compra na Loja' || pulseTitle === 'Vale Resgatado' ? 'gift' : pulseTitle === 'Novo Nível!' ? 'sparkles' : 'heart', undefined, {
+          title: pulseTitle,
+          targetView,
         });
       }
     );
@@ -2775,7 +2829,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
     const xpGain = getAchievementXpReward(rewardToGrant);
     const xpRes = grantPlayerXp(xpGain);
+    logActivityEvent('conquista', 'Conquista desbloqueada', unlockedTitle, {
+      diamonds: rewardToGrant > 0 ? rewardToGrant : undefined,
+      notifyTitle: 'Conquista',
+    });
     if (xpRes.leveledUp) {
+      logActivityEvent(
+        'nivel',
+        `Subiu para o Nível ${xpRes.nextState.level}`,
+        getLevelTitle(xpRes.nextState.level),
+        { levelReached: xpRes.nextState.level, notifyTitle: 'Novo Nível!' }
+      );
       const unlockedList = getNewlyUnlockedFeatures(xpRes.previousLevel, xpRes.nextState.level);
       const unlockHint =
         unlockedList.length > 0
@@ -3229,6 +3293,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         targetView: 'musica',
       });
     }
+    return newSong;
   };
 
   const editSong = (id: string, updates: Partial<Song>) => {
@@ -3495,6 +3560,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
       soundEngine.playSparkle();
       unlockAchievement('ach-first-purchase');
+      logActivityEvent(
+        'loja',
+        'Comprou na Loja',
+        `${item.title} (-${item.price} diamantes)`,
+        { diamonds: -item.price, notifyTitle: 'Compra na Loja' }
+      );
       triggerHeartExplosion();
       showToast(`Adquiriu "${item.title}"!`, item.icon);
       return true;
@@ -3535,6 +3606,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     );
     unlockAchievement('ach-voucher-first');
     if (redeemedAfter >= 3) unlockAchievement('ach-voucher-3');
+    const redeemedItem = storeItems.find((i) => i.id === id);
+    if (redeemedItem) {
+      logActivityEvent('loja', 'Vale resgatado', redeemedItem.title, {
+        notifyTitle: 'Vale Resgatado',
+      });
+    }
     showToast('Vale Amoroso resgatado com sucesso! Gabriel já foi notificado.', 'gift');
   };
 
@@ -4805,8 +4882,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       },
     }));
     if (isNewStamp && !isSpectator) {
+      logActivityEvent('passaporte', 'Novo carimbo SP', placeId.replace('place-', '').toUpperCase(), {
+        notifyTitle: 'Passaporte SP',
+      });
       const xpRes = grantPlayerXp(PASSPORT_STAMP_XP);
       if (xpRes.leveledUp) {
+        logActivityEvent(
+          'nivel',
+          `Subiu para o Nível ${xpRes.nextState.level}`,
+          getLevelTitle(xpRes.nextState.level),
+          { levelReached: xpRes.nextState.level, notifyTitle: 'Novo Nível!' }
+        );
         const unlockedList = getNewlyUnlockedFeatures(xpRes.previousLevel, xpRes.nextState.level);
         const unlockHint =
           unlockedList.length > 0
@@ -4833,6 +4919,503 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         targetView: 'metas',
       }
     );
+  };
+
+  const logActivityEvent = (
+    category: ActivityFeedCategory,
+    title: string,
+    detail: string,
+    opts?: {
+      diamonds?: number;
+      levelReached?: number;
+      notifyTitle?: string;
+      forceActor?: CouplePerson;
+    }
+  ) => {
+    const actor: CouplePerson = opts?.forceActor || (isSpectator ? 'Gabriel' : 'Samella');
+    const nowIso = new Date().toISOString();
+    const newEntry = {
+      id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      category,
+      title: title.slice(0, 80),
+      detail: detail.slice(0, 140),
+      actor,
+      createdAt: nowIso,
+      ...(typeof opts?.diamonds === 'number' ? { diamonds: opts.diamonds } : {}),
+      ...(typeof opts?.levelReached === 'number' ? { levelReached: opts.levelReached } : {}),
+    };
+    allowSpectatorWorldSaveRef.current = true;
+    setSeasonalState((prev) => {
+      const hub = prev.coupleHub || {};
+      const nextLog = [newEntry, ...(hub.activityLog || [])].slice(0, 50);
+      return {
+        ...prev,
+        coupleHub: {
+          ...hub,
+          activityLog: nextLog,
+        },
+      };
+    });
+    if (actor === 'Samella' && opts?.notifyTitle) {
+      presenceBridgeRef.current.sendLovePulse({
+        id: newEntry.id,
+        from: 'Samella',
+        to: 'Gabriel',
+        actionId: 'saudade',
+        text: `${title}: ${detail}`,
+        title: opts.notifyTitle,
+        sentAt: nowIso,
+      });
+    }
+  };
+
+  const markActivityFeedSeen = () => {
+    allowSpectatorWorldSaveRef.current = true;
+    const nowIso = new Date().toISOString();
+    setSeasonalState((prev) => ({
+      ...prev,
+      coupleHub: {
+        ...(prev.coupleHub || {}),
+        lastSeenActivityAt: nowIso,
+      },
+    }));
+  };
+
+  const setNeighborStatus = (status: NeighborStatusId) => {
+    const me: CouplePerson = isSpectator ? 'Gabriel' : 'Samella';
+    const other: CouplePerson = me === 'Gabriel' ? 'Samella' : 'Gabriel';
+    const labels: Record<NeighborStatusId, string> = {
+      em_casa: 'Tô em casa',
+      saindo: 'Tô saindo agora',
+      indo_ai: 'Tô indo aí',
+      descendo: 'Já tô descendo',
+    };
+    const nowIso = new Date().toISOString();
+    allowSpectatorWorldSaveRef.current = true;
+    soundEngine.playHeartPop();
+    setSeasonalState((prev) => ({
+      ...prev,
+      coupleHub: {
+        ...(prev.coupleHub || {}),
+        neighborStatus: {
+          ...(prev.coupleHub?.neighborStatus || {}),
+          [me]: { status, updatedAt: nowIso },
+        },
+      },
+    }));
+    presenceBridgeRef.current.sendLovePulse({
+      id: `nb-${Date.now()}`,
+      from: me,
+      to: other,
+      actionId: 'cola',
+      text: `${me}: ${labels[status]}`,
+      title: me === 'Samella' ? 'Vizinha' : 'Vizinho',
+      sentAt: nowIso,
+    });
+    if (me === 'Samella') {
+      logActivityEvent('vizinhos', 'Status de vizinhos', labels[status]);
+    }
+    showToast(`Status atualizado: ${labels[status]}.`, 'sparkles', undefined, {
+      title: 'Vizinhos',
+      targetView: 'inicio',
+    });
+  };
+
+  const setWeeklySongPick = (
+    songId: string,
+    note?: string,
+    meta?: { youtubeId?: string; title?: string; artist?: string; coverUrl?: string }
+  ) => {
+    const me: CouplePerson = isSpectator ? 'Gabriel' : 'Samella';
+    const song = songs.find((s) => s.id === songId);
+    const resolvedTitle = meta?.title?.trim() || song?.title || 'Música da semana';
+    const resolvedArtist = meta?.artist?.trim() || song?.artist;
+    const resolvedYoutubeId = meta?.youtubeId || song?.youtubeId;
+    const resolvedCover = meta?.coverUrl || song?.coverUrl;
+    const nowIso = new Date().toISOString();
+    allowSpectatorWorldSaveRef.current = true;
+    soundEngine.playSparkle();
+    setSeasonalState((prev) => ({
+      ...prev,
+      coupleHub: {
+        ...(prev.coupleHub || {}),
+        weeklySong: {
+          songId,
+          ...(note?.trim() ? { note: note.trim().slice(0, 120) } : {}),
+          pickedBy: me,
+          pickedAt: nowIso,
+          ...(resolvedYoutubeId ? { youtubeId: resolvedYoutubeId } : {}),
+          ...(resolvedTitle ? { title: resolvedTitle } : {}),
+          ...(resolvedArtist ? { artist: resolvedArtist } : {}),
+          ...(resolvedCover ? { coverUrl: resolvedCover } : {}),
+        },
+      },
+    }));
+    if (me === 'Samella') {
+      logActivityEvent('trilha', 'Escolheu a Trilha da Semana', resolvedTitle);
+    }
+    showToast('Trilha da Semana atualizada!', 'music', undefined, {
+      title: 'Trilha',
+      targetView: 'musica',
+    });
+  };
+
+  const addCoupleBet = (title: string, stake: string) => {
+    const cleanTitle = title.trim();
+    const cleanStake = stake.trim() || 'Um açaí ou casquinha';
+    if (!cleanTitle) return;
+    const me: CouplePerson = isSpectator ? 'Gabriel' : 'Samella';
+    const nowIso = new Date().toISOString();
+    allowSpectatorWorldSaveRef.current = true;
+    soundEngine.playHeartPop();
+    setSeasonalState((prev) => ({
+      ...prev,
+      coupleHub: {
+        ...(prev.coupleHub || {}),
+        bets: [
+          {
+            id: `bet-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            title: cleanTitle.slice(0, 80),
+            stake: cleanStake.slice(0, 60),
+            createdBy: me,
+            createdAt: nowIso,
+          },
+          ...(prev.coupleHub?.bets || []),
+        ].slice(0, 30),
+      },
+    }));
+    if (me === 'Samella') {
+      logActivityEvent('aposta', 'Nova aposta do casal', `${cleanTitle} — vale: ${cleanStake}`);
+    }
+    showToast('Aposta criada! Quem perder paga ♡', 'sparkles', undefined, {
+      title: 'Apostas',
+      targetView: 'inicio',
+    });
+  };
+
+  const resolveCoupleBet = (betId: string, winner: CouplePerson) => {
+    const nowIso = new Date().toISOString();
+    allowSpectatorWorldSaveRef.current = true;
+    soundEngine.playSparkle();
+    triggerHeartExplosion(0.5, 0.4);
+    setSeasonalState((prev) => ({
+      ...prev,
+      coupleHub: {
+        ...(prev.coupleHub || {}),
+        bets: (prev.coupleHub?.bets || []).map((b) =>
+          b.id === betId ? { ...b, winner, resolvedAt: nowIso } : b
+        ),
+      },
+    }));
+    showToast(`${winner} venceu a aposta!`, 'sparkles');
+  };
+
+  const removeCoupleBet = (betId: string) => {
+    allowSpectatorWorldSaveRef.current = true;
+    setSeasonalState((prev) => ({
+      ...prev,
+      coupleHub: {
+        ...(prev.coupleHub || {}),
+        bets: (prev.coupleHub?.bets || []).filter((b) => b.id !== betId),
+      },
+    }));
+  };
+
+  const updateRealSavings = (updates: {
+    label: string;
+    targetReais: number;
+    savedReais: number;
+  }) => {
+    allowSpectatorWorldSaveRef.current = true;
+    const nowIso = new Date().toISOString();
+    const targetReais = Math.max(10, Math.min(2000, Math.round(updates.targetReais || 0)));
+    const savedReais = Math.max(0, Math.min(targetReais * 2, Math.round(updates.savedReais || 0)));
+    setSeasonalState((prev) => ({
+      ...prev,
+      coupleHub: {
+        ...(prev.coupleHub || {}),
+        realSavings: {
+          label: updates.label.trim().slice(0, 60) || 'Próximo rolê (Shopping / lanche)',
+          targetReais,
+          savedReais,
+          updatedAt: nowIso,
+        },
+      },
+    }));
+    showToast('Meta em R$ atualizada!', 'sparkles');
+  };
+
+  const addPerola = (item: { type: PerolaType; text: string; mediaUrl?: string }): PerolaItem => {
+    const me: CouplePerson = isSpectator ? 'Gabriel' : 'Samella';
+    const nowIso = new Date().toISOString();
+    const created: PerolaItem = {
+      id: `per-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      type: item.type,
+      text: item.text.trim().slice(0, 500),
+      ...(item.mediaUrl ? { mediaUrl: item.mediaUrl } : {}),
+      author: me,
+      createdAt: nowIso,
+      isFavorite: false,
+    };
+    allowSpectatorWorldSaveRef.current = true;
+    soundEngine.playSparkle();
+    setSeasonalState((prev) => {
+      const existing = prev.coupleHub?.perolas || [];
+      return {
+        ...prev,
+        coupleHub: {
+          ...(prev.coupleHub || {}),
+          perolas: [created, ...existing].slice(0, 80),
+        },
+      };
+    });
+    if (me === 'Samella') {
+      const typeLabel = item.type === 'video' ? 'vídeo' : item.type === 'foto' ? 'foto' : 'frase/piada';
+      logActivityEvent(
+        'perola',
+        'Postou uma nova Pérola',
+        created.text ? `${typeLabel}: "${created.text.slice(0, 60)}"` : `Nova ${typeLabel} no mural de Pérolas`,
+        { notifyTitle: 'Nova Pérola' }
+      );
+    }
+    showToast('Pérola salva no mural!', 'sparkles', undefined, {
+      title: 'Pérolas',
+      targetView: 'perolas',
+    });
+    return created;
+  };
+
+  const toggleFavoritePerola = (id: string) => {
+    allowSpectatorWorldSaveRef.current = true;
+    setSeasonalState((prev) => ({
+      ...prev,
+      coupleHub: {
+        ...(prev.coupleHub || {}),
+        perolas: (prev.coupleHub?.perolas || []).map((p) =>
+          p.id === id ? { ...p, isFavorite: !p.isFavorite } : p
+        ),
+      },
+    }));
+  };
+
+  const removePerola = (id: string) => {
+    allowSpectatorWorldSaveRef.current = true;
+    setSeasonalState((prev) => ({
+      ...prev,
+      coupleHub: {
+        ...(prev.coupleHub || {}),
+        perolas: (prev.coupleHub?.perolas || []).filter((p) => p.id !== id),
+      },
+    }));
+    showToast('Pérola removida.', 'sparkles');
+  };
+
+  const answerDailyQuestion = (
+    dateKey: string,
+    questionId: string,
+    questionText: string,
+    answerText: string
+  ) => {
+    const clean = answerText.trim().slice(0, 400);
+    if (!clean) return;
+    const me: CouplePerson = isSpectator ? 'Gabriel' : 'Samella';
+    const nowIso = new Date().toISOString();
+    allowSpectatorWorldSaveRef.current = true;
+    soundEngine.playHeartPop();
+    setSeasonalState((prev) => {
+      const list = prev.coupleHub?.dailyQuestions || [];
+      const existing = list.find((q) => q.dateKey === dateKey);
+      const nextRecord = existing
+        ? {
+            ...existing,
+            answers: {
+              ...existing.answers,
+              [me]: { text: clean, answeredAt: nowIso },
+            },
+          }
+        : {
+            dateKey,
+            questionId,
+            questionText,
+            answers: {
+              [me]: { text: clean, answeredAt: nowIso },
+            },
+            isFavorite: false,
+          };
+      const nextList = [nextRecord, ...list.filter((q) => q.dateKey !== dateKey)]
+        .sort((a, b) => b.dateKey.localeCompare(a.dateKey))
+        .slice(0, 90);
+      return {
+        ...prev,
+        coupleHub: {
+          ...(prev.coupleHub || {}),
+          dailyQuestions: nextList,
+        },
+      };
+    });
+    if (me === 'Samella') {
+      logActivityEvent(
+        'pergunta',
+        'Respondeu a Pergunta do Dia',
+        `"${clean.slice(0, 80)}${clean.length > 80 ? '...' : ''}"`,
+        { notifyTitle: 'Pergunta do Dia' }
+      );
+      grantPlayerXp(25);
+    }
+    showToast('Resposta salva na aba Perguntas!', 'heart', undefined, {
+      title: 'Perguntas',
+      targetView: 'perguntas',
+    });
+  };
+
+  const toggleFavoriteDailyQuestion = (dateKey: string) => {
+    allowSpectatorWorldSaveRef.current = true;
+    setSeasonalState((prev) => ({
+      ...prev,
+      coupleHub: {
+        ...(prev.coupleHub || {}),
+        dailyQuestions: (prev.coupleHub?.dailyQuestions || []).map((q) =>
+          q.dateKey === dateKey ? { ...q, isFavorite: !q.isFavorite } : q
+        ),
+      },
+    }));
+  };
+
+  const startPhotoChallenge = (dateKey: string, promptId: string, promptText: string) => {
+    allowSpectatorWorldSaveRef.current = true;
+    setSeasonalState((prev) => {
+      const current = prev.coupleHub?.photoChallenge;
+      if (current && current.dateKey === dateKey) return prev;
+      const startedMs = Date.now();
+      const startedAt = new Date(startedMs).toISOString();
+      const expiresAt = new Date(startedMs + 5 * 60_000).toISOString();
+      return {
+        ...prev,
+        coupleHub: {
+          ...(prev.coupleHub || {}),
+          photoChallenge: {
+            dateKey,
+            promptId,
+            promptText,
+            startedAt,
+            expiresAt,
+            status: 'active',
+            attempts: 0,
+          },
+        },
+      };
+    });
+  };
+
+  const recordPhotoChallengeAttempt = (dateKey: string, aiReason: string) => {
+    allowSpectatorWorldSaveRef.current = true;
+    setSeasonalState((prev) => {
+      const current = prev.coupleHub?.photoChallenge;
+      if (!current || current.dateKey !== dateKey) return prev;
+      return {
+        ...prev,
+        coupleHub: {
+          ...(prev.coupleHub || {}),
+          photoChallenge: {
+            ...current,
+            attempts: (current.attempts || 0) + 1,
+            aiReason: aiReason.slice(0, 220),
+          },
+        },
+      };
+    });
+  };
+
+  const expirePhotoChallenge = (dateKey: string) => {
+    allowSpectatorWorldSaveRef.current = true;
+    setSeasonalState((prev) => {
+      const current = prev.coupleHub?.photoChallenge;
+      if (!current || current.dateKey !== dateKey || current.status !== 'active') return prev;
+      return {
+        ...prev,
+        coupleHub: {
+          ...(prev.coupleHub || {}),
+          photoChallenge: {
+            ...current,
+            status: 'expired',
+          },
+        },
+      };
+    });
+  };
+
+  const completePhotoChallenge = (
+    dateKey: string,
+    promptText: string,
+    photoUrl: string,
+    aiReason: string,
+    rewardCoins: number,
+    rewardXp: number
+  ) => {
+    const nowIso = new Date().toISOString();
+    allowSpectatorWorldSaveRef.current = true;
+    soundEngine.playSparkle();
+    setSeasonalState((prev) => {
+      const current = prev.coupleHub?.photoChallenge;
+      const prevHist = prev.coupleHub?.photoChallengeHistory || [];
+      const newEntry = {
+        id: `pch-${dateKey}`,
+        dateKey,
+        promptText,
+        photoUrl,
+        aiReason: aiReason.slice(0, 220),
+        completedAt: nowIso,
+      };
+      return {
+        ...prev,
+        coupleHub: {
+          ...(prev.coupleHub || {}),
+          photoChallenge: {
+            ...(current && current.dateKey === dateKey
+              ? current
+              : {
+                  dateKey,
+                  promptId: dateKey,
+                  promptText,
+                  startedAt: nowIso,
+                  expiresAt: nowIso,
+                  attempts: 1,
+                }),
+            status: 'approved',
+            attempts: (current?.dateKey === dateKey ? current.attempts || 0 : 0) + 1,
+            aiReason: aiReason.slice(0, 220),
+            photoUrl,
+            completedAt: nowIso,
+          },
+          photoChallengeHistory: [newEntry, ...prevHist.filter((h) => h.id !== newEntry.id)].slice(0, 30),
+        },
+      };
+    });
+    if (!isSpectator) {
+      addCoins(rewardCoins, `Desafio de Foto aprovado! +${rewardXp} XP`);
+      const xpRes = grantPlayerXp(rewardXp);
+      logActivityEvent(
+        'foto_desafio',
+        'Desafio de Foto aprovado pela IA!',
+        `${promptText} · +${rewardCoins} diamantes`,
+        { diamonds: rewardCoins, notifyTitle: 'Desafio de Foto' }
+      );
+      if (xpRes.leveledUp) {
+        logActivityEvent(
+          'nivel',
+          `Subiu para o Nível ${xpRes.nextState.level}!`,
+          getLevelTitle(xpRes.nextState.level),
+          {
+            levelReached: xpRes.nextState.level,
+            notifyTitle: 'Novo Nível!',
+          }
+        );
+      }
+    }
+    showToast(`Desafio aprovado pela IA! +${rewardCoins} diamantes e +${rewardXp} XP`, 'sparkles', undefined, {
+      title: 'Desafio de Foto',
+      targetView: 'inicio',
+    });
   };
 
   const unmarkPassportPlace = (placeId: string) => {
@@ -4898,8 +5481,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (canReward) {
       triggerHeartExplosion();
       addCoins(3, `Plano realizado! +${COMPLETED_GOAL_XP} XP`);
+      logActivityEvent('plano', 'Plano concluído', target.title, {
+        diamonds: 3,
+        notifyTitle: 'Plano Feito',
+      });
       const xpRes = grantPlayerXp(COMPLETED_GOAL_XP);
       if (xpRes.leveledUp) {
+        logActivityEvent(
+          'nivel',
+          `Subiu para o Nível ${xpRes.nextState.level}`,
+          getLevelTitle(xpRes.nextState.level),
+          { levelReached: xpRes.nextState.level, notifyTitle: 'Novo Nível!' }
+        );
         const unlockedList = getNewlyUnlockedFeatures(xpRes.previousLevel, xpRes.nextState.level);
         const unlockHint =
           unlockedList.length > 0
@@ -5403,7 +5996,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const xpGain = getMissionXpReward(mission.rewardCoins);
     const xpRes = grantPlayerXp(xpGain);
+    logActivityEvent('missao', 'Missão concluída', mission.title, {
+      diamonds: mission.rewardCoins,
+      notifyTitle: 'Missão Concluída',
+    });
     if (xpRes.leveledUp) {
+      logActivityEvent(
+        'nivel',
+        `Subiu para o Nível ${xpRes.nextState.level}`,
+        getLevelTitle(xpRes.nextState.level),
+        { levelReached: xpRes.nextState.level, notifyTitle: 'Novo Nível!' }
+      );
       const unlockedList = getNewlyUnlockedFeatures(xpRes.previousLevel, xpRes.nextState.level);
       const unlockHint =
         unlockedList.length > 0
@@ -5665,6 +6268,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         sendLovePulseAction,
         stampPassportPlace,
         unmarkPassportPlace,
+        logActivityEvent,
+        markActivityFeedSeen,
+        setNeighborStatus,
+        setWeeklySongPick,
+        addCoupleBet,
+        resolveCoupleBet,
+        removeCoupleBet,
+        updateRealSavings,
+        addPerola,
+        toggleFavoritePerola,
+        removePerola,
+        answerDailyQuestion,
+        toggleFavoriteDailyQuestion,
+        startPhotoChallenge,
+        recordPhotoChallengeAttempt,
+        expirePhotoChallenge,
+        completePhotoChallenge,
         addCalendarEvent,
         updateCalendarEvent,
         removeCalendarEvent,

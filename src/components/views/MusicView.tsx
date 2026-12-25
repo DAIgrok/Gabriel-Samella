@@ -58,6 +58,8 @@ export const MusicView: React.FC = () => {
     triggerEasterEgg,
     triggerHeartExplosion,
     showToast,
+    seasonalState,
+    setWeeklySongPick,
   } = useApp();
 
   const prefersReducedMotion = useReducedMotion();
@@ -78,6 +80,16 @@ export const MusicView: React.FC = () => {
   const [songLyricsInput, setSongLyricsInput] = useState('');
   const [isFetchingMeta, setIsFetchingMeta] = useState(false);
   const [detectedYtId, setDetectedYtId] = useState<string | null>(null);
+
+  // Trilha da Semana (YouTube only, below player)
+  const [weeklyUrlInput, setWeeklyUrlInput] = useState('');
+  const [weeklyTitleInput, setWeeklyTitleInput] = useState('');
+  const [weeklyArtistInput, setWeeklyArtistInput] = useState('');
+  const [weeklyNoteInput, setWeeklyNoteInput] = useState('');
+  const [weeklyCoverPreview, setWeeklyCoverPreview] = useState('');
+  const [weeklyYtId, setWeeklyYtId] = useState<string | null>(null);
+  const [isFetchingWeeklyMeta, setIsFetchingWeeklyMeta] = useState(false);
+  const [weeklyError, setWeeklyError] = useState('');
 
   useEffect(() => {
     const unsubscribe = realAudio.subscribe(() => {
@@ -131,6 +143,115 @@ export const MusicView: React.FC = () => {
       active = false;
     };
   }, [songUrlInput]);
+
+  const parseStrictYouTubeUrl = (raw: string): string | null => {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    if (!/(youtube\.com|youtu\.be|music\.youtube\.com|youtube-nocookie\.com)/i.test(trimmed)) {
+      return null;
+    }
+    return extractYouTubeId(trimmed);
+  };
+
+  // Auto-detect YouTube link for Trilha da Semana
+  useEffect(() => {
+    const trimmed = weeklyUrlInput.trim();
+    if (!trimmed) {
+      setWeeklyYtId(null);
+      setWeeklyTitleInput('');
+      setWeeklyArtistInput('');
+      setWeeklyCoverPreview('');
+      setWeeklyError('');
+      return;
+    }
+    const ytId = parseStrictYouTubeUrl(trimmed);
+    setWeeklyYtId(ytId);
+    if (!ytId) {
+      setWeeklyTitleInput('');
+      setWeeklyArtistInput('');
+      setWeeklyCoverPreview('');
+      setWeeklyError('Use apenas links válidos do YouTube (youtube.com, youtu.be ou music.youtube.com).');
+      return;
+    }
+
+    setWeeklyError('');
+    let active = true;
+    setWeeklyCoverPreview(getYouTubeThumbnailUrl(ytId));
+    setIsFetchingWeeklyMeta(true);
+    fetchYouTubeMetadata(trimmed)
+      .then((meta) => {
+        if (!active || !meta) return;
+        setWeeklyTitleInput(meta.title || '');
+        setWeeklyArtistInput(meta.artist || '');
+        setWeeklyCoverPreview(meta.coverUrl || getYouTubeThumbnailUrl(ytId));
+      })
+      .finally(() => {
+        if (active) setIsFetchingWeeklyMeta(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [weeklyUrlInput]);
+
+  const weeklyPick = seasonalState.coupleHub?.weeklySong;
+  const weeklySongObj = weeklyPick?.songId
+    ? songs.find((s) => s.id === weeklyPick.songId)
+    : undefined;
+  const weeklyDisplayTitle = weeklySongObj?.title || weeklyPick?.title;
+  const weeklyDisplayArtist = weeklySongObj?.artist || weeklyPick?.artist;
+  const weeklyDisplayCover = weeklySongObj?.coverUrl || weeklyPick?.coverUrl;
+  const weeklyWatchUrl =
+    (weeklySongObj && getYouTubeWatchUrl(weeklySongObj)) ||
+    (weeklyPick?.youtubeId ? `https://www.youtube.com/watch?v=${weeklyPick.youtubeId}` : null);
+
+  const handleSaveWeeklyYouTube = (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = weeklyUrlInput.trim();
+    const ytId = parseStrictYouTubeUrl(raw);
+    if (!ytId) {
+      setWeeklyError('Cole um link válido do YouTube (ex: https://www.youtube.com/watch?v=... ou https://youtu.be/...).');
+      return;
+    }
+
+    const existing = songs.find(
+      (s) => (s.youtubeId || extractYouTubeId(s.audioUrl)) === ytId
+    );
+    const title = weeklyTitleInput.trim() || existing?.title || 'Trilha da Semana (YouTube)';
+    const artist = weeklyArtistInput.trim() || existing?.artist || `${config.myName} & ${config.partnerName}`;
+    const coverUrl = weeklyCoverPreview || existing?.coverUrl || getYouTubeThumbnailUrl(ytId);
+
+    const targetSongId = existing
+      ? existing.id
+      : addSong({
+          title,
+          artist,
+          duration: 210,
+          durationFormatted: '3:30',
+          audioUrl: `https://www.youtube.com/watch?v=${ytId}`,
+          youtubeId: ytId,
+          sourceType: 'youtube',
+          coverUrl,
+          lyrics: weeklyNoteInput.trim()
+            ? [weeklyNoteInput.trim()]
+            : ['Trilha da Semana escolhida por link do YouTube ♡'],
+        }).id;
+
+    setWeeklySongPick(targetSongId, weeklyNoteInput, {
+      youtubeId: ytId,
+      title,
+      artist,
+      coverUrl,
+    });
+
+    setWeeklyUrlInput('');
+    setWeeklyTitleInput('');
+    setWeeklyArtistInput('');
+    setWeeklyNoteInput('');
+    setWeeklyCoverPreview('');
+    setWeeklyYtId(null);
+    setWeeklyError('');
+  };
 
   const activeDuration = audioState.duration || currentSong?.duration || 214;
   const activeCurrentTime = audioState.isFileAvailable
@@ -719,6 +840,169 @@ export const MusicView: React.FC = () => {
       </motion.div>
     );
 
+  const weeklyTrackCard = (
+    <motion.section
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24 }}
+      className="mt-10 sm:mt-12 glass-card-glow rounded-[2rem] p-5 sm:p-7 border border-rose-400/25 shadow-[0_18px_46px_-14px_rgba(225,29,116,0.2)] space-y-6 bg-gradient-to-b from-[#17092e]/92 to-[#090414]/96"
+    >
+      <div className="space-y-1.5">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-400/30 text-[11px] font-semibold text-rose-200">
+          <Youtube className="w-3.5 h-3.5" />
+          <span>Apenas YouTube</span>
+        </div>
+        <h3 className="text-lg sm:text-xl font-bold text-white font-display">
+          Trilha da Semana ♡
+        </h3>
+        <p className="text-xs text-purple-200/75 leading-relaxed">
+          Cole um link do YouTube abaixo para definir a música que tá marcando vocês dois nesta semana.
+        </p>
+      </div>
+
+      {/* Current Weekly Track Preview */}
+      {weeklyDisplayTitle && (
+        <div className="rounded-2xl p-4 bg-black/40 border border-indigo-400/30 flex items-center gap-3.5">
+          {weeklyDisplayCover && (
+            <img
+              src={weeklyDisplayCover}
+              alt={weeklyDisplayTitle}
+              referrerPolicy="no-referrer"
+              className="w-14 h-14 rounded-xl object-cover shrink-0 border border-white/15"
+            />
+          )}
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <span className="text-[10px] uppercase tracking-wider font-semibold text-[#e8c589] block">
+              Atual · por {weeklyPick?.pickedBy}
+            </span>
+            <h4 className="text-sm font-bold text-white truncate">{weeklyDisplayTitle}</h4>
+            <p className="text-[11px] text-purple-200/75 truncate">
+              {weeklyDisplayArtist || 'YouTube'}
+            </p>
+            {weeklyPick?.note && (
+              <p className="text-xs text-pink-200/90 italic pt-1 leading-snug">
+                “{weeklyPick.note}”
+              </p>
+            )}
+          </div>
+          <div className="flex flex-col gap-2 shrink-0">
+            {weeklySongObj && (
+              <button
+                type="button"
+                onClick={() => handlePlaySong(weeklySongObj)}
+                aria-label="Tocar trilha da semana"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-gradient-to-tr from-[#7c3aed] to-[#e11d74] text-white flex items-center justify-center cursor-pointer shadow"
+              >
+                <Play className="w-4 h-4 fill-white" />
+              </button>
+            )}
+            {weeklyWatchUrl && (
+              <a
+                href={weeklyWatchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Abrir no YouTube"
+                className="min-w-[44px] min-h-[34px] rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/35 text-rose-200 flex items-center justify-center"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* YouTube-Only Form */}
+      <form onSubmit={handleSaveWeeklyYouTube} className="space-y-4 pt-2 border-t border-white/10">
+        <div className="space-y-1.5">
+          <label
+            htmlFor="weekly-yt-url"
+            className="text-xs font-semibold text-pink-200 block"
+          >
+            Link do YouTube *
+          </label>
+          <div className="relative">
+            <LinkIcon className="w-4 h-4 text-purple-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              id="weekly-yt-url"
+              type="text"
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              value={weeklyUrlInput}
+              onChange={(e) => setWeeklyUrlInput(e.target.value)}
+              placeholder="https://www.youtube.com/watch?v=... ou youtu.be/..."
+              className="w-full min-h-[46px] pl-10 pr-3.5 rounded-2xl bg-black/45 border border-purple-400/30 text-white text-xs font-mono focus:outline-none focus:border-pink-400"
+            />
+          </div>
+          {weeklyError && (
+            <p className="text-[11px] text-rose-300 flex items-start gap-1.5 pt-1">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>{weeklyError}</span>
+            </p>
+          )}
+        </div>
+
+        {(weeklyYtId || isFetchingWeeklyMeta) && (
+          <div className="p-3 rounded-2xl bg-purple-950/55 border border-pink-400/30 flex items-center gap-3">
+            {weeklyCoverPreview && (
+              <img
+                src={weeklyCoverPreview}
+                alt="Capa do YouTube"
+                className="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/15"
+              />
+            )}
+            <div className="min-w-0 flex-1 text-xs">
+              {isFetchingWeeklyMeta ? (
+                <span className="flex items-center gap-1.5 text-pink-200">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Buscando dados do YouTube...</span>
+                </span>
+              ) : (
+                <div className="space-y-0.5">
+                  <span className="text-emerald-300 font-semibold inline-flex items-center gap-1">
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Link do YouTube reconhecido!</span>
+                  </span>
+                  {weeklyTitleInput && (
+                    <p className="text-white font-semibold truncate">{weeklyTitleInput}</p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="weekly-yt-note"
+            className="text-xs font-medium text-purple-200/85 block"
+          >
+            Dedicatória rápida (opcional)
+          </label>
+          <input
+            id="weekly-yt-note"
+            type="text"
+            maxLength={120}
+            value={weeklyNoteInput}
+            onChange={(e) => setWeeklyNoteInput(e.target.value)}
+            placeholder="Por que essa música lembra a gente?"
+            className="w-full min-h-[44px] px-3.5 rounded-2xl bg-black/45 border border-white/15 text-xs text-white focus:outline-none focus:border-pink-400"
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={!weeklyYtId}
+          className="w-full min-h-[46px] rounded-2xl bg-gradient-to-r from-[#7c3aed] to-[#e11d74] disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold shadow-lg flex items-center justify-center gap-2 cursor-pointer transition hover:brightness-110 active:scale-[0.99]"
+        >
+          <Youtube className="w-4 h-4" />
+          <span>Definir Trilha da Semana ♡</span>
+        </button>
+      </form>
+    </motion.section>
+  );
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 14 }}
@@ -800,7 +1084,10 @@ export const MusicView: React.FC = () => {
 
       {/* Desktop 2-Column Stage + Playlist/Lyrics */}
       <div className="hidden lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-6 items-start">
-        <div>{playerCard}</div>
+        <div>
+          {playerCard}
+          {weeklyTrackCard}
+        </div>
         <div className="space-y-3">
           <div className="flex items-center gap-1 p-1 rounded-2xl glass-panel border border-purple-500/20 w-fit">
             <button
@@ -834,7 +1121,12 @@ export const MusicView: React.FC = () => {
 
       {/* Mobile Tab Views */}
       <div className="lg:hidden max-w-lg mx-auto">
-        {activeTab === 'player' && playerCard}
+        {activeTab === 'player' && (
+          <div>
+            {playerCard}
+            {weeklyTrackCard}
+          </div>
+        )}
         {activeTab === 'letras' && lyricsPanel}
         {activeTab === 'playlist' && playlistPanel}
       </div>

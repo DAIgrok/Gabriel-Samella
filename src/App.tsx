@@ -31,6 +31,11 @@ import { AdminSettingsModal } from './components/views/AdminSettingsModal';
 import { PhotoVisualizerModal } from './components/PhotoVisualizerModal';
 import { PermissionsModal } from './components/PermissionsModal';
 import { FivemNotificationStack } from './components/FivemNotificationStack';
+import { UpdateNoticeModal } from './components/UpdateNoticeModal';
+import { PerolasView } from './components/views/PerolasView';
+import { PerguntasView } from './components/views/PerguntasView';
+import { DailyQuestionPopup } from './components/DailyQuestionPopup';
+import { PhotoChallengeModal } from './components/PhotoChallengeModal';
 import { LevelLockCard } from './components/LevelLockCard';
 import { usePlayerLevel } from './hooks/usePlayerLevel';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -231,6 +236,8 @@ const MainAppContent: React.FC = () => {
             {extendedView === 'jogos' && (canAccess('jogos') ? <GamesView /> : <LevelLockCard gateId="jogos" />)}
             {extendedView === 'gatinho' && <MaintenanceView moduleId="gatinho" />}
             {extendedView === 'loja' && (canAccess('loja') ? <StoreView /> : <LevelLockCard gateId="loja" />)}
+            {extendedView === 'perolas' && <PerolasView />}
+            {extendedView === 'perguntas' && <PerguntasView />}
             {extendedView === 'conversas' && <ChatView />}
             {(extendedView === 'perfil' || extendedView === 'config') && (
               <ProfileView />
@@ -271,6 +278,15 @@ const MainAppContent: React.FC = () => {
 
       {/* Compact FiveM-style bottom-left push notifications (swipe to dismiss, click to navigate) */}
       <FivemNotificationStack />
+
+      {/* One-time update changelog modal (no timer, shown once per update ID) */}
+      <UpdateNoticeModal />
+
+      {/* Daily live-camera AI photo challenge (5 min window for Samella) */}
+      <PhotoChallengeModal />
+
+      {/* Daily question popup (queued after update notice & active photo challenge) */}
+      <DailyQuestionPopup />
     </div>
   );
 };

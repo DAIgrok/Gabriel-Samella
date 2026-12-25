@@ -132,7 +132,12 @@ async function ensureLocalGlbFile(requestedFilename: string): Promise<string> {
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '16kb' }));
+  const defaultJsonParser = express.json({ limit: '16kb' });
+  const photoJsonParser = express.json({ limit: '4mb' });
+  app.use((req, res, next) => {
+    if (req.path === '/api/photo-challenge/verify') return next();
+    return defaultJsonParser(req, res, next);
+  });
 
   app.get('/glb/:filename', async (req, res) => {
     const rawName = decodeURIComponent(req.params.filename || '');
@@ -273,6 +278,170 @@ async function startServer() {
       console.error('[companion-chat]', err);
       res.status(502).json({
         error: 'Não foi possível conectar ao serviço de IA no momento.',
+      });
+    }
+  });
+
+  // Server-side daily photo challenge verification using @google/genai Interactions API
+  const photoRateWindowMs = 60_000;
+  const photoRateMax = 8;
+  const photoRateBuckets = new Map<string, number[]>();
+
+  function checkPhotoRateLimit(ip: string): boolean {
+    const now = Date.now();
+    const prev = (photoRateBuckets.get(ip) || []).filter((ts) => now - ts < photoRateWindowMs);
+    if (prev.length >= photoRateMax) {
+      photoRateBuckets.set(ip, prev);
+      return false;
+    }
+    prev.push(now);
+    photoRateBuckets.set(ip, prev);
+    if (photoRateBuckets.size > 500) {
+      for (const [key, stamps] of photoRateBuckets.entries()) {
+        if (stamps.every((ts) => now - ts >= photoRateWindowMs)) {
+          photoRateBuckets.delete(key);
+        }
+      }
+    }
+    return true;
+  }
+
+  app.post('/api/photo-challenge/verify', photoJsonParser, async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    if (!checkPhotoRateLimit(clientIp)) {
+      res.status(429).json({
+        error: 'Muitas tentativas seguidas. Aguarde alguns segundos e tente novamente.',
+      });
+      return;
+    }
+
+    const body = req.body as {
+      imageBase64?: unknown;
+      mimeType?: unknown;
+      challengePrompt?: unknown;
+    } | null;
+
+    const rawMime = typeof body?.mimeType === 'string' ? body.mimeType.trim().toLowerCase() : '';
+    const allowedMimes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+    if (!allowedMimes.has(rawMime)) {
+      res.status(400).json({ error: 'Formato de imagem inválido. Tire a foto novamente.' });
+      return;
+    }
+
+    const rawBase64 = typeof body?.imageBase64 === 'string' ? body.imageBase64.trim() : '';
+    const cleanedBase64 = rawBase64.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+    if (!cleanedBase64 || cleanedBase64.length < 200 || cleanedBase64.length > 3_500_000) {
+      res.status(400).json({ error: 'A imagem capturada está vazia ou grande demais.' });
+      return;
+    }
+
+    const challengePrompt =
+      typeof body?.challengePrompt === 'string' ? body.challengePrompt.trim().slice(0, 200) : '';
+    if (!challengePrompt) {
+      res.status(400).json({ error: 'Tema do desafio não informado.' });
+      return;
+    }
+
+    const apiKey = getConfiguredGeminiKey();
+    if (!apiKey) {
+      res.status(503).json({
+        configured: false,
+        error: 'A verificação por IA não está disponível porque a chave do servidor ainda não foi configurada.',
+      });
+      return;
+    }
+
+    try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      });
+
+      const systemInstruction =
+        'Você é o juiz divertido, justo e sincero do "Desafio de Foto do Dia" do aplicativo romântico "Nosso Mundo". ' +
+        'Avalie se a foto tirada ao vivo realmente corresponde ao tema pedido. ' +
+        'Rejeite fotos totalmente pretas, borradas demais a ponto de não identificar nada, prints/telas falsas óbvias ou assuntos que não têm relação com o tema. ' +
+        'Seja amigável e justo quando o assunto pedido estiver claramente visível. ' +
+        'Responda sempre em português brasileiro com uma frase curta e clara no campo reason.';
+
+      const timeoutController = new AbortController();
+      const timeoutHandle = setTimeout(() => timeoutController.abort(), 18_000);
+
+      try {
+        const interaction = await Promise.race([
+          ai.interactions.create({
+            model: 'gemini-helium',
+            input: [
+              {
+                type: 'image',
+                mime_type: rawMime,
+                data: cleanedBase64,
+              },
+              {
+                type: 'text',
+                text: `Tema do desafio de hoje: "${challengePrompt}". Esta foto tirada ao vivo cumpre o desafio?`,
+              },
+            ],
+            system_instruction: systemInstruction,
+            generation_config: {
+              thinking_level: 'low',
+              max_output_tokens: 240,
+            },
+            response_format: {
+              type: 'text',
+              mime_type: 'application/json',
+              schema: {
+                type: 'object',
+                properties: {
+                  approved: {
+                    type: 'boolean',
+                    description: 'true somente se a foto realmente corresponder ao tema do desafio.',
+                  },
+                  reason: {
+                    type: 'string',
+                    description: 'Explicação curta e amigável em português (máximo 1 frase).',
+                  },
+                },
+                required: ['approved', 'reason'],
+              },
+            },
+            store: false,
+          }),
+          new Promise<never>((_, reject) => {
+            timeoutController.signal.addEventListener('abort', () => reject(new Error('TIMEOUT')));
+          }),
+        ]);
+
+        const rawJson = interaction.output_text?.trim();
+        if (!rawJson) {
+          res.status(502).json({
+            error: 'A IA não retornou uma avaliação válida. Tente novamente.',
+          });
+          return;
+        }
+
+        const parsed = JSON.parse(rawJson) as { approved?: unknown; reason?: unknown };
+        const approved = Boolean(parsed.approved);
+        const reason =
+          typeof parsed.reason === 'string' && parsed.reason.trim()
+            ? parsed.reason.trim().slice(0, 220)
+            : approved
+            ? 'Foto aprovada! Mandou muito bem no desafio.'
+            : 'A foto não pareceu combinar com o tema de hoje. Tente tirar outra!';
+
+        res.json({ approved, reason });
+      } finally {
+        clearTimeout(timeoutHandle);
+      }
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : '';
+      if (errMsg === 'TIMEOUT') {
+        res.status(504).json({ error: 'Tempo limite esgotado ao aguardar a IA. Tente novamente.' });
+        return;
+      }
+      console.error('[photo-challenge-verify]', err);
+      res.status(502).json({
+        error: 'Não foi possível verificar a foto com a IA no momento. Tente novamente.',
       });
     }
   });

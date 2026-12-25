@@ -1186,6 +1186,42 @@ export async function uploadSupabaseAudioFile(
   }
 }
 
+export async function uploadSupabaseMediaFile(
+  folder: 'perolas' | 'challenges',
+  itemKey: string,
+  blob: Blob,
+  ext: string,
+  contentType: string
+): Promise<{ publicUrl: string | null; error?: string }> {
+  if (!supabase || !isSupabaseConfigured) {
+    return { publicUrl: null, error: 'Supabase não configurado.' };
+  }
+  try {
+    const safeExt = ext.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'jpg';
+    const safeKey = itemKey.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 64);
+    const storagePath = `${folder}/${safeKey}.${safeExt}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from(SUPABASE_MEDIA_BUCKET)
+      .upload(storagePath, blob, {
+        contentType: contentType || blob.type || 'application/octet-stream',
+        upsert: true,
+        cacheControl: '31536000',
+      });
+
+    if (uploadError) {
+      console.warn('Supabase Storage upload mídia aviso:', uploadError.message);
+      return { publicUrl: null, error: uploadError.message };
+    }
+
+    const { data } = supabase.storage.from(SUPABASE_MEDIA_BUCKET).getPublicUrl(storagePath);
+    return { publicUrl: data?.publicUrl || null };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { publicUrl: null, error: msg };
+  }
+}
+
 export function getLastSavedWorldSignature(): string {
   return lastSavedWorldSignature;
 }

@@ -11,6 +11,8 @@ import {
   MessageCircle,
   Target,
   CalendarDays,
+  Laugh,
+  MessageCircleQuestion,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ExtendedView } from '../types';
@@ -39,6 +41,8 @@ export const Sidebar: React.FC = () => {
     { id: 'jogos', label: 'Jogos', icon: Gamepad2 },
     { id: 'metas', label: 'Planos', icon: Target },
     { id: 'calendario', label: 'Datas', icon: CalendarDays },
+    { id: 'perolas', label: 'Pérolas', icon: Laugh },
+    { id: 'perguntas', label: 'Perguntas', icon: MessageCircleQuestion },
     { id: 'conquistas', label: 'Momentos', icon: Trophy },
   ];
 

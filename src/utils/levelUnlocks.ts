@@ -89,6 +89,22 @@ export const LEVEL_UNLOCKS: LevelUnlockDef[] = [
     navigateView: 'conquistas',
   },
   {
+    id: 'perolas',
+    title: 'Pérolas do Casal',
+    description: 'Mural de fotos, vídeos curtos e frases engraçadas de vocês dois.',
+    requiredLevel: 0,
+    difficulty: 'inicial',
+    navigateView: 'perolas',
+  },
+  {
+    id: 'perguntas',
+    title: 'Pergunta do Dia',
+    description: 'Histórico das perguntas e respostas de vocês dois.',
+    requiredLevel: 0,
+    difficulty: 'inicial',
+    navigateView: 'perguntas',
+  },
+  {
     id: 'fotos',
     title: 'Nossas Fotos',
     description: 'Galeria com nossas lembranças reais.',

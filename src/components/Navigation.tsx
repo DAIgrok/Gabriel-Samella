@@ -18,6 +18,8 @@ import {
   Target,
   CalendarDays,
   Bell,
+  Laugh,
+  MessageCircleQuestion,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { motion, AnimatePresence } from 'motion/react';
@@ -82,6 +84,8 @@ export const Navigation: React.FC = () => {
     { id: 'gatinho', label: `Mascote (${petDisplayName})`, icon: Cat, color: 'text-pink-300', badge: 'Manutenção' },
     { id: 'loja', label: 'Vales do casal', icon: ShoppingBag, color: 'text-rose-400', badge: `${coins}` },
     { id: 'frases', label: 'Coisas que eu te diria', icon: BookHeart, color: 'text-pink-300' },
+    { id: 'perolas', label: 'Pérolas', icon: Laugh, color: 'text-pink-300' },
+    { id: 'perguntas', label: 'Perguntas', icon: MessageCircleQuestion, color: 'text-purple-300' },
     { id: 'config', label: 'Cantinho do Gabriel', icon: Settings, color: 'text-amber-200' },
   ];
 

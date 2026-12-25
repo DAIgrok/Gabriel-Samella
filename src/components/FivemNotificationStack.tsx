@@ -32,6 +32,8 @@ const VIEW_TITLES: Record<ExtendedView, string> = {
   frases: 'Frases',
   metas: 'Planos',
   calendario: 'Calendário',
+  perolas: 'Pérolas',
+  perguntas: 'Perguntas',
   config: 'Ajustes',
 };
 

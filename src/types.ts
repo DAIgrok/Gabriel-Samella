@@ -500,6 +500,128 @@ export interface PassportStampEntry {
   stampedBy?: CouplePerson;
 }
 
+export type ActivityFeedCategory =
+  | 'loja'
+  | 'nivel'
+  | 'conquista'
+  | 'missao'
+  | 'plano'
+  | 'passaporte'
+  | 'vizinhos'
+  | 'trilha'
+  | 'aposta'
+  | 'perola'
+  | 'pergunta'
+  | 'foto_desafio';
+
+export interface ActivityFeedEntry {
+  id: string;
+  category: ActivityFeedCategory;
+  title: string;
+  detail: string;
+  actor: CouplePerson;
+  createdAt: string;
+  diamonds?: number;
+  levelReached?: number;
+}
+
+export type NeighborStatusId = 'em_casa' | 'saindo' | 'indo_ai' | 'descendo';
+
+export interface NeighborStatusEntry {
+  status: NeighborStatusId;
+  updatedAt: string;
+}
+
+export interface WeeklySongPick {
+  songId: string;
+  note?: string;
+  pickedBy: CouplePerson;
+  pickedAt: string;
+  youtubeId?: string;
+  title?: string;
+  artist?: string;
+  coverUrl?: string;
+}
+
+export interface CoupleBetItem {
+  id: string;
+  title: string;
+  stake: string;
+  createdBy: CouplePerson;
+  createdAt: string;
+  winner?: CouplePerson;
+  resolvedAt?: string;
+}
+
+export interface RealSavingsJar {
+  label: string;
+  targetReais: number;
+  savedReais: number;
+  updatedAt: string;
+}
+
+export type PerolaType = 'frase' | 'foto' | 'video';
+
+export interface PerolaItem {
+  id: string;
+  type: PerolaType;
+  text: string;
+  mediaUrl?: string;
+  author: CouplePerson;
+  createdAt: string;
+  isFavorite?: boolean;
+}
+
+export interface DailyQuestionAnswer {
+  text: string;
+  answeredAt: string;
+}
+
+export interface DailyQuestionRecord {
+  dateKey: string;
+  questionId: string;
+  questionText: string;
+  answers: Partial<Record<CouplePerson, DailyQuestionAnswer>>;
+  isFavorite?: boolean;
+}
+
+export type PhotoChallengeStatus = 'active' | 'approved' | 'expired';
+
+export interface PhotoChallengeState {
+  dateKey: string;
+  promptId: string;
+  promptText: string;
+  startedAt: string;
+  expiresAt: string;
+  status: PhotoChallengeStatus;
+  attempts: number;
+  aiReason?: string;
+  photoUrl?: string;
+  completedAt?: string;
+}
+
+export interface PhotoChallengeHistoryEntry {
+  id: string;
+  dateKey: string;
+  promptText: string;
+  photoUrl: string;
+  aiReason: string;
+  completedAt: string;
+}
+
+export interface CoupleHubExtras {
+  activityLog?: ActivityFeedEntry[];
+  lastSeenActivityAt?: string;
+  neighborStatus?: Partial<Record<CouplePerson, NeighborStatusEntry>>;
+  weeklySong?: WeeklySongPick;
+  bets?: CoupleBetItem[];
+  realSavings?: RealSavingsJar;
+  perolas?: PerolaItem[];
+  dailyQuestions?: DailyQuestionRecord[];
+  photoChallenge?: PhotoChallengeState;
+  photoChallengeHistory?: PhotoChallengeHistoryEntry[];
+}
+
 export interface SeasonalState {
   mode: 'auto' | 'preview';
   previewEvent: SeasonalEventId;
@@ -509,6 +631,7 @@ export interface SeasonalState {
   moodCheckIn?: Partial<Record<CouplePerson, CoupleMoodEntry>>;
   saudadePulse?: SaudadePulseState;
   passportStamps?: Record<string, PassportStampEntry>;
+  coupleHub?: CoupleHubExtras;
 }
 
 export interface IntegratedMission {
@@ -552,6 +675,8 @@ export type ExtendedView =
   | 'frases'
   | 'metas'
   | 'calendario'
+  | 'perolas'
+  | 'perguntas'
   | 'config';
 
 

@@ -1,31 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import {
-  Heart,
-  MessageCircle,
-  Sparkles,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  CalendarDays,
-  Target,
-  MapPin,
-} from 'lucide-react';
+import { Heart, Music, Check, Play } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { usePlayerLevel } from '../../hooks/usePlayerLevel';
 import { MOOD_OPTIONS, MoodId, SAUDADE_ACTIONS, SaudadeActionId } from '../../data/parelheirosDates';
 import { getTodayDateKey } from '../../utils/progressionSystem';
-import { DiamondGemIcon } from '../icons/CustomIcons';
 
-function getDaysUntilMonthDay(month: number, day: number): number {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  let target = new Date(now.getFullYear(), month - 1, day);
-  if (target < today) {
-    target = new Date(now.getFullYear() + 1, month - 1, day);
-  }
-  return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-}
+type HubTab = 'agora' | 'trilha';
 
 export const CoupleLivePulseBar: React.FC = () => {
   const prefersReducedMotion = useReducedMotion();
@@ -33,26 +13,22 @@ export const CoupleLivePulseBar: React.FC = () => {
     seasonalState,
     setMoodCheckIn,
     sendLovePulseAction,
-    chatMessages,
-    coupleGoals,
-    coins,
+    songs,
+    playSong,
     isSpectator,
     setExtendedView,
   } = useApp();
-  const { level, rankTitle } = usePlayerLevel();
 
   const myRole: 'Gabriel' | 'Samella' = isSpectator ? 'Gabriel' : 'Samella';
   const partnerRole: 'Gabriel' | 'Samella' = isSpectator ? 'Samella' : 'Gabriel';
   const todayKey = getTodayDateKey();
 
+  const [activeTab, setActiveTab] = useState<HubTab>('agora');
   const [editingMood, setEditingMood] = useState(false);
   const [selectedMood, setSelectedMood] = useState<MoodId>(
     (seasonalState.moodCheckIn?.[myRole]?.mood as MoodId) || 'feliz'
   );
-  const [moodNote, setMoodNote] = useState(
-    seasonalState.moodCheckIn?.[myRole]?.note || ''
-  );
-  const [showRecap, setShowRecap] = useState(false);
+  const [moodNote, setMoodNote] = useState(seasonalState.moodCheckIn?.[myRole]?.note || '');
   const [justSentId, setJustSentId] = useState<SaudadeActionId | null>(null);
 
   const myEntry = seasonalState.moodCheckIn?.[myRole];
@@ -61,20 +37,15 @@ export const CoupleLivePulseBar: React.FC = () => {
   const partnerMoodMeta = MOOD_OPTIONS.find((m) => m.id === partnerEntry?.mood);
 
   const pulse = seasonalState.saudadePulse;
-  const todayPulseCount = pulse?.todayDateKey === todayKey ? pulse.todayCount || 0 : 0;
-  const totalPulseCount = pulse?.totalCount || 0;
+  const todayPulseCount = pulse?.todayDate === todayKey ? pulse.countToday || 0 : 0;
 
-  const completedGoalsCount = coupleGoals.filter((g) => g.completed).length;
-  const stampsCount = Object.keys(seasonalState.passportStamps || {}).length;
-
-  const specialDates = useMemo(
-    () => [
-      { id: 'gabriel', label: 'Aniv. Gabriel', dateLabel: '09/04', days: getDaysUntilMonthDay(4, 9) },
-      { id: 'namoro', label: 'Namoro', dateLabel: '12/06', days: getDaysUntilMonthDay(6, 12) },
-      { id: 'samella', label: 'Aniv. Samella', dateLabel: '24/12', days: getDaysUntilMonthDay(12, 24) },
-    ].sort((a, b) => a.days - b.days),
-    []
-  );
+  const weeklyPick = seasonalState.coupleHub?.weeklySong;
+  const weeklySongObj = weeklyPick?.songId
+    ? songs.find((s) => s.id === weeklyPick.songId)
+    : undefined;
+  const weeklyTitle = weeklySongObj?.title || weeklyPick?.title;
+  const weeklyArtist = weeklySongObj?.artist || weeklyPick?.artist;
+  const weeklyCover = weeklySongObj?.coverUrl || weeklyPick?.coverUrl;
 
   const handleSaveMood = () => {
     setMoodCheckIn(selectedMood, moodNote);
@@ -84,88 +55,99 @@ export const CoupleLivePulseBar: React.FC = () => {
   const handleSendPulse = (actionId: SaudadeActionId) => {
     sendLovePulseAction(actionId);
     setJustSentId(actionId);
-    window.setTimeout(() => setJustSentId((prev) => (prev === actionId ? null : prev)), 1200);
+    window.setTimeout(() => setJustSentId((prev) => (prev === actionId ? null : prev)), 1100);
   };
 
   return (
-    <section className="space-y-3">
-      {/* Main Row: Mood Check-in + Saudade Agora */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-stretch">
-        {/* Check-in de Humor do Dia */}
-        <div className="rounded-[26px] p-4 sm:p-5 nm-surface-luxury flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-bold font-display text-white">
-                Check-in de Humor
-              </h3>
-              <p className="text-[11px] text-purple-200/70">
-                Sincronizado ao vivo entre vocês dois
-              </p>
-            </div>
+    <section className="rounded-[26px] nm-surface-luxury overflow-hidden">
+      {/* Clean 2-Tab Segmented Switcher */}
+      <div className="grid grid-cols-2 gap-1.5 p-1.5 bg-black/30 border-b border-white/10">
+        {(
+          [
+            { id: 'agora', label: 'Humor e Saudade', icon: Heart },
+            { id: 'trilha', label: 'Trilha da Semana', icon: Music },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
             <button
+              key={tab.id}
               type="button"
-              onClick={() => {
-                setSelectedMood((myEntry?.mood as MoodId) || 'feliz');
-                setMoodNote(myEntry?.note || '');
-                setEditingMood((prev) => !prev);
-              }}
-              className="min-h-[40px] px-3 rounded-xl bg-white/8 hover:bg-white/14 border border-white/15 text-xs font-semibold text-pink-200 cursor-pointer nm-tactile whitespace-nowrap"
+              onClick={() => setActiveTab(tab.id)}
+              className={`min-h-[44px] px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                active
+                  ? 'bg-gradient-to-r from-[#7c3aed] to-[#e11d74] text-white shadow'
+                  : 'text-purple-200/75 hover:text-white'
+              }`}
             >
-              {editingMood ? 'Fechar' : myEntry ? 'Atualizar' : 'Marcar humor'}
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span>{tab.label}</span>
             </button>
-          </div>
+          );
+        })}
+      </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            {([
-              { role: myRole, entry: myEntry, meta: myMoodMeta, isMe: true },
-              { role: partnerRole, entry: partnerEntry, meta: partnerMoodMeta, isMe: false },
-            ] as const).map(({ role, entry, meta, isMe }) => (
-              <div
-                key={role}
-                className={`rounded-2xl p-3 border transition-colors ${
-                  meta ? meta.glowClass : 'bg-black/30 border-white/10 text-purple-200/75'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] uppercase tracking-wider font-semibold opacity-80">
-                    {isMe ? `${role} (você)` : role}
-                  </span>
-                </div>
-                <p className="text-sm font-bold text-white mt-0.5 truncate">
-                  {meta ? meta.label : 'Ainda não marcou'}
-                </p>
-                {entry?.note ? (
-                  <p className="text-[11px] text-purple-100/85 mt-0.5 line-clamp-2 leading-snug">
-                    “{entry.note}”
-                  </p>
-                ) : (
-                  <p className="text-[10px] opacity-65 mt-0.5 truncate">
-                    {meta ? meta.shortNote : 'Toque para contar como tá hoje'}
-                  </p>
-                )}
+      {/* Panel Body */}
+      <div className="p-4 sm:p-5">
+        <AnimatePresence mode="wait" initial={false}>
+          {activeTab === 'agora' ? (
+            <motion.div
+              key="tab-agora"
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={{ duration: 0.16 }}
+              className="space-y-4"
+            >
+              {/* Humor Row */}
+              <div className="grid grid-cols-2 gap-3">
+                {([
+                  { role: myRole, entry: myEntry, meta: myMoodMeta, isMe: true },
+                  { role: partnerRole, entry: partnerEntry, meta: partnerMoodMeta, isMe: false },
+                ] as const).map(({ role, entry, meta, isMe }) => (
+                  <button
+                    key={role}
+                    type="button"
+                    onClick={() => {
+                      if (!isMe) return;
+                      setSelectedMood((myEntry?.mood as MoodId) || 'feliz');
+                      setMoodNote(myEntry?.note || '');
+                      setEditingMood((p) => !p);
+                    }}
+                    className={`min-h-[64px] text-left rounded-2xl p-3 border transition ${
+                      isMe ? 'cursor-pointer hover:border-pink-400/50' : 'cursor-default'
+                    } ${
+                      meta ? meta.glowClass : 'bg-black/30 border-white/10 text-purple-200/75'
+                    }`}
+                  >
+                    <span className="text-[11px] font-medium opacity-80 block">
+                      {isMe ? `${role} · toque` : role}
+                    </span>
+                    <span className="text-sm font-bold text-white block truncate mt-0.5">
+                      {meta ? meta.label : 'Marcar humor'}
+                    </span>
+                    {entry?.note && (
+                      <span className="text-[11px] opacity-85 block truncate mt-0.5">
+                        “{entry.note}”
+                      </span>
+                    )}
+                  </button>
+                ))}
               </div>
-            ))}
-          </div>
 
-          <AnimatePresence initial={false}>
-            {editingMood && (
-              <motion.div
-                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
-                className="overflow-hidden"
-              >
-                <div className="pt-2 border-t border-white/10 space-y-2.5">
+              {editingMood && (
+                <div className="pt-2 space-y-2.5 border-t border-white/10">
                   <div className="grid grid-cols-3 gap-1.5">
                     {MOOD_OPTIONS.map((opt) => (
                       <button
                         key={opt.id}
                         type="button"
                         onClick={() => setSelectedMood(opt.id)}
-                        className={`min-h-[40px] px-2 rounded-xl border text-[11px] font-semibold transition cursor-pointer ${
+                        className={`min-h-[42px] px-2 rounded-xl border text-[11px] font-semibold cursor-pointer ${
                           selectedMood === opt.id
                             ? opt.glowClass
-                            : 'bg-purple-950/50 border-white/10 text-purple-200/75 hover:text-white'
+                            : 'bg-purple-950/50 border-white/10 text-purple-200/75'
                         }`}
                       >
                         {opt.label}
@@ -175,177 +157,125 @@ export const CoupleLivePulseBar: React.FC = () => {
                   <div className="flex gap-2">
                     <input
                       type="text"
-                      maxLength={90}
+                      maxLength={80}
                       value={moodNote}
                       onChange={(e) => setMoodNote(e.target.value)}
-                      placeholder="Recadinho curto (opcional)..."
-                      className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white placeholder:text-purple-300/45 focus:outline-none focus:border-pink-400"
+                      placeholder="Nota rápida (opcional)..."
+                      className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl bg-black/45 border border-white/15 text-xs text-white focus:outline-none focus:border-pink-400"
                     />
                     <button
                       type="button"
                       onClick={handleSaveMood}
-                      className="min-h-[44px] px-4 rounded-xl bg-gradient-to-r from-[#7c3aed] to-[#e11d74] text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0 nm-tactile"
+                      className="min-h-[44px] px-4 rounded-xl bg-gradient-to-r from-[#7c3aed] to-[#e11d74] text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
                     >
                       <Check className="w-4 h-4" />
-                      <span>Salvar</span>
+                      <span>Ok</span>
                     </button>
                   </div>
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+              )}
 
-        {/* Modo Saudade Agora */}
-        <div className="rounded-[26px] p-4 sm:p-5 nm-surface-luxury flex flex-col justify-between gap-3">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-bold font-display text-white flex items-center gap-1.5">
-                <Heart className="w-4 h-4 text-pink-400 fill-pink-400/70" />
-                <span>Saudade Agora</span>
-              </h3>
-              <p className="text-[11px] text-purple-200/70 mt-0.5">
-                Manda um aviso na tela do outro com vibração na hora
-              </p>
-            </div>
-            <div className="text-right shrink-0 tabular-nums">
-              <span className="text-xs font-bold text-pink-200 block">
-                {todayPulseCount} hoje
-              </span>
-              <span className="text-[10px] text-purple-300/70 block">
-                {totalPulseCount} total
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {SAUDADE_ACTIONS.map((action) => {
-              const sent = justSentId === action.id;
-              return (
-                <button
-                  key={action.id}
-                  type="button"
-                  onClick={() => handleSendPulse(action.id)}
-                  className={`min-h-[48px] px-2.5 rounded-2xl border text-xs font-bold flex flex-col items-center justify-center gap-0.5 transition cursor-pointer active:scale-[0.96] ${
-                    sent
-                      ? 'bg-pink-600/40 border-pink-300 text-white shadow-[0_0_20px_rgba(244,114,182,0.45)]'
-                      : 'bg-gradient-to-b from-purple-900/55 to-[#16062c] hover:from-pink-900/50 border-white/15 hover:border-pink-400/45 text-pink-100'
-                  }`}
-                >
-                  <span>{sent ? 'Enviado!' : action.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {pulse?.lastBy && pulse.lastText && (
-            <p className="text-[11px] text-purple-200/75 truncate">
-              Último: <strong className="text-pink-200">{pulse.lastBy}</strong> — {pulse.lastText}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* Expandable Mini Retrospectiva & Próximas Datas */}
-      <div className="rounded-[22px] nm-surface-luxury overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setShowRecap((p) => !p)}
-          className="w-full min-h-[48px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 cursor-pointer text-left"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Sparkles className="w-4 h-4 text-[#e8c589] shrink-0" />
-            <div className="min-w-0">
-              <span className="text-xs sm:text-sm font-bold text-white block truncate">
-                Nível {level} · Resumo do Casal & Próximas Datas
-              </span>
-              <span className="text-[11px] text-purple-200/70 tabular-nums block truncate">
-                {rankTitle} · Próx.: {specialDates[0].label} ({specialDates[0].days === 0 ? 'Hoje!' : `em ${specialDates[0].days}d`})
-              </span>
-            </div>
-          </div>
-          <span className="text-xs text-pink-200 font-semibold flex items-center gap-1 shrink-0">
-            <span className="hidden sm:inline">{showRecap ? 'Recolher' : 'Ver tudo'}</span>
-            {showRecap ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-          </span>
-        </button>
-
-        <AnimatePresence initial={false}>
-          {showRecap && (
-            <motion.div
-              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
-              className="overflow-hidden"
-            >
-              <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-2 border-t border-white/10 space-y-3.5">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setExtendedView('conversas')}
-                    className="rounded-2xl p-3 bg-black/35 border border-white/10 text-left hover:border-pink-400/35 transition cursor-pointer"
-                  >
-                    <MessageCircle className="w-4 h-4 text-pink-300 mb-1" />
-                    <span className="text-base font-bold text-white tabular-nums block">
-                      {chatMessages.length}
-                    </span>
-                    <span className="text-[10px] text-purple-200/70">Mensagens salvas</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setExtendedView('perfil')}
-                    className="rounded-2xl p-3 bg-black/35 border border-white/10 text-left hover:border-pink-400/35 transition cursor-pointer"
-                  >
-                    <DiamondGemIcon className="w-4 h-4 text-pink-300 mb-1" />
-                    <span className="text-base font-bold text-white tabular-nums block">
-                      {coins}
-                    </span>
-                    <span className="text-[10px] text-purple-200/70">Diamantes</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setExtendedView('metas')}
-                    className="rounded-2xl p-3 bg-black/35 border border-white/10 text-left hover:border-pink-400/35 transition cursor-pointer"
-                  >
-                    <Target className="w-4 h-4 text-purple-300 mb-1" />
-                    <span className="text-base font-bold text-white tabular-nums block">
-                      {completedGoalsCount}
-                    </span>
-                    <span className="text-[10px] text-purple-200/70">Planos feitos</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setExtendedView('metas')}
-                    className="rounded-2xl p-3 bg-black/35 border border-white/10 text-left hover:border-amber-300/35 transition cursor-pointer"
-                  >
-                    <MapPin className="w-4 h-4 text-[#e8c589] mb-1" />
-                    <span className="text-base font-bold text-white tabular-nums block">
-                      {stampsCount}/10
-                    </span>
-                    <span className="text-[10px] text-purple-200/70">Carimbos SP</span>
-                  </button>
+              {/* Saudade Agora */}
+              <div className="space-y-2 pt-1 border-t border-white/10">
+                <div className="flex items-center justify-between text-xs pt-1">
+                  <span className="font-semibold text-pink-200 inline-flex items-center gap-1.5">
+                    <Heart className="w-3.5 h-3.5 fill-pink-400/70 text-pink-400" />
+                    Saudade Agora
+                  </span>
+                  <span className="text-purple-200/70 tabular-nums">{todayPulseCount} hoje</span>
                 </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                  {specialDates.map((d) => (
-                    <div
-                      key={d.id}
-                      className="rounded-2xl p-2.5 bg-purple-950/55 border border-purple-400/20 text-center"
-                    >
-                      <CalendarDays className="w-3.5 h-3.5 text-pink-300 mx-auto mb-1" />
-                      <span className="text-[11px] font-bold text-white block truncate">
-                        {d.label}
-                      </span>
-                      <span className="text-[10px] font-mono text-pink-200 tabular-nums block">
-                        {d.dateLabel} · {d.days === 0 ? 'Hoje!' : `${d.days}d`}
-                      </span>
-                    </div>
-                  ))}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {SAUDADE_ACTIONS.map((action) => {
+                    const sent = justSentId === action.id;
+                    return (
+                      <button
+                        key={action.id}
+                        type="button"
+                        onClick={() => handleSendPulse(action.id)}
+                        className={`min-h-[44px] px-2 rounded-xl border text-xs font-bold transition cursor-pointer active:scale-95 ${
+                          sent
+                            ? 'bg-pink-600/45 border-pink-300 text-white'
+                            : 'bg-purple-950/60 hover:bg-pink-900/40 border-white/15 text-pink-100'
+                        }`}
+                      >
+                        {sent ? 'Foi!' : action.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="tab-trilha"
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={{ duration: 0.16 }}
+              className="space-y-3.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-bold text-white">Trilha da Semana</h4>
+                  <p className="text-xs text-purple-200/70">
+                    Por link do YouTube na aba Música
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setExtendedView('musica')}
+                  className="min-h-[44px] px-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-pink-200 cursor-pointer shrink-0 whitespace-nowrap"
+                >
+                  {weeklyTitle ? 'Trocar no Player' : 'Escolher no Player'}
+                </button>
+              </div>
+
+              {weeklyTitle ? (
+                <div className="rounded-2xl p-3.5 bg-black/35 border border-indigo-400/30 flex items-center gap-3">
+                  {weeklyCover && (
+                    <img
+                      src={weeklyCover}
+                      alt={weeklyTitle}
+                      referrerPolicy="no-referrer"
+                      className="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/15"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <span className="text-sm font-bold text-white block truncate">
+                      {weeklyTitle}
+                    </span>
+                    <span className="text-xs text-purple-200/75 block truncate">
+                      {weeklyArtist || 'YouTube'} · por {weeklyPick?.pickedBy}
+                    </span>
+                    {weeklyPick?.note && (
+                      <p className="text-xs text-pink-200/90 italic mt-1 line-clamp-2">
+                        “{weeklyPick.note}”
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (weeklySongObj) {
+                        playSong(weeklySongObj);
+                      }
+                      setExtendedView('musica');
+                    }}
+                    className="min-w-[44px] min-h-[44px] rounded-xl bg-gradient-to-tr from-[#7c3aed] to-[#e11d74] text-white flex items-center justify-center shrink-0 cursor-pointer"
+                    aria-label="Abrir trilha da semana no player"
+                  >
+                    <Play className="w-4 h-4 fill-white" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setExtendedView('musica')}
+                  className="w-full min-h-[52px] text-left text-xs text-purple-200/80 hover:text-white bg-black/25 hover:bg-black/35 p-4 rounded-xl border border-white/10 transition cursor-pointer"
+                >
+                  Nenhuma música escolhida ainda. Toque aqui para abrir a aba Música e colar o link do YouTube.
+                </button>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

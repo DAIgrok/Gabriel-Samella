@@ -43,6 +43,7 @@ export const ProfileProgressionPanel: React.FC = () => {
     unlockAchievement,
     setExtendedView,
     triggerHeartExplosion,
+    logActivityEvent,
     isSpectator,
   } = useApp();
   const {
@@ -88,6 +89,10 @@ export const ProfileProgressionPanel: React.FC = () => {
     if (!res.ok) return;
 
     addCoins(mission.rewardCoins, `${mission.title} · +${mission.rewardXp} XP`, 'perfil');
+    logActivityEvent('missao', 'Desafio diário feito', mission.title, {
+      diamonds: mission.rewardCoins,
+      notifyTitle: 'Missão Concluída',
+    });
     triggerHeartExplosion(0.5, 0.35);
 
     const updated = loadProgressionState();
@@ -101,6 +106,12 @@ export const ProfileProgressionPanel: React.FC = () => {
     if (res.newLevel >= 10) unlockAchievement('ach-level-10');
 
     if (res.leveledUp) {
+      logActivityEvent(
+        'nivel',
+        `Subiu para o Nível ${res.newLevel}`,
+        getLevelTitle(res.newLevel),
+        { levelReached: res.newLevel, notifyTitle: 'Novo Nível!' }
+      );
       const unlockedList = getNewlyUnlockedFeatures(prevLevel, res.newLevel);
       const unlockHint =
         unlockedList.length > 0

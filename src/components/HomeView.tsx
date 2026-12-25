@@ -37,6 +37,9 @@ import {
   Clock,
   MapPin,
   Sparkles,
+  Bell,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { COOLDOWN_MS, INTEGRATED_MISSIONS_CATALOG, PET_SPECIES_CATALOG } from '../data/initialData';
 import { VISUAL_ASSETS } from '../data/visualAssets';
@@ -70,17 +73,27 @@ export const HomeView: React.FC = () => {
     dreamHouse,
     aquarium,
     missionsState,
+    seasonalState,
     activeSeasonalMeta,
     lastMysteryChestAt,
     openMysteryChest,
     isSpectator,
+    setIsSettingsOpen,
   } = useApp();
   const { level } = usePlayerLevel();
   const prefersReducedMotion = useReducedMotion();
 
   const [isCapsuleOpen, setIsCapsuleOpen] = useState(false);
   const [isWheelOpen, setIsWheelOpen] = useState(false);
+  const [showMoreHome, setShowMoreHome] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const activityLog = seasonalState.coupleHub?.activityLog || [];
+  const lastSeenAct = seasonalState.coupleHub?.lastSeenActivityAt || '';
+  const unreadActivityCount = activityLog.filter(
+    (item) => !lastSeenAct || item.createdAt > lastSeenAct
+  ).length;
+  const latestActivity = activityLog[0];
 
   useEffect(() => {
     const t = window.setInterval(() => setNowMs(Date.now()), 30000);
@@ -190,7 +203,33 @@ export const HomeView: React.FC = () => {
         </div>
       </section>
 
-      {/* 2b. Check-in de Humor, Saudade Agora & Mini Retrospectiva */}
+      {/* 2a. Compact Gabriel 2010 Activity Banner */}
+      {isSpectator && (
+        <button
+          type="button"
+          onClick={() => setIsSettingsOpen(true)}
+          className="w-full text-left rounded-[22px] px-4 py-3 nm-surface-luxury nm-tactile border border-pink-400/35 flex items-center justify-between gap-3 cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#7c3aed] to-[#e11d74] flex items-center justify-center text-white shrink-0">
+              <Bell className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <span className="text-xs font-bold text-white block truncate">
+                Atividade da Samella {unreadActivityCount > 0 ? `(${unreadActivityCount} novas)` : ''}
+              </span>
+              <span className="text-[11px] text-purple-200/80 block truncate">
+                {latestActivity
+                  ? `${latestActivity.title}: ${latestActivity.detail}`
+                  : 'Compras na loja, níveis e missões aparecem aqui.'}
+              </span>
+            </div>
+          </div>
+          <span className="text-xs font-semibold text-pink-200 shrink-0">Ver</span>
+        </button>
+      )}
+
+      {/* 2b. Compact Tabbed Hub: Agora (Humor + Saudade + Vizinhos), Trilha, Apostas, Resumo */}
       <CoupleLivePulseBar />
 
       {/* 3. Music Player & Relationship Timer Side-by-Side */}
@@ -416,6 +455,34 @@ export const HomeView: React.FC = () => {
         </motion.div>
       </section>
 
+      {/* 6b. Collapsible Secondary Modules (keeps mobile Home clean & calm) */}
+      <div className="pt-1">
+        <button
+          type="button"
+          onClick={() => setShowMoreHome((p) => !p)}
+          aria-expanded={showMoreHome}
+          className="w-full min-h-[48px] px-4 rounded-[22px] nm-surface-luxury flex items-center justify-between gap-3 text-left cursor-pointer"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <Sparkles className="w-4 h-4 text-[#e8c589] shrink-0" />
+            <span className="text-xs sm:text-sm font-bold text-white truncate">
+              Mais do nosso cantinho
+            </span>
+            {!isSpectator && chestRemMs === 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-pink-600/35 border border-pink-400/50 text-[10px] font-bold text-pink-100 shrink-0">
+                Baú pronto!
+              </span>
+            )}
+          </div>
+          <span className="text-xs font-semibold text-purple-200/80 flex items-center gap-1 shrink-0">
+            <span>{showMoreHome ? 'Recolher' : 'Abrir'}</span>
+            {showMoreHome ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </span>
+        </button>
+      </div>
+
+      {showMoreHome && (
+      <div className="space-y-5">
       {/* 6b. Universo Virtual 3D & Missões Sazonais */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <button
@@ -697,6 +764,8 @@ export const HomeView: React.FC = () => {
           </div>
         </button>
       </section>
+      </div>
+      )}
 
       {/* 8b. Cinematic Minimalist Scrollytelling (integrated inside Home — no extra tab) */}
       <HomeScrollytelling />

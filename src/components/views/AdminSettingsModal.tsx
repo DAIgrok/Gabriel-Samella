@@ -21,6 +21,7 @@ import {
   Clock,
   Edit3,
   Box,
+  Bell,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { motion } from 'motion/react';
@@ -35,12 +36,13 @@ import {
 } from '../../data/initialData';
 import { PetType } from '../../types';
 import { SmartPhoto } from '../SmartPhoto';
+import { SamellaActivityFeed } from '../admin/SamellaActivityFeed';
 
 interface Props {
   onClose: () => void;
 }
 
-type AdminTab = 'geral' | 'musicas' | 'fotos' | 'quiz' | 'modelos3d' | 'qr';
+type AdminTab = 'atividade' | 'geral' | 'musicas' | 'fotos' | 'quiz' | 'modelos3d' | 'qr';
 
 export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
   const {
@@ -66,6 +68,7 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
     timeCapsules,
     addTimeCapsule,
     removeTimeCapsule,
+    seasonalState,
   } = useApp();
 
   const expectedCreatorPin =
@@ -74,7 +77,10 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
   const [pinAttempt, setPinAttempt] = useState('');
   const [pinError, setPinError] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<AdminTab>('geral');
+  const [activeTab, setActiveTab] = useState<AdminTab>('atividade');
+  const activityLog = seasonalState.coupleHub?.activityLog || [];
+  const lastSeenAct = seasonalState.coupleHub?.lastSeenActivityAt || '';
+  const unreadActivityCount = activityLog.filter((item) => !lastSeenAct || item.createdAt > lastSeenAct).length;
 
   // Geral & Senhas state
   const [partnerName, setPartnerName] = useState(config.partnerName);
@@ -529,6 +535,11 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
             {/* Tabs Navigation */}
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
               {[
+                {
+                  id: 'atividade',
+                  label: unreadActivityCount > 0 ? `Atividade (${unreadActivityCount})` : 'Atividade',
+                  icon: Bell,
+                },
                 { id: 'geral', label: 'Geral & Senhas', icon: Sliders },
                 { id: 'musicas', label: `Músicas (${songs.length})`, icon: Music },
                 { id: 'fotos', label: `Fotos (${photos.length})`, icon: ImageIcon },
@@ -555,6 +566,9 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
                 );
               })}
             </div>
+
+            {/* TAB 0: ATIVIDADE DA SAMELLA */}
+            {activeTab === 'atividade' && <SamellaActivityFeed />}
 
             {/* TAB 1: GERAL & SENHAS */}
             {activeTab === 'geral' && (

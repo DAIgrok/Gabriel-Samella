@@ -405,6 +405,172 @@ export function mergeSeasonalState(
         }
       : undefined;
 
+  const ha = preferred.coupleHub;
+  const hb = fallback.coupleHub;
+  let coupleHub: SeasonalState['coupleHub'] | undefined;
+  if (ha || hb) {
+    const logMap = new Map<string, NonNullable<NonNullable<SeasonalState['coupleHub']>['activityLog']>[number]>();
+    [...(hb?.activityLog || []), ...(ha?.activityLog || [])].forEach((entry) => {
+      if (entry && entry.id) logMap.set(entry.id, entry);
+    });
+    const mergedLog = Array.from(logMap.values())
+      .sort((x, y) => (y.createdAt || '').localeCompare(x.createdAt || ''))
+      .slice(0, 50);
+
+    const lastSeenActivityAt =
+      ha?.lastSeenActivityAt && hb?.lastSeenActivityAt
+        ? ha.lastSeenActivityAt >= hb.lastSeenActivityAt
+          ? ha.lastSeenActivityAt
+          : hb.lastSeenActivityAt
+        : ha?.lastSeenActivityAt || hb?.lastSeenActivityAt;
+
+    const pickNeighbor = (person: 'Gabriel' | 'Samella') => {
+      const a = ha?.neighborStatus?.[person];
+      const b = hb?.neighborStatus?.[person];
+      if (a && !b) return a;
+      if (!a && b) return b;
+      if (!a || !b) return undefined;
+      return (a.updatedAt || '') >= (b.updatedAt || '') ? a : b;
+    };
+    const gabN = pickNeighbor('Gabriel');
+    const samN = pickNeighbor('Samella');
+    const neighborStatus =
+      gabN || samN
+        ? {
+            ...(gabN ? { Gabriel: gabN } : {}),
+            ...(samN ? { Samella: samN } : {}),
+          }
+        : undefined;
+
+    const weeklySong =
+      ha?.weeklySong && hb?.weeklySong
+        ? (ha.weeklySong.pickedAt || '') >= (hb.weeklySong.pickedAt || '')
+          ? ha.weeklySong
+          : hb.weeklySong
+        : ha?.weeklySong || hb?.weeklySong;
+
+    const betsMap = new Map<string, NonNullable<NonNullable<SeasonalState['coupleHub']>['bets']>[number]>();
+    [...(hb?.bets || []), ...(ha?.bets || [])].forEach((bet) => {
+      if (!bet || !bet.id) return;
+      const prev = betsMap.get(bet.id);
+      if (!prev) {
+        betsMap.set(bet.id, bet);
+      } else if (bet.winner && !prev.winner) {
+        betsMap.set(bet.id, bet);
+      } else if (prev.winner && !bet.winner) {
+        betsMap.set(bet.id, prev);
+      } else {
+        betsMap.set(bet.id, bet);
+      }
+    });
+    const mergedBets = Array.from(betsMap.values())
+      .sort((x, y) => (y.createdAt || '').localeCompare(x.createdAt || ''))
+      .slice(0, 30);
+
+    const realSavings =
+      ha?.realSavings && hb?.realSavings
+        ? (ha.realSavings.updatedAt || '') >= (hb.realSavings.updatedAt || '')
+          ? ha.realSavings
+          : hb.realSavings
+        : ha?.realSavings || hb?.realSavings;
+
+    // Pérolas: deduped union preferring favorite flag, newest-first capped at 80
+    const perolasMap = new Map<string, NonNullable<NonNullable<SeasonalState['coupleHub']>['perolas']>[number]>();
+    [...(hb?.perolas || []), ...(ha?.perolas || [])].forEach((item) => {
+      if (!item || !item.id) return;
+      const prev = perolasMap.get(item.id);
+      if (!prev) {
+        perolasMap.set(item.id, item);
+      } else {
+        perolasMap.set(item.id, {
+          ...prev,
+          ...item,
+          isFavorite: Boolean(prev.isFavorite || item.isFavorite),
+          mediaUrl: item.mediaUrl || prev.mediaUrl,
+        });
+      }
+    });
+    const mergedPerolas = Array.from(perolasMap.values())
+      .sort((x, y) => (y.createdAt || '').localeCompare(x.createdAt || ''))
+      .slice(0, 80);
+
+    // Daily Questions: merge per dateKey ALWAYS keeping both Gabriel and Samella answers
+    const dqMap = new Map<string, NonNullable<NonNullable<SeasonalState['coupleHub']>['dailyQuestions']>[number]>();
+    [...(hb?.dailyQuestions || []), ...(ha?.dailyQuestions || [])].forEach((rec) => {
+      if (!rec || !rec.dateKey) return;
+      const prev = dqMap.get(rec.dateKey);
+      if (!prev) {
+        dqMap.set(rec.dateKey, {
+          ...rec,
+          answers: { ...(rec.answers || {}) },
+        });
+      } else {
+        const pickAns = (person: 'Gabriel' | 'Samella') => {
+          const pa = prev.answers?.[person];
+          const na = rec.answers?.[person];
+          if (pa && !na) return pa;
+          if (!pa && na) return na;
+          if (!pa || !na) return undefined;
+          return (na.answeredAt || '') >= (pa.answeredAt || '') ? na : pa;
+        };
+        const gAns = pickAns('Gabriel');
+        const sAns = pickAns('Samella');
+        dqMap.set(rec.dateKey, {
+          ...prev,
+          ...rec,
+          isFavorite: Boolean(prev.isFavorite || rec.isFavorite),
+          answers: {
+            ...(gAns ? { Gabriel: gAns } : {}),
+            ...(sAns ? { Samella: sAns } : {}),
+          },
+        });
+      }
+    });
+    const mergedDailyQuestions = Array.from(dqMap.values())
+      .sort((x, y) => (y.dateKey || '').localeCompare(x.dateKey || ''))
+      .slice(0, 90);
+
+    // Photo Challenge: prefer newer dateKey; same date prefers approved > expired > more attempts
+    const pickPhotoChallenge = () => {
+      const ca = ha?.photoChallenge;
+      const cb = hb?.photoChallenge;
+      if (ca && !cb) return ca;
+      if (!ca && cb) return cb;
+      if (!ca || !cb) return undefined;
+      if (ca.dateKey !== cb.dateKey) {
+        return ca.dateKey > cb.dateKey ? ca : cb;
+      }
+      const rank = (s: string) => (s === 'approved' ? 3 : s === 'expired' ? 2 : 1);
+      if (rank(ca.status) !== rank(cb.status)) {
+        return rank(ca.status) > rank(cb.status) ? ca : cb;
+      }
+      return (ca.attempts || 0) >= (cb.attempts || 0) ? ca : cb;
+    };
+    const mergedPhotoChallenge = pickPhotoChallenge();
+
+    const pcHistMap = new Map<string, NonNullable<NonNullable<SeasonalState['coupleHub']>['photoChallengeHistory']>[number]>();
+    [...(hb?.photoChallengeHistory || []), ...(ha?.photoChallengeHistory || [])].forEach((entry) => {
+      if (!entry || !entry.id) return;
+      pcHistMap.set(entry.id, entry);
+    });
+    const mergedPhotoChallengeHistory = Array.from(pcHistMap.values())
+      .sort((x, y) => (y.completedAt || '').localeCompare(x.completedAt || ''))
+      .slice(0, 30);
+
+    coupleHub = {
+      ...(mergedLog.length > 0 ? { activityLog: mergedLog } : {}),
+      ...(lastSeenActivityAt ? { lastSeenActivityAt } : {}),
+      ...(neighborStatus ? { neighborStatus } : {}),
+      ...(weeklySong ? { weeklySong } : {}),
+      ...(mergedBets.length > 0 ? { bets: mergedBets } : {}),
+      ...(realSavings ? { realSavings } : {}),
+      ...(mergedPerolas.length > 0 ? { perolas: mergedPerolas } : {}),
+      ...(mergedDailyQuestions.length > 0 ? { dailyQuestions: mergedDailyQuestions } : {}),
+      ...(mergedPhotoChallenge ? { photoChallenge: mergedPhotoChallenge } : {}),
+      ...(mergedPhotoChallengeHistory.length > 0 ? { photoChallengeHistory: mergedPhotoChallengeHistory } : {}),
+    };
+  }
+
   return {
     ...fallback,
     ...preferred,
@@ -420,6 +586,7 @@ export function mergeSeasonalState(
     ...(moodCheckIn ? { moodCheckIn } : {}),
     ...(saudadePulse ? { saudadePulse } : {}),
     ...(passportStamps ? { passportStamps } : {}),
+    ...(coupleHub ? { coupleHub } : {}),
   };
 }
 
