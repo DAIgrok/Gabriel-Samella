@@ -159,7 +159,7 @@ const QUIZ_MATRIX: QuizTemplateSeed[] = [
   },
   {
     cat: 'Casa, Árvore & Pets',
-    contexts: ['Cuidando do nosso cantinho virtual', 'Explorando as abas do Nosso Mundo', 'Ao decorar a Casa dos Sonhos 3D', 'Na rotina fofa com nossos mascotes', 'Observando a Árvore do Amor'],
+    contexts: ['Cuidando do nosso cantinho virtual', 'Explorando as abas do Nosso Mundo', 'Ao decorar o Nosso Lar', 'Na rotina fofa com nossos mascotes', 'Observando a Árvore do Amor'],
     prompts: [
       {
         q: 'o que acontece quando regamos, damos sol e cuidamos da Árvore do Amor até o Nível 10?',
@@ -168,14 +168,14 @@ const QUIZ_MATRIX: QuizTemplateSeed[] = [
         explain: 'Cada cuidado faz nossa árvore crescer com luzes, frutos e fitas!',
       },
       {
-        q: 'qual recurso da Casa dos Sonhos 3D permite personalizar cada detalhe do jeitinho do casal?',
-        right: 'Mover, girar em 3D e escolher qualquer cor para móveis e paredes',
+        q: 'qual recurso do Nosso Lar permite personalizar cada detalhe do jeitinho do casal?',
+        right: 'Mover, girar e escolher qualquer cor para móveis e paredes',
         wrongs: ['Apenas olhar uma imagem estática', 'Apagar todos os cômodos para sempre', 'Mudar só o volume'],
         explain: 'Você gira, arrasta e pinta cada peça em tempo real.',
       },
       {
         q: 'ao adotar Tubarãozinho, Golfinho ou Baleia Azul nos Mascotes, onde eles também aparecem?',
-        right: 'Nadando livres no Aquário Mágico 3D',
+        right: 'Nadando livres no Aquário Mágico',
         wrongs: ['Dentro da fogueira da sala', 'Na capa das cartas lidas', 'No teclado numérico'],
         explain: 'Os bichinhos aquáticos se conectam direto ao Aquário Mágico!',
       },
@@ -462,7 +462,7 @@ const WML_ACTIONS = [
   'pedir sobremesa mesmo depois de dizer que estava cheio',
   'abrir a galeria só para rever fotos antigas do casal',
   'adotar mais um bichinho fofo na aba de Mascotes',
-  'passar meia hora escolhendo a cor exata de um sofá 3D',
+  'passar meia hora escolhendo a cor exata de um sofá novo',
   'dar risada na hora mais séria só porque olhou pro outro',
   'mandar áudio longo contando cada detalhe do dia',
   'guardar bilhetinhos, recibos de passeio e lembranças',

@@ -208,7 +208,7 @@ export const HomeView: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsSettingsOpen(true)}
-          className="w-full text-left rounded-[22px] px-4 py-3 nm-surface-luxury nm-tactile border border-pink-400/35 flex items-center justify-between gap-3 cursor-pointer"
+          className="w-full text-left rounded-[22px] px-4 py-3 nm-btn-smoked-gold flex items-center justify-between gap-3 cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#7c3aed] to-[#e11d74] flex items-center justify-center text-white shrink-0">
@@ -249,7 +249,7 @@ export const HomeView: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsWheelOpen(true)}
-            className="flex-1 text-left rounded-[26px] p-5 nm-surface-luxury nm-tactile hover:border-pink-300/40 flex flex-col justify-between gap-3 cursor-pointer"
+            className="flex-1 text-left rounded-[26px] p-5 nm-btn-velvet-rose flex flex-col justify-between gap-3 cursor-pointer"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#7c3aed] to-[#e11d74] flex items-center justify-center text-white shadow-[0_10px_24px_-6px_rgba(225,29,116,0.45),inset_0_1px_0_rgba(255,255,255,0.38)]">
@@ -273,7 +273,7 @@ export const HomeView: React.FC = () => {
           <button
             type="button"
             onClick={() => setExtendedView('metas')}
-            className="flex-1 text-left rounded-[26px] p-5 nm-surface-luxury nm-tactile hover:border-amber-200/35 flex flex-col justify-between gap-3 cursor-pointer"
+            className="flex-1 text-left rounded-[26px] p-5 nm-btn-smoked-chrome flex flex-col justify-between gap-3 cursor-pointer"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="w-11 h-11 rounded-2xl bg-purple-900/65 border border-white/15 flex items-center justify-center text-pink-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
@@ -286,7 +286,6 @@ export const HomeView: React.FC = () => {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-base font-bold text-white">Planos & Rolês</h3>
-                <LevelBadge gateId="metas" currentLevel={level} isSpectator={isSpectator} compact />
               </div>
               <p className="text-xs text-purple-200/75">
                 Cofrinho, Roleta SP e Passaporte do casal ♡
@@ -307,7 +306,7 @@ export const HomeView: React.FC = () => {
         <button
           type="button"
           onClick={() => setExtendedView('calendario')}
-          className="w-full text-left rounded-[26px] p-5 nm-surface-luxury nm-tactile hover:border-amber-200/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer group"
+          className="w-full text-left rounded-[26px] p-5 nm-btn-obsidian-gold flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer group"
         >
           <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center text-white shadow-[0_0_18px_rgba(236,72,153,0.4)] shrink-0">
@@ -317,7 +316,6 @@ export const HomeView: React.FC = () => {
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <h3 className="text-base font-bold text-white">Calendário do Casal</h3>
-                <LevelBadge gateId="calendario" currentLevel={level} isSpectator={isSpectator} compact />
                 <span className="text-xs text-pink-300/90 tabular-nums">
                   {upcomingCalendar.length} {upcomingCalendar.length === 1 ? 'data marcada' : 'datas marcadas'}
                 </span>
@@ -397,7 +395,6 @@ export const HomeView: React.FC = () => {
           onClick={() => setExtendedView('cartas')}
           className="relative rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
         >
-          <LevelBadge gateId="cartas" currentLevel={level} isSpectator={isSpectator} compact className="absolute top-3 right-3" />
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#6d28d9] to-[#e11d74] flex items-center justify-center text-white mb-3.5 shadow-[0_12px_24px_-8px_rgba(225,29,116,0.42),inset_0_1px_0_rgba(255,255,255,0.34)]">
             <Mail className="w-5 h-5 text-pink-50" />
           </div>
@@ -413,7 +410,6 @@ export const HomeView: React.FC = () => {
           onClick={() => setExtendedView('jogos')}
           className="relative rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
         >
-          <LevelBadge gateId="jogos" currentLevel={level} isSpectator={isSpectator} compact className="absolute top-3 right-3" />
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#5b21b6] to-[#4f46e5] flex items-center justify-center text-white mb-3.5 shadow-[0_12px_24px_-8px_rgba(99,102,241,0.42),inset_0_1px_0_rgba(255,255,255,0.34)]">
             <Gamepad2 className="w-5 h-5 text-indigo-50" />
           </div>
@@ -429,7 +425,6 @@ export const HomeView: React.FC = () => {
           onClick={() => setExtendedView('loja')}
           className="relative rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
         >
-          <LevelBadge gateId="loja" currentLevel={level} isSpectator={isSpectator} compact className="absolute top-3 right-3" />
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#9d174d] to-[#e11d74] flex items-center justify-center text-white mb-3.5 shadow-[0_12px_24px_-8px_rgba(225,29,116,0.42),inset_0_1px_0_rgba(255,255,255,0.34)]">
             <ShoppingBag className="w-5 h-5 text-rose-50" />
           </div>
@@ -461,7 +456,7 @@ export const HomeView: React.FC = () => {
           type="button"
           onClick={() => setShowMoreHome((p) => !p)}
           aria-expanded={showMoreHome}
-          className="w-full min-h-[48px] px-4 rounded-[22px] nm-surface-luxury flex items-center justify-between gap-3 text-left cursor-pointer"
+          className="w-full min-h-[50px] px-5 rounded-full nm-btn-satin-gold flex items-center justify-between gap-3 text-left cursor-pointer"
         >
           <div className="flex items-center gap-2 min-w-0">
             <Sparkles className="w-4 h-4 text-[#e8c589] shrink-0" />
@@ -483,17 +478,17 @@ export const HomeView: React.FC = () => {
 
       {showMoreHome && (
       <div className="space-y-5">
-      {/* 6b. Universo Virtual 3D & Missões Sazonais */}
+      {/* 6b. Nosso Cantinho & Missões Sazonais */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <button
           type="button"
           onClick={() => setExtendedView('casa')}
-          className="text-left rounded-[26px] overflow-hidden nm-surface-luxury nm-tactile group cursor-pointer flex flex-col justify-between"
+          className="text-left rounded-[26px] overflow-hidden nm-btn-smoked-gold group cursor-pointer flex flex-col justify-between"
         >
           <div className="relative h-28 w-full overflow-hidden">
             <img
               src={VISUAL_ASSETS.dreamHousePreview}
-              alt="Nosso Lar 3D"
+              alt="Nosso Lar"
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#110526] via-[#110526]/35 to-transparent" />
@@ -504,9 +499,9 @@ export const HomeView: React.FC = () => {
           </div>
           <div className="p-4 pt-2.5 flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <h4 className="text-sm font-bold font-display text-white truncate">Nosso Lar 3D</h4>
+              <h4 className="text-sm font-bold font-display text-white truncate">Nosso Lar</h4>
               <p className="text-[11px] text-purple-200/75 truncate">
-                Progresso salvo · Nv.{dreamHouse.comfortLevel}
+                Progresso salvo
               </p>
             </div>
             <ArrowRight className="w-4 h-4 text-amber-300 shrink-0 group-hover:translate-x-0.5 transition-transform" />
@@ -516,18 +511,18 @@ export const HomeView: React.FC = () => {
         <button
           type="button"
           onClick={() => setExtendedView('aquario')}
-          className="text-left rounded-[26px] overflow-hidden nm-surface-luxury nm-tactile group cursor-pointer flex flex-col justify-between"
+          className="text-left rounded-[26px] overflow-hidden nm-btn-smoked-chrome group cursor-pointer flex flex-col justify-between"
         >
           <div className="relative h-28 w-full overflow-hidden">
             <img
               src={VISUAL_ASSETS.magicAquariumPreview}
-              alt="Aquário Mágico 3D"
+              alt="Aquário Mágico"
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0b0d24] via-[#0b0d24]/35 to-transparent" />
             <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/60 border border-cyan-400/40 text-[10px] font-bold text-cyan-200 backdrop-blur-sm">
               <AquariumCoralIcon className="w-3.5 h-3.5 text-cyan-300" />
-              <span>Aquário 3D</span>
+              <span>Aquário Mágico</span>
             </span>
             <LevelBadge gateId="aquario" currentLevel={level} isSpectator={isSpectator} compact className="absolute top-2.5 right-2.5" />
           </div>
@@ -545,7 +540,7 @@ export const HomeView: React.FC = () => {
         <button
           type="button"
           onClick={() => setExtendedView('missoes')}
-          className="text-left rounded-[26px] p-4 nm-surface-luxury nm-tactile group cursor-pointer flex flex-col justify-between gap-3"
+          className="text-left rounded-[26px] p-4 nm-btn-obsidian-gold group cursor-pointer flex flex-col justify-between gap-3"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-amber-500/25 to-pink-500/25 border border-[#e8c589]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] flex items-center justify-center text-amber-200">
@@ -584,7 +579,7 @@ export const HomeView: React.FC = () => {
                 <Trees className="w-3.5 h-3.5 text-pink-400" />
                 <span>Nossa Árvore</span>
               </div>
-              <div className="text-[11px] text-purple-200/80">Nível {treeLevel} · Em manutenção</div>
+              <div className="text-[11px] text-purple-200/80">Em manutenção · Progresso salvo</div>
               <div className="space-y-0.5">
                 <div className="w-full h-1.5 bg-black/45 rounded-full overflow-hidden border border-white/5">
                   <div
@@ -601,7 +596,7 @@ export const HomeView: React.FC = () => {
           <button
             type="button"
             onClick={() => setExtendedView('arvore')}
-            className="w-full mt-3 min-h-[44px] py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-[#e8c589]/35 text-xs text-amber-200 hover:text-white flex items-center justify-center gap-1.5 nm-tactile cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
+            className="w-full mt-3 min-h-[44px] py-2 rounded-full nm-btn-smoked-gold text-xs font-medium text-amber-200 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <span>Em manutenção · Ver status</span>
             <ArrowRight className="w-3 h-3 text-amber-300" />
@@ -622,7 +617,6 @@ export const HomeView: React.FC = () => {
                   <Cat className="w-3.5 h-3.5 text-pink-400" />
                   <span>Mascote Ativo</span>
                 </div>
-                <span className="text-[11px] text-pink-300 font-mono tabular-nums">Nv. {kitten?.level || 1}</span>
               </div>
 
               <div className="w-20 h-20 rounded-2xl overflow-hidden border border-white/15 shadow-[0_12px_26px_-10px_rgba(244,114,182,0.3)] bg-purple-950/60 my-1">
@@ -645,7 +639,7 @@ export const HomeView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setExtendedView('gatinho')}
-                className="w-full min-h-[44px] py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-[#e8c589]/35 text-xs text-amber-200 hover:text-white flex items-center justify-center gap-1.5 nm-tactile cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
+                className="w-full min-h-[44px] py-2 rounded-full nm-btn-smoked-chrome text-xs font-medium text-purple-100 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <span>Em manutenção · Ver status</span>
                 <ArrowRight className="w-3 h-3 text-amber-300" />
@@ -684,7 +678,7 @@ export const HomeView: React.FC = () => {
             type="button"
             disabled={isSpectator || chestRemMs > 0}
             onClick={() => openMysteryChest()}
-            className="w-full min-h-[44px] py-2 rounded-full bg-gradient-to-r from-[#5b21b6]/70 to-[#9d174d]/70 hover:from-[#6d28d9]/85 hover:to-[#be185d]/85 border border-white/15 text-xs font-semibold text-white flex items-center justify-center gap-1.5 nm-tactile cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] disabled:opacity-55 disabled:cursor-not-allowed"
+            className="w-full min-h-[44px] py-2 rounded-full nm-btn-velvet-rose text-xs font-semibold text-white flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
           >
             <span>
               {isSpectator
@@ -727,7 +721,7 @@ export const HomeView: React.FC = () => {
         <button
           type="button"
           onClick={() => setExtendedView('calendario')}
-          className="text-left rounded-[22px] p-4 nm-surface-luxury nm-tactile flex items-center gap-3 cursor-pointer"
+          className="text-left rounded-[22px] p-4 nm-btn-obsidian-gold flex items-center gap-3 cursor-pointer"
         >
           <div className="w-10 h-10 rounded-xl bg-white/[0.06] flex items-center justify-center text-pink-300 border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] flex-shrink-0">
             <Calendar className="w-4 h-4 text-pink-400" />

@@ -829,7 +829,7 @@ export const GlbModelStage: React.FC<GlbModelStageProps> = ({
 
   return (
     <div className={`relative w-full h-[min(72vh,680px)] min-h-[340px] overflow-hidden rounded-3xl bg-[#17233b] ${className}`}>
-      <div ref={hostRef} className="absolute inset-0" aria-label={`Visualização 3D de ${label}`} />
+      <div ref={hostRef} className="absolute inset-0" aria-label={`Visualização de ${label}`} />
       {seasonalEvent === 'natal' && (
         <div className="nm-glb-snowfall" aria-hidden="true">
           <span className="nm-glb-snowfall__layer nm-glb-snowfall__layer--back" />

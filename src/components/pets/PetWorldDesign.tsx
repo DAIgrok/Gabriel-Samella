@@ -486,8 +486,8 @@ export const PetWorldDesign: React.FC<PetWorldDesignProps> = ({
             <div className="mt-1.5 p-2.5 rounded-2xl bg-amber-500/10 border border-amber-400/30 text-[11px] text-amber-100 flex items-center justify-between gap-2">
               <span className="leading-snug">
                 {!hasKitchenAndBowl
-                  ? 'Para alimentar e dar água, desbloqueie a Cozinha e coloque o Pote na Casa 3D.'
-                  : 'Para dar banho, desbloqueie o Banheiro na Casa dos Sonhos 3D.'}
+                  ? 'Para alimentar e dar água, desbloqueie a Cozinha e coloque o Pote no Nosso Lar.'
+                  : 'Para dar banho, desbloqueie o Banheiro no Nosso Lar.'}
               </span>
               {onGoToHouse && (
                 <button
@@ -495,7 +495,7 @@ export const PetWorldDesign: React.FC<PetWorldDesignProps> = ({
                   onClick={onGoToHouse}
                   className="px-2.5 py-1 rounded-xl bg-amber-400/20 border border-amber-300/40 text-amber-200 font-bold shrink-0 cursor-pointer"
                 >
-                  Casa 3D
+                  Nosso Lar
                 </button>
               )}
             </div>

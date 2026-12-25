@@ -328,7 +328,7 @@ export const LoveTreeView: React.FC = () => {
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         className="space-y-3 pb-32 sm:pb-24 max-w-xl mx-auto"
       >
-        <div className="flex justify-end"><p className="text-[10px] text-teal-100/70">Árvore do Amor · modo 3D</p></div>
+        <div className="flex justify-end"><p className="text-[10px] text-teal-100/70">Árvore do Amor</p></div>
 
         <LoveTreeDesign
           coins={coins}
@@ -397,7 +397,7 @@ export const LoveTreeView: React.FC = () => {
           <div className="absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-[#090414]/85 to-transparent px-4 pb-9 pt-[max(env(safe-area-inset-top),1rem)]">
             <div className="min-w-0"><p className="text-sm font-extrabold text-white">Árvore do Amor ♡</p><p className="text-[10px] text-teal-100/70">Nível {currentLevel} · {daysTogether} dias juntos</p></div>
             <div className="flex shrink-0 items-center gap-2">
-              <button type="button" onClick={() => captureVirtualPhoto(stageRef.current, 'Árvore do Amor 3D', `Nível ${currentLevel}`)} aria-label="Fotografar árvore" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><Camera className="h-4 w-4" /></button>
+              <button type="button" onClick={() => captureVirtualPhoto(stageRef.current, 'Árvore do Amor', `Nível ${currentLevel}`)} aria-label="Fotografar árvore" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><Camera className="h-4 w-4" /></button>
               <button type="button" onClick={() => setIsTreeGlbFullscreen((value) => !value)} aria-label={isTreeGlbFullscreen ? "Sair da tela cheia" : "Expandir para tela cheia"} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl">{isTreeGlbFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
             </div>
           </div>
@@ -449,7 +449,7 @@ export const LoveTreeView: React.FC = () => {
             </div>
           </div>
 
-          <p className="text-[10px] text-teal-100/70">Modelo 3D da árvore · visualização em 360°</p>
+          <p className="text-[10px] text-teal-100/70">Modelo da árvore · visualização em 360°</p>
         </div>
 
         {/* Clean Unobstructed Tree Stage */}
@@ -461,7 +461,7 @@ export const LoveTreeView: React.FC = () => {
               ) : (
                 <div className="flex min-h-[min(64vh,520px)] w-full flex-col items-center justify-center gap-4 rounded-3xl border border-teal-200/15 bg-[radial-gradient(ellipse_at_50%_35%,rgba(45,212,191,.16),transparent_58%),linear-gradient(160deg,#10252d,#0b1023_70%)] px-6 text-center">
                   <div className="flex h-20 w-20 items-center justify-center rounded-full border border-teal-100/20 bg-teal-200/10 text-teal-100 shadow-[0_0_50px_rgba(45,212,191,.14)]"><Trees className="h-9 w-9" /></div>
-                  <div className="max-w-xs space-y-2"><p className="text-base font-extrabold text-white">A Árvore do Amor está esperando seu modelo 3D</p><p className="text-xs leading-relaxed text-teal-100/65">O arquivo GLB ainda não foi conectado ao site. Não vamos substituir sua árvore por um desenho 2D ou cenário genérico.</p></div>
+                  <div className="max-w-xs space-y-2"><p className="text-base font-extrabold text-white">A Árvore do Amor está esperando seu modelo</p><p className="text-xs leading-relaxed text-teal-100/65">O arquivo GLB ainda não foi conectado ao site. Não vamos substituir sua árvore por um desenho 2D ou cenário genérico.</p></div>
                   <span className="rounded-full border border-teal-100/15 bg-black/20 px-3 py-1.5 text-[10px] font-bold text-teal-100/70">Nível {currentLevel} · {currentXp} XP preservados</span>
                 </div>
               )}
@@ -470,12 +470,12 @@ export const LoveTreeView: React.FC = () => {
                 onClick={() =>
                   captureVirtualPhoto(
                     stageRef.current,
-                    'Árvore do Amor 3D',
+                    'Árvore do Amor',
                     `${getStageLabel(currentLevel)} · Nível ${currentLevel}`
                   )
                 }
                 className="absolute bottom-3 right-3 z-20 min-h-[38px] px-3 rounded-full bg-black/70 border border-teal-400/40 text-teal-100 hover:text-white text-[11px] font-bold flex items-center gap-1.5 shadow-lg cursor-pointer"
-                title="Fotografar Árvore 3D para a Galeria"
+                title="Fotografar Árvore para a Galeria"
               >
                 <Camera className="w-3.5 h-3.5 text-teal-300" />
                 <span>Foto Virtual</span>

@@ -905,7 +905,7 @@ export const KittenView: React.FC = () => {
       {isSpectator && (
         <div className="px-3.5 py-2 rounded-2xl bg-purple-950/60 border border-amber-400/30 text-amber-200 text-xs font-semibold flex items-center gap-2">
           <Lock className="w-4 h-4 shrink-0 text-amber-300" />
-          <span>Modo Espectador: você pode girar o pet 3D e tirar fotos virtuais.</span>
+          <span>Modo Espectador: você pode girar o pet e tirar fotos virtuais.</span>
         </div>
       )}
 
@@ -1189,7 +1189,7 @@ export const KittenView: React.FC = () => {
                       <Sparkles className="h-6 w-6" aria-hidden="true" />
                     </div>
                     <div className="space-y-1">
-                      <p className="text-sm font-semibold text-white">Preparando o modelo 3D</p>
+                      <p className="text-sm font-semibold text-white">Preparando o modelo</p>
                       <p className="max-w-[240px] text-xs leading-relaxed text-white/60">O gatinho aparecerá aqui assim que o GLB terminar de carregar.</p>
                     </div>
                   </div>

@@ -29,14 +29,14 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({ moduleId }) =>
   const moduleMeta =
     moduleId === 'casa'
       ? {
-          title: 'Nosso Lar 3D',
+          title: 'Nosso Lar',
           subtitle: 'Estamos preparando melhorias visuais e nos móveis para o nosso cantinho.',
           icon: DreamHouseCrestIcon,
           accentBorder: 'border-pink-400/35',
           badgeColor: 'text-pink-200 bg-pink-500/15 border-pink-400/35',
           stats: [
             { label: 'Cômodo salvo', value: ROOM_LABELS[dreamHouse.activeRoom] || dreamHouse.activeRoom },
-            { label: 'Conforto', value: `Nível ${dreamHouse.comfortLevel}` },
+            { label: 'Progresso', value: 'Salvo' },
             { label: 'Cômodos liberados', value: `${dreamHouse.unlockedRooms.length}` },
           ],
         }
@@ -48,7 +48,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({ moduleId }) =>
           accentBorder: 'border-teal-400/35',
           badgeColor: 'text-teal-200 bg-teal-500/15 border-teal-400/35',
           stats: [
-            { label: 'Estágio atual', value: `Nível ${activeTree?.level ?? 1}` },
+            { label: 'Progresso', value: 'Salvo' },
             { label: 'Fitas de promessa', value: `${activeTree?.ribbons?.length ?? 0}` },
             { label: 'Frutos colhidos', value: `${activeTree?.harvestedCount ?? 0}` },
           ],
@@ -61,7 +61,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({ moduleId }) =>
           badgeColor: 'text-purple-200 bg-purple-500/15 border-purple-400/35',
           stats: [
             { label: 'Companheiro', value: petDisplayName },
-            { label: 'Nível salvo', value: `Nível ${kitten.level || 1}` },
+            { label: 'Progresso', value: 'Salvo' },
             { label: 'Humor atual', value: kitten.mood || 'feliz' },
           ],
         };
@@ -135,7 +135,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({ moduleId }) =>
             className="min-h-[46px] px-5 rounded-2xl bg-cyan-950/60 hover:bg-cyan-900/60 border border-cyan-400/35 text-cyan-100 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-all"
           >
             <AquariumCoralIcon className="w-4 h-4 text-cyan-300" />
-            <span>Visitar Aquário 3D</span>
+            <span>Visitar Aquário Mágico</span>
           </button>
         </div>
 

@@ -35,7 +35,6 @@ import {
 } from './icons/CustomIcons';
 import { LevelBadge } from './LevelBadge';
 import { usePlayerLevel } from '../hooks/usePlayerLevel';
-import { getRequiredLevel } from '../utils/levelUnlocks';
 
 export const Navigation: React.FC = () => {
   const {
@@ -70,8 +69,8 @@ export const Navigation: React.FC = () => {
   const allDrawerItems: { id: ExtendedView; label: string; icon: React.ElementType; color: string; badge?: string }[] = [
     { id: 'inicio', label: 'Início', icon: Home, color: 'text-pink-400' },
     { id: 'conversas', label: 'Nossa conversa', icon: MessageCircle, color: 'text-pink-300', badge: unreadChatCount > 0 ? String(unreadChatCount) : undefined },
-    { id: 'casa', label: 'Nosso Lar 3D', icon: DreamHouseCrestIcon, color: 'text-pink-300', badge: 'Manutenção' },
-    { id: 'aquario', label: 'Aquário 3D', icon: AquariumCoralIcon, color: 'text-cyan-300', badge: '3D' },
+    { id: 'casa', label: 'Nosso Lar', icon: DreamHouseCrestIcon, color: 'text-pink-300', badge: 'Manutenção' },
+    { id: 'aquario', label: 'Aquário Mágico', icon: AquariumCoralIcon, color: 'text-cyan-300' },
     { id: 'missoes', label: 'Desafios e datas', icon: MissionCompassIcon, color: 'text-amber-300' },
     { id: 'cartas', label: 'Cartas para você', icon: Mail, color: 'text-pink-400' },
     { id: 'fotos', label: 'Nossas fotos', icon: ImageIcon, color: 'text-purple-400' },
@@ -122,7 +121,7 @@ export const Navigation: React.FC = () => {
                     {isActive && (
                       <motion.div
                         layoutId="activeNavBubble"
-                        className="absolute inset-0 bg-gradient-to-b from-white/20 via-purple-500/25 to-pink-500/25 rounded-[20px] border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_4px_14px_rgba(225,29,116,0.28)]"
+                        className="absolute inset-0 bg-gradient-to-b from-[#6d28d9]/45 via-[#86198f]/45 to-[#be185d]/50 rounded-[20px] border border-[#f9a8d4]/40 shadow-[inset_0_1.5px_0_rgba(255,240,250,0.52),inset_0_-2px_6px_rgba(30,4,22,0.5),0_6px_18px_rgba(225,29,116,0.34)]"
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                       />
                     )}
@@ -136,11 +135,6 @@ export const Navigation: React.FC = () => {
                       {item.badge !== undefined && item.badge > 0 && (
                         <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-pink-600 text-white text-[9px] font-bold flex items-center justify-center shadow-[0_0_8px_rgba(225,29,116,0.85)]">
                           {item.badge > 9 ? '9+' : item.badge}
-                        </span>
-                      )}
-                      {!isSpectator && getRequiredLevel(item.id) > level && (
-                        <span className="absolute -top-2 -right-3 px-1 py-[1px] rounded-full bg-black/80 border border-[#e8c589]/55 text-[8px] font-mono font-bold text-[#fde68a] leading-none">
-                          {getRequiredLevel(item.id)}
                         </span>
                       )}
                     </div>
@@ -207,7 +201,7 @@ export const Navigation: React.FC = () => {
                 <button
                   id="btn-close-drawer"
                   onClick={() => setIsDrawerOpen(false)}
-                  className="w-8 h-8 rounded-full glass-panel flex items-center justify-center text-purple-200 hover:text-white cursor-pointer"
+                  className="w-9 h-9 rounded-full nm-btn-smoked-chrome flex items-center justify-center text-purple-100 hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -219,7 +213,7 @@ export const Navigation: React.FC = () => {
                   <DiamondGemIcon className="w-5 h-5 text-pink-300" />
                   <div>
                     <span className="text-[10px] text-white/40 block uppercase tracking-wider">
-                      Nível {level} · Saldo de Amor
+                      Saldo de Amor
                     </span>
                     <span className="text-sm font-semibold text-white tabular-nums">{coins} Diamantes</span>
                   </div>
@@ -227,7 +221,7 @@ export const Navigation: React.FC = () => {
 
                 <button
                   onClick={() => setExtendedView('loja')}
-                  className="px-3 py-1 rounded-xl glass hover:bg-white/10 border border-white/10 text-xs font-semibold text-purple-300 cursor-pointer"
+                  className="px-4 py-1.5 rounded-full nm-btn-pearl-lilac text-xs font-bold cursor-pointer"
                 >
                   Loja
                 </button>
@@ -246,8 +240,8 @@ export const Navigation: React.FC = () => {
                       onClick={() => setExtendedView(item.id)}
                       className={`w-full flex items-center justify-between p-3 rounded-2xl transition-all cursor-pointer ${
                         isSelected
-                          ? 'glass border border-purple-500/40 text-white shadow-md'
-                          : 'text-white/70 hover:bg-white/5 hover:text-white'
+                          ? 'nm-btn-velvet-rose text-white'
+                          : 'nm-btn-smoked-chrome opacity-90 hover:opacity-100 text-purple-100 hover:text-white'
                       }`}
                     >
                       <div className="flex items-center gap-3">
@@ -256,7 +250,9 @@ export const Navigation: React.FC = () => {
                       </div>
 
                       <div className="flex items-center gap-1.5">
-                        <LevelBadge gateId={item.id} currentLevel={level} isSpectator={isSpectator} compact />
+                        {item.id === 'aquario' && (
+                          <LevelBadge gateId={item.id} currentLevel={level} isSpectator={isSpectator} compact />
+                        )}
                         {item.badge && (
                           <span className="text-[10px] bg-purple-500/20 text-purple-200 px-2 py-0.5 rounded-full border border-purple-400/30">
                             {item.badge}

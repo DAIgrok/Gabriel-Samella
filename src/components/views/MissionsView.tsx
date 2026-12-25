@@ -131,7 +131,7 @@ export const MissionsView: React.FC = () => {
         </div>
 
         <p className="text-[11px] text-purple-300/75 leading-relaxed">
-          Quando chegam Outubro (Halloween), Dezembro (Natal), Virada de Ano, Dia dos Namorados (12/06 &amp; 14/02), Aniversário de Namoro e as quatro estações do ano, os efeitos e mascote 3D único aparecem automaticamente!
+          Quando chegam Outubro (Halloween), Dezembro (Natal), Virada de Ano, Dia dos Namorados (12/06 &amp; 14/02), Aniversário de Namoro e as quatro estações do ano, os efeitos e mascote único aparecem automaticamente!
         </p>
       </div>
 

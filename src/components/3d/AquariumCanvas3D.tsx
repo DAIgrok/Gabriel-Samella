@@ -932,7 +932,7 @@ export const AquariumCanvas3D: React.FC<AquariumCanvas3DProps> = ({
       <div ref={containerRef} className="w-full h-full" />
       {contextLost && (
         <div className="absolute inset-0 flex items-center justify-center bg-[#0c1f42]/90 text-xs text-cyan-200 font-semibold p-4 text-center">
-          Restaurando Aquário Mágico 3D...
+          Restaurando Aquário Mágico...
         </div>
       )}
       {goldenCarpFailed && activeFishIds.includes('koifish') && (

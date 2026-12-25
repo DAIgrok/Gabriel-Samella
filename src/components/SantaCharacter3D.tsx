@@ -317,5 +317,5 @@ export const SantaCharacter3D: React.FC<SantaCharacter3DProps> = ({
     };
   }, [src]);
 
-  return <div ref={hostRef} className="h-full w-full" aria-label="Mascote 3D Papai Noel" />;
+  return <div ref={hostRef} className="h-full w-full" aria-label="Mascote Papai Noel" />;
 };

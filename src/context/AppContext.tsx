@@ -6305,7 +6305,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   ): boolean => {
     const shot = captureCanvasSnapshotWithFrame(containerEl, sceneTitle, subtitle);
     if (!shot) {
-      showToast('Aguarde a cena 3D carregar para tirar a foto!', 'camera');
+      showToast('Aguarde a cena carregar para tirar a foto!', 'camera');
       return false;
     }
     addPhoto({
@@ -6316,7 +6316,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       sourceType: 'upload',
       aspect: shot.aspect,
       inHomeLoop: true,
-      caption: `Registro do nosso universo 3D — ${sceneTitle} ♡`,
+      caption: `Registro do nosso universo — ${sceneTitle} ♡`,
     });
     if (!isSpectator) {
       setMissionsState((prev) => ({

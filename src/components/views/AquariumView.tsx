@@ -123,7 +123,7 @@ export const AquariumView: React.FC = () => {
             )
           }
           className="absolute top-3 right-3 z-20 min-h-[38px] px-3 rounded-full bg-[#07122c]/90 border border-cyan-400/35 text-cyan-100 hover:text-white text-[11px] font-bold flex items-center gap-1.5 shadow-lg cursor-pointer"
-          title="Fotografar Aquário 3D"
+          title="Fotografar Aquário Mágico"
         >
           <Camera className="w-3.5 h-3.5 text-cyan-300" />
           <span>Foto Virtual</span>
@@ -169,7 +169,7 @@ export const AquariumView: React.FC = () => {
         {isSpectator && (
           <div className="px-3 py-2 rounded-2xl bg-purple-950/70 border border-purple-400/30 text-[11px] text-purple-200 flex items-center gap-2">
             <Lock className="w-3.5 h-3.5 text-pink-300 shrink-0" />
-            <span>Modo Espectador: você pode explorar o aquário 3D, mas apenas a Samella pode cuidar ou alterar o tanque.</span>
+            <span>Modo Espectador: você pode explorar o aquário mágico, mas apenas a Samella pode cuidar ou alterar o tanque.</span>
           </div>
         )}
 

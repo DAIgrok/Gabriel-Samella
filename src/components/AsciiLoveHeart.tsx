@@ -205,6 +205,8 @@ export const AsciiLoveHeart: React.FC<AsciiLoveHeartProps> = ({ className = '' }
       onClick={handleTap}
       aria-label="Coração animado de caracteres com frases de amor em vários idiomas. Toque para alternar as frases."
       title={`Toque para trocar a frase (${LOVE_PHRASES[activePhraseIdx]})`}
+      data-no-button-glow
+      data-no-sculpt
       className={`group relative flex flex-col items-center justify-center rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/70 select-none ${className}`}
     >
       <canvas

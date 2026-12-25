@@ -590,7 +590,7 @@ export const INITIAL_ACHIEVEMENTS: Achievement[] = [
   {
     id: 'ach-pet-collector',
     title: 'Família Completa',
-    description: 'Adotou pelo menos 3 espécies diferentes de mascotes 3D.',
+    description: 'Adotou pelo menos 3 espécies diferentes de mascotes.',
     icon: 'paw',
     category: 'pets',
     rewardCoins: 10,
@@ -766,7 +766,7 @@ export const INITIAL_ACHIEVEMENTS: Achievement[] = [
   {
     id: 'ach-aqua-decor',
     title: 'Recife Encantado',
-    description: 'Adquiriu um peixinho ou decoração especial para o Aquário 3D.',
+    description: 'Adquiriu um peixinho ou decoração especial para o Aquário Mágico.',
     icon: 'aqua',
     category: 'special',
     rewardCoins: 6,
@@ -1830,8 +1830,8 @@ export const INTEGRATED_MISSIONS_CATALOG: IntegratedMission[] = [
   },
   {
     id: 'mis-house-decorator',
-    title: 'Anfitriões da Casa dos Sonhos',
-    description: 'Explore e decore cômodos da Casa dos Sonhos 3D (visite 2 vezes).',
+    title: 'Anfitriões do Nosso Lar',
+    description: 'Explore e decore cômodos do Nosso Lar (visite 2 vezes).',
     category: 'casa',
     rewardCoins: 6,
     rewardUnlockLabel: '+ Estante Encantada como presente especial',

@@ -217,7 +217,7 @@ export const DreamHouseView: React.FC = () => {
           <div className="absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-[#090414]/80 to-transparent px-4 pb-8 pt-[max(env(safe-area-inset-top),1rem)]">
             <div className="min-w-0">
               <p className="truncate text-sm font-extrabold text-white">Nossa Casa ♡</p>
-              <p className="text-[10px] text-violet-100/65">Exterior em 3D · visualização 360°</p>
+              <p className="text-[10px] text-violet-100/65">Exterior · visualização 360°</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <button type="button" onClick={() => captureVirtualPhoto(stageRef.current, 'Exterior da Nossa Casa', 'Nosso Mundo ♡')} aria-label="Fotografar casa" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white shadow-lg backdrop-blur-xl"><Camera className="h-4 w-4" /></button>
@@ -233,7 +233,7 @@ export const DreamHouseView: React.FC = () => {
           >
             <Home className="h-4 w-4" />
             Entrar na casa
-            <span className="text-[9px] font-semibold opacity-65">INTERIOR 3D</span>
+            <span className="text-[9px] font-semibold opacity-65">INTERIOR</span>
           </motion.button>
 
           <AnimatePresence>
@@ -274,7 +274,7 @@ export const DreamHouseView: React.FC = () => {
           <div className="pointer-events-none absolute -bottom-16 -left-10 h-48 w-48 rounded-full border border-pink-100/10" />
           <div className="relative mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-[26px] border border-violet-100/20 bg-violet-300/10 text-violet-100 shadow-[0_0_55px_rgba(168,85,247,.18)]"><DreamHouseCrestIcon className="h-10 w-10" /></div>
           <p className="mb-2 text-[10px] font-black uppercase tracking-[.24em] text-violet-200/60">Nosso Mundo ♡</p>
-          <h2 className="text-xl font-extrabold text-white">Nossa casa está aguardando o modelo 3D</h2>
+          <h2 className="text-xl font-extrabold text-white">Nossa casa está aguardando o modelo</h2>
           <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-violet-100/65">O GLB completo ainda não foi conectado ao site. Por enquanto, não vamos mostrar uma casa procedural no lugar do arquivo que você escolheu.</p>
           <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-violet-100/15 bg-black/20 px-4 py-2 text-[10px] font-bold text-violet-100/75"><Lock className="h-3.5 w-3.5" /> Seus cômodos, móveis e progresso continuam guardados</div>
         </div>
@@ -405,7 +405,7 @@ export const DreamHouseView: React.FC = () => {
               type="button"
               onClick={() => setExtendedView('aquario')}
               className="px-2.5 py-1.5 rounded-full bg-sky-500/25 hover:bg-sky-500/40 backdrop-blur-sm border border-sky-300/40 text-sky-100 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition"
-              title="Abrir Aquário 3D completo"
+              title="Abrir Aquário Mágico completo"
             >
               <span>Aquário</span>
             </button>

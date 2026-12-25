@@ -69,13 +69,20 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
     addTimeCapsule,
     removeTimeCapsule,
     seasonalState,
+    isSpectator,
   } = useApp();
 
   const expectedCreatorPin =
     config.creatorPasscode && config.creatorPasscode !== '2023' ? config.creatorPasscode : '2010';
-  const [isCreatorUnlocked, setIsCreatorUnlocked] = useState(false);
+  const [isCreatorUnlocked, setIsCreatorUnlocked] = useState<boolean>(Boolean(isSpectator));
   const [pinAttempt, setPinAttempt] = useState('');
   const [pinError, setPinError] = useState(false);
+
+  useEffect(() => {
+    if (isSpectator) {
+      setIsCreatorUnlocked(true);
+    }
+  }, [isSpectator]);
 
   const [activeTab, setActiveTab] = useState<AdminTab>('atividade');
   const activityLog = seasonalState.coupleHub?.activityLog || [];
@@ -445,7 +452,7 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
 
   const handleSaveGlbModels = (e: React.FormEvent) => {
     e.preventDefault();
-    persistGlbDrafts(glbPetsDraft, glbFurnitureDraft, 'Modelos 3D (.glb) salvos!', treeGlbDraft, houseGlbDraft);
+    persistGlbDrafts(glbPetsDraft, glbFurnitureDraft, 'Modelos (.glb) salvos!', treeGlbDraft, houseGlbDraft);
   };
 
   const handlePreLaunchReset = async () => {
@@ -544,7 +551,7 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
                 { id: 'musicas', label: `Músicas (${songs.length})`, icon: Music },
                 { id: 'fotos', label: `Fotos (${photos.length})`, icon: ImageIcon },
                 { id: 'quiz', label: 'Quiz & Cápsulas', icon: HelpCircle },
-                { id: 'modelos3d', label: 'Modelos 3D (.glb)', icon: Box },
+                { id: 'modelos3d', label: 'Modelos (.glb)', icon: Box },
                 { id: 'qr', label: 'QR & Lançamento', icon: QrCode },
               ].map((t) => {
                 const Icon = t.icon;
@@ -1042,7 +1049,7 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
 
                 <div className="p-3.5 rounded-2xl bg-purple-950/60 border border-pink-400/25 text-xs text-purple-200/85 space-y-1">
                   <p className="font-bold text-pink-300">
-                    Modelos 3D (.glb) — Salvamento Automático
+                    Modelos (.glb) — Salvamento Automático
                   </p>
                   <p className="text-[11px] text-purple-200/75 leading-relaxed">
                     Cole um link direto <code className="text-pink-300 font-mono">.glb</code> (para aparecer nos dois celulares) ou envie um arquivo <code className="text-pink-300 font-mono">.glb</code> do aparelho. Tudo fica salvo automaticamente ao colar ou enviar.
@@ -1053,7 +1060,7 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
                 <div className="p-4 rounded-2xl glass-panel border border-purple-500/25 space-y-2.5">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <h4 className="text-xs font-bold text-pink-300 uppercase tracking-wider">
-                      Mascote 3D (.glb)
+                      Mascote (.glb)
                     </h4>
                     <button
                       type="button"
@@ -1228,7 +1235,7 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
                     className="px-6 min-h-[44px] rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold text-xs shadow-md flex items-center gap-2 cursor-pointer"
                   >
                     {isGlbSaved ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
-                    <span>{isGlbSaved ? 'Salvo!' : 'Salvar Modelos 3D'}</span>
+                    <span>{isGlbSaved ? 'Salvo!' : 'Salvar Modelos'}</span>
                   </button>
                 </div>
               </form>

@@ -37,6 +37,7 @@ import { PerguntasView } from './components/views/PerguntasView';
 import { DailyQuestionPopup } from './components/DailyQuestionPopup';
 import { PhotoChallengeModal } from './components/PhotoChallengeModal';
 import { SaudadeOvertakeBanner } from './components/SaudadeOvertakeBanner';
+import { MorseTouchGlowOverlay } from './components/MorseTouchGlowOverlay';
 import { LevelLockCard } from './components/LevelLockCard';
 import { usePlayerLevel } from './hooks/usePlayerLevel';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -199,7 +200,7 @@ const MainAppContent: React.FC = () => {
           <div className="flex items-center justify-between py-2 mb-2">
             <button
               onClick={goBack}
-              className="flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-2xl glass-panel-interactive text-purple-200 hover:text-white text-xs font-semibold border border-purple-500/30 shadow-md cursor-pointer"
+              className="flex items-center gap-1.5 px-4 min-h-[44px] rounded-full nm-btn-smoked-chrome text-purple-100 hover:text-white text-xs font-semibold cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Voltar</span>
@@ -291,6 +292,9 @@ const MainAppContent: React.FC = () => {
 
       {/* Animated romantic Saudade duel overtake alert for both Gabriel & Samella */}
       <SaudadeOvertakeBanner />
+
+      {/* Focused Morse/ASCII heart light spotlight on buttons, clickable cards & menu */}
+      <MorseTouchGlowOverlay />
     </div>
   );
 };

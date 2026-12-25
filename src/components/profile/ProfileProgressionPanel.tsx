@@ -248,7 +248,9 @@ export const ProfileProgressionPanel: React.FC = () => {
                               <span
                                 className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold border ${diffMeta.badgeClass}`}
                               >
-                                Nv.{item.requiredLevel} · {diffMeta.label}
+                                {item.requiredLevel > 0
+                                  ? `Nv.${item.requiredLevel} · ${diffMeta.label}`
+                                  : diffMeta.label}
                               </span>
                             </div>
                             <p className="text-[11px] text-purple-200/70 leading-snug mt-0.5">

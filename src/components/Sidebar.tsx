@@ -55,7 +55,7 @@ export const Sidebar: React.FC = () => {
       <div className="w-full flex justify-center pb-3">
         <button
           onClick={() => setIsDrawerOpen(!isDrawerOpen)}
-          className="w-12 h-12 rounded-2xl flex items-center justify-center text-pink-300 hover:text-white hover:bg-purple-900/40 border border-purple-500/20 transition-all cursor-pointer"
+          className="w-12 h-12 rounded-2xl nm-btn-smoked-chrome flex items-center justify-center text-pink-200 hover:text-white cursor-pointer"
           title="Abrir Menu Completo"
         >
           <Menu className="w-6 h-6" />
@@ -77,8 +77,8 @@ export const Sidebar: React.FC = () => {
               title={item.maintenance ? `${item.label} (Em manutenção)` : item.label}
               className={`relative w-full py-2 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${
                 isActive
-                  ? 'bg-gradient-to-b from-[#6b21a8] to-[#9333ea] border border-pink-400/40 shadow-[0_0_15px_rgba(236,72,153,0.35)] text-white'
-                  : 'text-purple-200/75 hover:text-white hover:bg-purple-900/30'
+                  ? 'nm-btn-velvet-rose text-white'
+                  : 'text-purple-200/80 hover:text-white hover:bg-purple-900/35'
               }`}
             >
               <Icon
@@ -96,7 +96,9 @@ export const Sidebar: React.FC = () => {
               <span className="text-[10px] font-medium leading-tight text-center">
                 {item.label}
               </span>
-              <LevelBadge gateId={item.id} currentLevel={level} isSpectator={isSpectator} compact />
+              {item.id === 'aquario' && (
+                <LevelBadge gateId={item.id} currentLevel={level} isSpectator={isSpectator} compact />
+              )}
               {item.maintenance && (
                 <span className="text-[8px] font-semibold uppercase tracking-wide text-amber-300/85">
                   Manutenção

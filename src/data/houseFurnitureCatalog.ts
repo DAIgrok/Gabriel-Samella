@@ -490,7 +490,7 @@ export const HOUSE_FURNITURE_CATALOG: HouseFurnitureCatalogItem[] = [
   },
   {
     id: 'house-moon-lamp',
-    name: 'Luminária Lua Cheia 3D',
+    name: 'Luminária Lua Cheia',
     room: 'quarto',
     category: 'iluminacao',
     description: 'Esfera lunar flutuante sobre suporte de madeira polida.',
@@ -686,7 +686,7 @@ export const HOUSE_STORE_ITEMS: StoreItem[] = [
   ...HOUSE_WALL_THEMES.filter((w) => !w.unlockedByDefault).map((wall): StoreItem => ({
     id: `item-house-wall-${wall.id}`,
     title: `Parede ${wall.label}`,
-    description: 'Acabamento de parede exclusivo para a Casa 3D (com seletor de cor livre!).',
+    description: 'Acabamento de parede exclusivo para o Nosso Lar (com seletor de cor livre!).',
     price: wall.price ?? 14,
     icon: 'palette',
     category: 'casa',
@@ -700,7 +700,7 @@ export const HOUSE_STORE_ITEMS: StoreItem[] = [
   ...HOUSE_FLOOR_THEMES.filter((f) => !f.unlockedByDefault).map((floor): StoreItem => ({
     id: `item-house-floor-${floor.id}`,
     title: `Piso ${floor.label}`,
-    description: 'Novo assoalho para os cômodos da Casa 3D (personalizável em qualquer cor!).',
+    description: 'Novo assoalho para os cômodos do Nosso Lar (personalizável em qualquer cor!).',
     price: floor.price ?? 14,
     icon: 'palette',
     category: 'casa',

@@ -531,7 +531,9 @@ export const SaudadeHeart3DStage: React.FC<SaudadeHeart3DStageProps> = ({
     <button
       type="button"
       onClick={onTap}
-      aria-label="Tocar coração 3D de Saudade"
+      aria-label="Tocar coração de Saudade"
+      data-no-button-glow
+      data-no-sculpt
       className="relative w-28 h-28 sm:w-32 sm:h-32 mx-auto shrink-0 cursor-pointer select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/70 rounded-full active:scale-[0.96] transition-transform"
     >
       <span

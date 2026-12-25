@@ -99,11 +99,11 @@ export const SeasonalDecorOverlay: React.FC = () => {
     }
 
     if (activeSeasonalEvent === 'natal' && !seasonalState.claimedProps.includes('santa-counter-topper')) {
-      claimSeasonalProp('santa-counter-topper', 6, 'Presente do Papai Noel 3D!');
+      claimSeasonalProp('santa-counter-topper', 6, 'Presente do Papai Noel!');
     } else if (activeSeasonalEvent === 'namorados' && !seasonalState.claimedProps.includes('valentines-rose-2026')) {
-      claimSeasonalProp('valentines-rose-2026', 6, 'Mimo do Coração dos Namorados 3D!');
+      claimSeasonalProp('valentines-rose-2026', 6, 'Mimo do Coração dos Namorados!');
     } else if (activeSeasonalEvent === 'ano_novo' && !newYearClaimed) {
-      claimSeasonalProp('newyear-toast-2026', 4, 'Brinde da Virada 3D!');
+      claimSeasonalProp('newyear-toast-2026', 4, 'Brinde da Virada!');
     }
   };
 

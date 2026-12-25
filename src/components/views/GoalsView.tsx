@@ -29,8 +29,6 @@ import { SmartPhoto } from '../SmartPhoto';
 import { DiamondGemIcon, VectorGlyphIcon } from '../icons/CustomIcons';
 import { LocalDateRoulette } from '../goals/LocalDateRoulette';
 import { CouplePassport } from '../goals/CouplePassport';
-import { LevelBadge } from '../LevelBadge';
-import { LevelLockCard } from '../LevelLockCard';
 
 type GoalsMainTab = 'planos' | 'roleta' | 'passaporte';
 
@@ -311,7 +309,6 @@ export const GoalsView: React.FC = () => {
         >
           <RotateCw className="w-3.5 h-3.5 shrink-0" />
           <span>Roleta</span>
-          <LevelBadge gateId="goals_roleta" currentLevel={level} isSpectator={isSpectator} compact />
         </button>
 
         <button
@@ -325,30 +322,14 @@ export const GoalsView: React.FC = () => {
         >
           <Stamp className="w-3.5 h-3.5 shrink-0" />
           <span>Passaporte</span>
-          <LevelBadge
-            gateId="goals_passaporte"
-            currentLevel={level}
-            isSpectator={isSpectator}
-            compact
-          />
         </button>
       </div>
 
       {/* Tab Content: Roleta SP */}
-      {mainTab === 'roleta' &&
-        (canAccess('goals_roleta') ? (
-          <LocalDateRoulette />
-        ) : (
-          <LevelLockCard gateId="goals_roleta" inline />
-        ))}
+      {mainTab === 'roleta' && <LocalDateRoulette />}
 
       {/* Tab Content: Passaporte SP */}
-      {mainTab === 'passaporte' &&
-        (canAccess('goals_passaporte') ? (
-          <CouplePassport />
-        ) : (
-          <LevelLockCard gateId="goals_passaporte" inline />
-        ))}
+      {mainTab === 'passaporte' && <CouplePassport />}
 
       {/* Tab Content: Planos + Cofrinho + Diário + Playlist */}
       {mainTab === 'planos' && (

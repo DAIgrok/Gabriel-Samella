@@ -1356,7 +1356,7 @@ export const SeasonalMascot3D: React.FC<SeasonalMascot3DProps> = ({
   return (
     <div
       ref={mountRef}
-      aria-label="Personagem sazonal interativo em 3D"
+      aria-label="Personagem sazonal interativo"
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {

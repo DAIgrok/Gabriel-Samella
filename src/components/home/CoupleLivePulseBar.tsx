@@ -327,7 +327,7 @@ export const CoupleLivePulseBar: React.FC = () => {
                     <span className="truncate">
                       {leader === 'empate'
                         ? totalToday === 0
-                          ? 'Toque no coração 3D ou no botão'
+                          ? 'Toque no coração ou no botão'
                           : 'Empatado agora'
                         : `${leader} liderando por ${Math.abs(gabrielScore - samellaScore)}`}
                     </span>
@@ -371,7 +371,7 @@ export const CoupleLivePulseBar: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleTapDuel}
-                    className="w-full min-h-[54px] px-5 rounded-2xl bg-gradient-to-r from-[#5b21b6] via-[#a21caf] to-[#e11d74] hover:from-[#6d28d9] hover:via-[#c026d3] hover:to-[#f43f5e] border border-[#e8c589]/30 text-white font-semibold text-base flex items-center justify-center gap-2.5 shadow-[0_14px_30px_-12px_rgba(225,29,116,0.58),inset_0_1px_0_rgba(255,255,255,0.32)] active:scale-[0.97] transition-transform cursor-pointer select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fde68a]/80"
+                    className="w-full min-h-[56px] px-6 rounded-full nm-btn-velvet-rose font-semibold text-base flex items-center justify-center gap-2.5 cursor-pointer select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fde68a]/80"
                   >
                     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
                       <path
