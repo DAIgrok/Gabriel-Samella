@@ -968,6 +968,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     })()
   );
   const claimedSaudadeWinDateRef = useRef<string | null>(null);
+  const lastSaudadeSoundAtRef = useRef<number>(0);
+  const lastSaudadeVibrateAtRef = useRef<number>(0);
   const dismissSaudadeOvertake = () => setSaudadeOvertake(null);
 
   // Synchronous idempotency guards against duplicate/spam diamond claims
@@ -5080,11 +5082,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     saudadePulseRef.current = nextPulse;
     allowSpectatorWorldSaveRef.current = true;
-    soundEngine.playHeartPop();
-    triggerHeartExplosion(0.5, 0.45);
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+
+    const nowPerf = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (nowPerf - lastSaudadeSoundAtRef.current >= 95) {
+      lastSaudadeSoundAtRef.current = nowPerf;
+      soundEngine.playHeartPop();
+    }
+    if (overtook) {
+      triggerHeartExplosion(0.5, 0.45);
+    }
+    if (
+      typeof navigator !== 'undefined' &&
+      typeof navigator.vibrate === 'function' &&
+      nowPerf - lastSaudadeVibrateAtRef.current >= 120
+    ) {
+      lastSaudadeVibrateAtRef.current = nowPerf;
       try {
-        navigator.vibrate(overtook ? [25, 35, 55] : 18);
+        navigator.vibrate(overtook ? [20, 30, 45] : 14);
       } catch {
         // ignore unsupported vibration
       }

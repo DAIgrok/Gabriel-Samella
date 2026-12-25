@@ -4,6 +4,7 @@ import { Heart, Music, Check, Play, Trophy } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { MOOD_OPTIONS, MoodId } from '../../data/parelheirosDates';
 import { getTodayDateKey } from '../../utils/progressionSystem';
+import { SaudadeHeart3DStage } from '../3d/SaudadeHeart3DStage';
 
 type HubTab = 'agora' | 'trilha';
 
@@ -58,6 +59,7 @@ export const CoupleLivePulseBar: React.FC = () => {
   const [moodNote, setMoodNote] = useState(seasonalState.moodCheckIn?.[myRole]?.note || '');
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [tapPops, setTapPops] = useState<TapPop[]>([]);
+  const [tapSeq, setTapSeq] = useState(0);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
@@ -99,13 +101,14 @@ export const CoupleLivePulseBar: React.FC = () => {
 
   const handleTapDuel = () => {
     tapSaudadeDuel();
+    setTapSeq((n) => n + 1);
     if (!prefersReducedMotion) {
       const popId = Date.now() + Math.random();
-      const offsetX = Math.round((Math.random() - 0.5) * 80);
-      setTapPops((prev) => [...prev.slice(-7), { id: popId, offsetX }]);
+      const offsetX = Math.round((Math.random() - 0.5) * 96);
+      setTapPops((prev) => [...prev.slice(-4), { id: popId, offsetX }]);
       window.setTimeout(() => {
         setTapPops((prev) => prev.filter((item) => item.id !== popId));
-      }, 650);
+      }, 540);
     }
   };
 
@@ -230,76 +233,106 @@ export const CoupleLivePulseBar: React.FC = () => {
                 </div>
               )}
 
-              {/* Duelo Diário de Saudade (estilo Widgetable) */}
-              <div className="space-y-3 pt-3 border-t border-white/10">
+              {/* Duelo Diário de Saudade 3D (Three.js + CSS3 + HTML5) */}
+              <div className="space-y-3.5 pt-3.5 border-t border-white/10">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-pink-100 inline-flex items-center gap-1.5">
-                    <Heart className="w-3.5 h-3.5 fill-pink-400/80 text-pink-400" />
+                    <Heart className="w-3.5 h-3.5 fill-pink-400/85 text-pink-400" />
                     Duelo de Saudade
                   </span>
-                  <span className="text-[11px] text-purple-200/70 font-mono tabular-nums">
+                  <time
+                    aria-label="Tempo restante até zerar o placar"
+                    className="text-[11px] text-purple-200/75 font-mono tabular-nums"
+                  >
                     Zera em {resetCountdown}
-                  </span>
+                  </time>
                 </div>
 
-                {/* Clean Gabriel x Samella Scoreboard */}
-                <div className="space-y-2.5">
-                  <div className="grid grid-cols-2 gap-4 items-end">
-                    <div className="text-left">
-                      <span className="text-[11px] text-purple-200/80 block">
+                {/* 3-Column Scoreboard: Gabriel | Live 3D Heart | Samella */}
+                <div className="space-y-3">
+                  <div className="grid grid-cols-[1fr_auto_1fr] gap-2 sm:gap-4 items-center">
+                    <div className="text-left min-w-0">
+                      <span className="text-[11px] text-purple-200/85 block truncate">
                         Gabriel
-                        {leader === 'Gabriel' && (
-                          <span className="text-[#fde68a]"> · na frente</span>
-                        )}
                       </span>
                       <span
-                        className={`text-3xl font-bold font-mono tabular-nums leading-tight block transition-colors ${
+                        className={`text-3xl sm:text-4xl font-bold font-mono tabular-nums leading-none block mt-1 transition-colors ${
                           leader === 'Gabriel' ? 'text-[#fde68a]' : 'text-white'
                         }`}
                       >
                         {gabrielScore}
                       </span>
+                      <span className="text-[10px] text-purple-300/75 block mt-1">
+                        {leader === 'Gabriel'
+                          ? 'Na frente'
+                          : leader === 'empate' && totalToday > 0
+                          ? 'Empatado'
+                          : 'Toques hoje'}
+                      </span>
                     </div>
 
-                    <div className="text-right">
-                      <span className="text-[11px] text-purple-200/80 block">
-                        {leader === 'Samella' && (
-                          <span className="text-pink-300">na frente · </span>
-                        )}
+                    <SaudadeHeart3DStage
+                      leader={leader}
+                      tapSeq={tapSeq}
+                      onTap={handleTapDuel}
+                      reducedMotion={Boolean(prefersReducedMotion)}
+                    />
+
+                    <div className="text-right min-w-0">
+                      <span className="text-[11px] text-purple-200/85 block truncate">
                         Samella
                       </span>
                       <span
-                        className={`text-3xl font-bold font-mono tabular-nums leading-tight block transition-colors ${
+                        className={`text-3xl sm:text-4xl font-bold font-mono tabular-nums leading-none block mt-1 transition-colors ${
                           leader === 'Samella' ? 'text-pink-300' : 'text-white'
                         }`}
                       >
                         {samellaScore}
                       </span>
+                      <span className="text-[10px] text-purple-300/75 block mt-1">
+                        {leader === 'Samella'
+                          ? 'Na frente'
+                          : leader === 'empate' && totalToday > 0
+                          ? 'Empatado'
+                          : 'Toques hoje'}
+                      </span>
                     </div>
                   </div>
 
-                  {/* Proportional tug-of-war bar */}
-                  <div className="w-full h-2 rounded-full bg-black/50 overflow-hidden flex">
+                  {/* Semantic HTML5 + CSS3 Beveled Tug-of-War Track */}
+                  <div
+                    role="progressbar"
+                    aria-label="Vantagem no Duelo de Saudade"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={gabrielPct}
+                    className="relative w-full h-2.5 rounded-full bg-[#090216] shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] border border-white/10 overflow-hidden flex"
+                  >
                     <div
-                      className="h-full bg-gradient-to-r from-[#7c3aed] to-[#c084fc] transition-[width] duration-200"
+                      className="h-full bg-gradient-to-r from-[#5b21b6] via-[#8b5cf6] to-[#c084fc] transition-[width] duration-200 ease-out"
                       style={{ width: `${gabrielPct}%` }}
                     />
                     <div
-                      className="h-full bg-gradient-to-r from-[#f472b6] to-[#e11d74] transition-[width] duration-200"
+                      className="h-full bg-gradient-to-r from-[#f472b6] via-[#ec4899] to-[#e11d74] transition-[width] duration-200 ease-out"
                       style={{ width: `${samellaPct}%` }}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 bottom-0 w-0.5 bg-[#fde68a] shadow-[0_0_6px_rgba(253,230,138,0.8)] transition-[left] duration-200 ease-out"
+                      style={{ left: `calc(${gabrielPct}% - 1px)` }}
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-purple-200/70">
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-purple-200/75">
                     <span className="truncate">
                       {leader === 'empate'
                         ? totalToday === 0
-                          ? 'Ninguém tocou ainda hoje'
+                          ? 'Toque no coração 3D ou no botão'
                           : 'Empatado agora'
                         : `${leader} liderando por ${Math.abs(gabrielScore - samellaScore)}`}
                     </span>
                     <span className="shrink-0 tabular-nums inline-flex items-center gap-1">
-                      <Trophy className="w-3 h-3 text-[#e8c589]/85" />
+                      <Trophy className="w-3 h-3 text-[#e8c589]/90" />
                       G {gabrielWins} · S {samellaWins}
                     </span>
                   </div>
@@ -307,36 +340,65 @@ export const CoupleLivePulseBar: React.FC = () => {
 
                 {/* Single Unlimited Tactile Saudade Button */}
                 <div className="relative pt-0.5">
-                  <AnimatePresence>
-                    {tapPops.map((pop) => (
-                      <motion.span
-                        key={pop.id}
-                        aria-hidden="true"
-                        initial={{ opacity: 1, y: 0, x: pop.offsetX, scale: 0.9 }}
-                        animate={{ opacity: 0, y: -48, x: pop.offsetX, scale: 1.25 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                        className="pointer-events-none select-none absolute left-1/2 -top-1 -translate-x-1/2 z-10 font-romantic text-xl text-pink-200 drop-shadow-[0_0_8px_rgba(244,114,182,0.8)]"
-                      >
-                        +1 ♡
-                      </motion.span>
-                    ))}
-                  </AnimatePresence>
+                  {tapPops.map((pop, idx) => (
+                    <motion.span
+                      key={pop.id}
+                      aria-hidden="true"
+                      initial={{ opacity: 1, y: 0, x: pop.offsetX, scale: 0.78 }}
+                      animate={{ opacity: 0, y: -44, x: pop.offsetX, scale: 1.08 }}
+                      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                      className="pointer-events-none select-none absolute left-1/2 -top-2 -translate-x-1/2 z-10 inline-flex items-center gap-1 text-xs font-bold will-change-[transform,opacity]"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          d="M12 20.6C12 20.6 3.5 14.9 3.5 8.8C3.5 5.8 5.9 3.6 8.7 3.6C10.3 3.6 11.4 4.4 12 5.4C12.6 4.4 13.7 3.6 15.3 3.6C18.1 3.6 20.5 5.8 20.5 8.8C20.5 14.9 12 20.6 12 20.6Z"
+                          fill={idx % 2 === 0 ? '#f472b6' : '#e11d74'}
+                        />
+                        <ellipse
+                          cx="8.6"
+                          cy="8.3"
+                          rx="1.8"
+                          ry="1.1"
+                          transform="rotate(-30 8.6 8.3)"
+                          fill="#fce7f3"
+                          fillOpacity="0.65"
+                        />
+                      </svg>
+                      <span className="text-[#fde68a] font-mono tabular-nums">+1</span>
+                    </motion.span>
+                  ))}
 
                   <button
                     type="button"
                     onClick={handleTapDuel}
-                    className="w-full min-h-[54px] px-5 rounded-2xl bg-gradient-to-r from-[#6d28d9] via-[#a21caf] to-[#e11d74] hover:from-[#7c3aed] hover:via-[#c026d3] hover:to-[#f43f5e] border border-white/20 text-white font-semibold text-base flex items-center justify-center gap-2 shadow-[0_14px_30px_-10px_rgba(225,29,116,0.55),inset_0_1px_0_rgba(255,255,255,0.28)] active:scale-[0.97] transition-transform cursor-pointer select-none"
+                    className="w-full min-h-[54px] px-5 rounded-2xl bg-gradient-to-r from-[#5b21b6] via-[#a21caf] to-[#e11d74] hover:from-[#6d28d9] hover:via-[#c026d3] hover:to-[#f43f5e] border border-[#e8c589]/30 text-white font-semibold text-base flex items-center justify-center gap-2.5 shadow-[0_14px_30px_-12px_rgba(225,29,116,0.58),inset_0_1px_0_rgba(255,255,255,0.32)] active:scale-[0.97] transition-transform cursor-pointer select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fde68a]/80"
                   >
-                    <Heart className="w-5 h-5 fill-white/85" />
-                    <span style={{ fontFamily: "'Cormorant Garamond', 'Playfair Display', serif" }} className="text-2xl leading-none font-semibold tracking-wide">
+                    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
+                      <path
+                        d="M12 20.6C12 20.6 3.5 14.9 3.5 8.8C3.5 5.8 5.9 3.6 8.7 3.6C10.3 3.6 11.4 4.4 12 5.4C12.6 4.4 13.7 3.6 15.3 3.6C18.1 3.6 20.5 5.8 20.5 8.8C20.5 14.9 12 20.6 12 20.6Z"
+                        fill="#fff1f2"
+                      />
+                      <ellipse
+                        cx="8.6"
+                        cy="8.3"
+                        rx="1.8"
+                        ry="1.1"
+                        transform="rotate(-30 8.6 8.3)"
+                        fill="#ffffff"
+                        fillOpacity="0.65"
+                      />
+                    </svg>
+                    <span
+                      style={{ fontFamily: "'Cormorant Garamond', 'Playfair Display', serif" }}
+                      className="text-2xl leading-none font-semibold tracking-wide"
+                    >
                       Saudade
                     </span>
                   </button>
                 </div>
 
                 {/* Quiet yesterday result & reward reminder */}
-                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-purple-200/65">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-purple-200/70">
                   <span>
                     {lastWinner
                       ? lastWinner.winner === 'empate'
@@ -344,7 +406,7 @@ export const CoupleLivePulseBar: React.FC = () => {
                         : `Ontem: ${lastWinner.winner} venceu (${lastWinner.gabrielScore} × ${lastWinner.samellaScore})`
                       : 'Quem vencer o dia leva o placar'}
                   </span>
-                  <span className="text-[#fde68a]/80">
+                  <span className="text-[#fde68a]/85">
                     Vitória da Samella vale 5 diamantes
                   </span>
                 </div>
