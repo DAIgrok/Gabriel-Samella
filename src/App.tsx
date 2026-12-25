@@ -36,6 +36,7 @@ import { PerolasView } from './components/views/PerolasView';
 import { PerguntasView } from './components/views/PerguntasView';
 import { DailyQuestionPopup } from './components/DailyQuestionPopup';
 import { PhotoChallengeModal } from './components/PhotoChallengeModal';
+import { SaudadeOvertakeBanner } from './components/SaudadeOvertakeBanner';
 import { LevelLockCard } from './components/LevelLockCard';
 import { usePlayerLevel } from './hooks/usePlayerLevel';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -287,6 +288,9 @@ const MainAppContent: React.FC = () => {
 
       {/* Daily question popup (queued after update notice & active photo challenge) */}
       <DailyQuestionPopup />
+
+      {/* Animated romantic Saudade duel overtake alert for both Gabriel & Samella */}
+      <SaudadeOvertakeBanner />
     </div>
   );
 };

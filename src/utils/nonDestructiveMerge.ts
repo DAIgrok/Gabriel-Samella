@@ -382,20 +382,67 @@ export function mergeSeasonalState(
 
   const pa = preferred.saudadePulse;
   const pb = fallback.saudadePulse;
-  const saudadePulse =
-    pa && pb
+  let saudadePulse: SeasonalState['saudadePulse'] | undefined;
+  if (pa && pb) {
+    const dateA = pa.todayDate || '';
+    const dateB = pb.todayDate || '';
+    const newestDate = dateA >= dateB ? dateA : dateB;
+    const sameDay = dateA === dateB;
+    const pickDaySide = (p: typeof pa) => ({
+      Gabriel: p.scoresToday?.Gabriel || 0,
+      Samella: p.scoresToday?.Samella || 0,
+    });
+    const scoresA = pickDaySide(pa);
+    const scoresB = pickDaySide(pb);
+    const mergedScores = sameDay
       ? {
-          ...(pa.lastAt && pb.lastAt && pa.lastAt >= pb.lastAt ? pa : pb),
-          todayDate: pa.todayDate >= pb.todayDate ? pa.todayDate : pb.todayDate,
-          countToday:
-            pa.todayDate === pb.todayDate
-              ? Math.max(pa.countToday || 0, pb.countToday || 0)
-              : pa.todayDate > pb.todayDate
-                ? pa.countToday || 0
-                : pb.countToday || 0,
-          totalCount: Math.max(pa.totalCount || 0, pb.totalCount || 0),
+          Gabriel: Math.max(scoresA.Gabriel, scoresB.Gabriel),
+          Samella: Math.max(scoresA.Samella, scoresB.Samella),
         }
-      : pa || pb;
+      : dateA > dateB
+        ? scoresA
+        : scoresB;
+    const mergedWins = {
+      Gabriel: Math.max(pa.saudadeWins?.Gabriel || 0, pb.saudadeWins?.Gabriel || 0),
+      Samella: Math.max(pa.saudadeWins?.Samella || 0, pb.saudadeWins?.Samella || 0),
+    };
+    const wa = pa.lastWinner;
+    const wb = pb.lastWinner;
+    const mergedLastWinner =
+      wa && wb
+        ? (wa.date || '') === (wb.date || '')
+          ? {
+              ...(wa.gabrielScore + wa.samellaScore >= wb.gabrielScore + wb.samellaScore ? wa : wb),
+              rewardClaimed: Boolean(wa.rewardClaimed || wb.rewardClaimed),
+            }
+          : (wa.date || '') > (wb.date || '')
+            ? wa
+            : wb
+        : wa || wb;
+    const oa = pa.lastOvertake;
+    const ob = pb.lastOvertake;
+    const mergedLastOvertake =
+      oa && ob ? ((oa.at || '') >= (ob.at || '') ? oa : ob) : oa || ob;
+    const sumToday = mergedScores.Gabriel + mergedScores.Samella;
+    const legacyCountToday = sameDay
+      ? Math.max(pa.countToday || 0, pb.countToday || 0)
+      : dateA > dateB
+        ? pa.countToday || 0
+        : pb.countToday || 0;
+
+    saudadePulse = {
+      ...(pa.lastAt && pb.lastAt && pa.lastAt >= pb.lastAt ? pa : pb),
+      todayDate: newestDate,
+      scoresToday: mergedScores,
+      countToday: Math.max(sumToday, legacyCountToday),
+      totalCount: Math.max(pa.totalCount || 0, pb.totalCount || 0),
+      saudadeWins: mergedWins,
+      ...(mergedLastWinner ? { lastWinner: mergedLastWinner } : {}),
+      ...(mergedLastOvertake ? { lastOvertake: mergedLastOvertake } : {}),
+    };
+  } else {
+    saudadePulse = pa || pb;
+  }
 
   const passportStamps =
     preferred.passportStamps || fallback.passportStamps

@@ -482,10 +482,35 @@ export interface CoupleMoodEntry {
   updatedAt: string;
 }
 
+export interface SaudadeOvertakeEvent {
+  id: string;
+  by: CouplePerson;
+  score: number;
+  at: string;
+}
+
+export interface SaudadeDayWinner {
+  date: string;
+  winner: CouplePerson | 'empate';
+  gabrielScore: number;
+  samellaScore: number;
+  rewardClaimed?: boolean;
+}
+
 export interface SaudadePulseState {
   todayDate: string;
   countToday: number;
   totalCount: number;
+  scoresToday?: {
+    Gabriel: number;
+    Samella: number;
+  };
+  saudadeWins?: {
+    Gabriel: number;
+    Samella: number;
+  };
+  lastWinner?: SaudadeDayWinner;
+  lastOvertake?: SaudadeOvertakeEvent;
   lastFrom?: CouplePerson;
   lastActionId?: 'saudade' | 'abraco' | 'beijo' | 'cola';
   lastText?: string;

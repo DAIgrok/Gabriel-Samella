@@ -984,6 +984,17 @@ export const INITIAL_ACHIEVEMENTS: Achievement[] = [
     maxProgress: 1,
   },
   {
+    id: 'ach-saudade-win',
+    title: 'Campeã da Saudade',
+    description: 'Venceu um dia inteiro do Duelo de Saudade contra o Gabriel.',
+    icon: 'heart',
+    category: 'special',
+    rewardCoins: 6,
+    unlocked: false,
+    progress: 0,
+    maxProgress: 1,
+  },
+  {
     id: 'ach-level-3',
     title: 'Subindo de fase',
     description: 'Alcançou o nível 3 no perfil cumprindo desafios.',

@@ -39,6 +39,7 @@ import {
   PetType,
   Phrase,
   QuizQuestion,
+  SaudadeOvertakeEvent,
   SeasonalEventId,
   SeasonalState,
   Song,
@@ -446,6 +447,9 @@ interface AppContextType {
   contributeToGoalPiggy: (goalId: string, amount: number) => boolean;
   setMoodCheckIn: (mood: MoodId, note?: string) => void;
   sendLovePulseAction: (actionId: SaudadeActionId, customText?: string, customTitle?: string) => void;
+  tapSaudadeDuel: () => void;
+  saudadeOvertake: SaudadeOvertakeEvent | null;
+  dismissSaudadeOvertake: () => void;
   stampPassportPlace: (
     placeId: string,
     entry: { note?: string; photoUrl?: string; linkedSongId?: string }
@@ -951,6 +955,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const lastMysteryChestRef = useRef<number>(lastMysteryChestAt || 0);
   const allowSpectatorWorldSaveRef = useRef<boolean>(false);
   const invalidSkippedIdsRef = useRef<Set<string>>(new Set());
+  const saudadePulseRef = useRef<SeasonalState['saudadePulse']>(seasonalState.saudadePulse);
+  saudadePulseRef.current = seasonalState.saudadePulse;
+  const [saudadeOvertake, setSaudadeOvertake] = useState<SaudadeOvertakeEvent | null>(null);
+  const lastSeenOvertakeIdRef = useRef<string | null>(
+    (() => {
+      try {
+        return typeof window !== 'undefined' ? window.localStorage.getItem('nm_seen_saudade_overtake_id') : null;
+      } catch {
+        return null;
+      }
+    })()
+  );
+  const claimedSaudadeWinDateRef = useRef<string | null>(null);
+  const dismissSaudadeOvertake = () => setSaudadeOvertake(null);
 
   // Synchronous idempotency guards against duplicate/spam diamond claims
   const claimedAchievementIdsRef = useRef<Set<string>>(
@@ -1753,6 +1771,26 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         }
         triggerHeartExplosion(0.5, 0.35);
         const pulseTitle = pulse.title || 'Saudade';
+        if (pulseTitle === 'Ultrapassagem!') {
+          const matchScore = (pulse.text || '').match(/com\s+(\d+)\s+ponto/i);
+          const parsedScore = matchScore ? Number(matchScore[1]) : 0;
+          const overtakeId = pulse.id || `ot-${Date.now()}`;
+          if (overtakeId !== lastSeenOvertakeIdRef.current && parsedScore > 0) {
+            lastSeenOvertakeIdRef.current = overtakeId;
+            try {
+              window.localStorage.setItem('nm_seen_saudade_overtake_id', overtakeId);
+            } catch {
+              // ignore storage restrictions
+            }
+            setSaudadeOvertake({
+              id: overtakeId,
+              by: pulse.from,
+              score: parsedScore,
+              at: pulse.sentAt || new Date().toISOString(),
+            });
+          }
+          return;
+        }
         const targetView: ExtendedView =
           pulseTitle === 'Rolê sugerido'
             ? 'metas'
@@ -4860,6 +4898,223 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   };
 
+  // Daily Saudade duel rollover (at 00:00 local) + one-time daily victory reward for Samella
+  useEffect(() => {
+    if (!isLoggedIn) return;
+
+    const checkRolloverAndReward = () => {
+      const todayKey = getTodayDateKey();
+      const cur = saudadePulseRef.current;
+
+      // 1) Roll over yesterday if date changed
+      if (cur?.todayDate && cur.todayDate < todayKey) {
+        const g = cur.scoresToday?.Gabriel || 0;
+        const s = cur.scoresToday?.Samella || 0;
+        const hasScores = g > 0 || s > 0;
+        const winner: CouplePerson | 'empate' = g === s ? 'empate' : s > g ? 'Samella' : 'Gabriel';
+        const nextWins = {
+          Gabriel: (cur.saudadeWins?.Gabriel || 0) + (hasScores && winner === 'Gabriel' ? 1 : 0),
+          Samella: (cur.saudadeWins?.Samella || 0) + (hasScores && winner === 'Samella' ? 1 : 0),
+        };
+        allowSpectatorWorldSaveRef.current = true;
+        setSeasonalState((prev) => {
+          const p = prev.saudadePulse;
+          if (!p || p.todayDate >= todayKey) return prev;
+          return {
+            ...prev,
+            saudadePulse: {
+              ...p,
+              todayDate: todayKey,
+              scoresToday: { Gabriel: 0, Samella: 0 },
+              countToday: 0,
+              saudadeWins: nextWins,
+              ...(hasScores
+                ? {
+                    lastWinner: {
+                      date: p.todayDate,
+                      winner,
+                      gabrielScore: g,
+                      samellaScore: s,
+                      rewardClaimed: winner !== 'Samella',
+                    },
+                  }
+                : {}),
+            },
+          };
+        });
+        return;
+      }
+
+      // 2) Grant Samella's daily victory reward once per won date
+      const lw = cur?.lastWinner;
+      if (
+        !isSpectator &&
+        lw &&
+        lw.winner === 'Samella' &&
+        !lw.rewardClaimed &&
+        claimedSaudadeWinDateRef.current !== lw.date
+      ) {
+        claimedSaudadeWinDateRef.current = lw.date;
+        setSeasonalState((prev) => {
+          if (!prev.saudadePulse?.lastWinner || prev.saudadePulse.lastWinner.date !== lw.date) {
+            return prev;
+          }
+          return {
+            ...prev,
+            saudadePulse: {
+              ...prev.saudadePulse,
+              lastWinner: {
+                ...prev.saudadePulse.lastWinner,
+                rewardClaimed: true,
+              },
+            },
+          };
+        });
+        addCoins(5, `Vitória no Duelo de Saudade (${lw.samellaScore} × ${lw.gabrielScore})`, 'inicio');
+        unlockAchievement('ach-saudade-win');
+        showToast(
+          `Você venceu o Gabriel por ${lw.samellaScore} × ${lw.gabrielScore} e ganhou 5 diamantes!`,
+          'sparkles',
+          undefined,
+          { title: 'Campeã da Saudade', targetView: 'inicio' }
+        );
+      }
+    };
+
+    checkRolloverAndReward();
+    const interval = window.setInterval(checkRolloverAndReward, 30000);
+    return () => window.clearInterval(interval);
+  }, [
+    isLoggedIn,
+    isSpectator,
+    seasonalState.saudadePulse?.todayDate,
+    seasonalState.saudadePulse?.lastWinner?.date,
+    seasonalState.saudadePulse?.lastWinner?.rewardClaimed,
+  ]);
+
+  // Surface persisted overtake alert if the partner overtook while app was closed/backgrounded
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    const latest = seasonalState.saudadePulse?.lastOvertake;
+    if (!latest?.id || latest.id === lastSeenOvertakeIdRef.current) return;
+    const myRole: CouplePerson = isSpectator ? 'Gabriel' : 'Samella';
+    if (latest.by === myRole) return;
+    const ageMs = Date.now() - new Date(latest.at).getTime();
+    if (!Number.isFinite(ageMs) || ageMs > 12 * 60 * 60 * 1000) return;
+    lastSeenOvertakeIdRef.current = latest.id;
+    try {
+      window.localStorage.setItem('nm_seen_saudade_overtake_id', latest.id);
+    } catch {
+      // ignore storage restrictions
+    }
+    setSaudadeOvertake(latest);
+  }, [isLoggedIn, isSpectator, seasonalState.saudadePulse?.lastOvertake?.id]);
+
+  const tapSaudadeDuel = () => {
+    const me: CouplePerson = isSpectator ? 'Gabriel' : 'Samella';
+    const other: CouplePerson = me === 'Gabriel' ? 'Samella' : 'Gabriel';
+    const today = getTodayDateKey();
+    const nowIso = new Date().toISOString();
+
+    const cur = saudadePulseRef.current;
+    const needsRollover = Boolean(cur?.todayDate && cur.todayDate < today);
+    const prevGabriel = needsRollover ? 0 : cur?.scoresToday?.Gabriel || 0;
+    const prevSamella = needsRollover ? 0 : cur?.scoresToday?.Samella || 0;
+    const prevMe = me === 'Gabriel' ? prevGabriel : prevSamella;
+    const prevOther = me === 'Gabriel' ? prevSamella : prevGabriel;
+    const nextMe = prevMe + 1;
+
+    const nextScores = {
+      Gabriel: me === 'Gabriel' ? nextMe : prevGabriel,
+      Samella: me === 'Samella' ? nextMe : prevSamella,
+    };
+
+    let nextLastWinner = cur?.lastWinner;
+    let nextWins = {
+      Gabriel: cur?.saudadeWins?.Gabriel || 0,
+      Samella: cur?.saudadeWins?.Samella || 0,
+    };
+    if (needsRollover && cur?.todayDate) {
+      const oldG = cur.scoresToday?.Gabriel || 0;
+      const oldS = cur.scoresToday?.Samella || 0;
+      if (oldG > 0 || oldS > 0) {
+        const winner: CouplePerson | 'empate' = oldG === oldS ? 'empate' : oldS > oldG ? 'Samella' : 'Gabriel';
+        nextWins = {
+          Gabriel: nextWins.Gabriel + (winner === 'Gabriel' ? 1 : 0),
+          Samella: nextWins.Samella + (winner === 'Samella' ? 1 : 0),
+        };
+        nextLastWinner = {
+          date: cur.todayDate,
+          winner,
+          gabrielScore: oldG,
+          samellaScore: oldS,
+          rewardClaimed: winner !== 'Samella',
+        };
+      }
+    }
+
+    const overtook = prevOther > 0 && prevMe <= prevOther && nextMe > prevOther;
+    const overtakeEvent: SaudadeOvertakeEvent | undefined = overtook
+      ? {
+          id: `ot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          by: me,
+          score: nextMe,
+          at: nowIso,
+        }
+      : undefined;
+
+    const nextPulse: SeasonalState['saudadePulse'] = {
+      ...(cur || { todayDate: today, countToday: 0, totalCount: 0 }),
+      todayDate: today,
+      scoresToday: nextScores,
+      countToday: nextScores.Gabriel + nextScores.Samella,
+      totalCount: (cur?.totalCount || 0) + 1,
+      saudadeWins: nextWins,
+      ...(nextLastWinner ? { lastWinner: nextLastWinner } : {}),
+      ...(overtakeEvent ? { lastOvertake: overtakeEvent } : cur?.lastOvertake ? { lastOvertake: cur.lastOvertake } : {}),
+      lastFrom: me,
+      lastActionId: 'saudade',
+      lastText: `${me} tocou em Saudade (${nextMe} hoje).`,
+      lastAt: nowIso,
+    };
+
+    saudadePulseRef.current = nextPulse;
+    allowSpectatorWorldSaveRef.current = true;
+    soundEngine.playHeartPop();
+    triggerHeartExplosion(0.5, 0.45);
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate(overtook ? [25, 35, 55] : 18);
+      } catch {
+        // ignore unsupported vibration
+      }
+    }
+
+    setSeasonalState((prev) => ({
+      ...prev,
+      saudadePulse: nextPulse,
+    }));
+
+    if (overtakeEvent) {
+      lastSeenOvertakeIdRef.current = overtakeEvent.id;
+      try {
+        window.localStorage.setItem('nm_seen_saudade_overtake_id', overtakeEvent.id);
+      } catch {
+        // ignore storage restrictions
+      }
+      setSaudadeOvertake(overtakeEvent);
+      presenceBridgeRef.current.sendLovePulse({
+        id: overtakeEvent.id,
+        from: me,
+        to: other,
+        actionId: 'saudade',
+        text: `${me === 'Gabriel' ? 'O Gabriel' : 'A Samella'} te ultrapassou com ${nextMe} pontos`,
+        title: 'Ultrapassagem!',
+        sentAt: nowIso,
+      });
+    }
+  };
+
   const stampPassportPlace = (
     placeId: string,
     entry: { note?: string; photoUrl?: string; linkedSongId?: string }
@@ -6268,6 +6523,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         contributeToGoalPiggy,
         setMoodCheckIn,
         sendLovePulseAction,
+        tapSaudadeDuel,
+        saudadeOvertake,
+        dismissSaudadeOvertake,
         stampPassportPlace,
         unmarkPassportPlace,
         logActivityEvent,
