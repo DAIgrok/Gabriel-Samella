@@ -19,9 +19,12 @@ import {
   DreamHouseCrestIcon,
   MissionCompassIcon,
 } from './icons/CustomIcons';
+import { LevelBadge } from './LevelBadge';
+import { usePlayerLevel } from '../hooks/usePlayerLevel';
 
 export const Sidebar: React.FC = () => {
-  const { extendedView, setExtendedView, isDrawerOpen, setIsDrawerOpen, unreadChatCount } = useApp();
+  const { extendedView, setExtendedView, isDrawerOpen, setIsDrawerOpen, unreadChatCount, isSpectator } = useApp();
+  const { level } = usePlayerLevel();
 
   const navItems: { id: ExtendedView; label: string; icon: React.ElementType; maintenance?: boolean }[] = [
     { id: 'inicio', label: 'Início', icon: Home },
@@ -89,6 +92,7 @@ export const Sidebar: React.FC = () => {
               <span className="text-[10px] font-medium leading-tight text-center">
                 {item.label}
               </span>
+              <LevelBadge gateId={item.id} currentLevel={level} isSpectator={isSpectator} compact />
               {item.maintenance && (
                 <span className="text-[8px] font-semibold uppercase tracking-wide text-amber-300/85">
                   Manutenção

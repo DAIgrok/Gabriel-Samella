@@ -337,6 +337,17 @@ export interface CoupleGoal {
   addedBy?: 'Samella' | 'Gabriel';
   createdAt?: string;
   rewardClaimed?: boolean;
+  // Cofrinho compartilhado com diamantes
+  piggyTarget?: number;
+  piggySaved?: number;
+  piggyContributors?: { Gabriel?: number; Samella?: number };
+  // Playlist vinculada ao plano
+  linkedSongId?: string;
+  // Diário / comprovante do rolê concluído
+  completedPhotoUrl?: string;
+  completedNote?: string;
+  // Lugar / bairro (ex.: Parelheiros, Shopping Interlagos)
+  placeTag?: string;
 }
 
 export type CalendarEventCategory =
@@ -465,12 +476,39 @@ export type SeasonalEventId =
   | 'outono'
   | 'inverno';
 
+export interface CoupleMoodEntry {
+  mood: 'feliz' | 'saudade' | 'cansado' | 'carinho' | 'animado' | 'de_boa';
+  note?: string;
+  updatedAt: string;
+}
+
+export interface SaudadePulseState {
+  todayDate: string;
+  countToday: number;
+  totalCount: number;
+  lastFrom?: CouplePerson;
+  lastActionId?: 'saudade' | 'abraco' | 'beijo' | 'cola';
+  lastText?: string;
+  lastAt?: string;
+}
+
+export interface PassportStampEntry {
+  visitedAt: string;
+  note?: string;
+  photoUrl?: string;
+  linkedSongId?: string;
+  stampedBy?: CouplePerson;
+}
+
 export interface SeasonalState {
   mode: 'auto' | 'preview';
   previewEvent: SeasonalEventId;
   claimedProps: string[];
   memoriesSeen: SeasonalEventId[];
   seenSpecialDates?: string[];
+  moodCheckIn?: Partial<Record<CouplePerson, CoupleMoodEntry>>;
+  saudadePulse?: SaudadePulseState;
+  passportStamps?: Record<string, PassportStampEntry>;
 }
 
 export interface IntegratedMission {

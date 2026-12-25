@@ -803,22 +803,35 @@ export function subscribeCoupleCalls(
   };
 }
 
+export interface LovePulsePayload {
+  id: string;
+  from: 'Gabriel' | 'Samella';
+  to: 'Gabriel' | 'Samella';
+  actionId: 'saudade' | 'abraco' | 'beijo' | 'cola';
+  text: string;
+  title?: string;
+  sentAt: string;
+}
+
 export function subscribeChatPresence(
   myRole: 'Gabriel' | 'Samella',
   onPeersChange: (peers: Record<'Gabriel' | 'Samella', boolean>) => void,
   onTypingChange?: (typing: Record<'Gabriel' | 'Samella', boolean>) => void,
   onLastSeenChange?: (lastSeen: Record<'Gabriel' | 'Samella', string | null>) => void,
-  onCallSignal?: (signal: CallSignalPayload) => void
+  onCallSignal?: (signal: CallSignalPayload) => void,
+  onLovePulse?: (pulse: LovePulsePayload) => void
 ): {
   unsubscribe: () => void;
   sendTyping: (isTyping: boolean) => void;
   sendCallSignal: (signal: CallSignalPayload) => void;
+  sendLovePulse: (pulse: LovePulsePayload) => void;
 } {
   if (!supabase || !isSupabaseConfigured) {
     return {
       unsubscribe: () => {},
       sendTyping: () => {},
       sendCallSignal: () => {},
+      sendLovePulse: () => {},
     };
   }
 
@@ -898,6 +911,11 @@ export function subscribeChatPresence(
       if (!signal || signal.to !== myRole) return;
       onCallSignal?.(signal);
     })
+    .on('broadcast', { event: 'love-pulse' }, (msg) => {
+      const pulse = msg.payload as LovePulsePayload | undefined;
+      if (!pulse || pulse.from === myRole) return;
+      onLovePulse?.(pulse);
+    })
     .subscribe(async (status) => {
       if (status === 'SUBSCRIBED') {
         await presenceChannel.track({
@@ -927,6 +945,15 @@ export function subscribeChatPresence(
           type: 'broadcast',
           event: 'webrtc-signal',
           payload: signal,
+        })
+        .catch(() => {});
+    },
+    sendLovePulse: (pulse: LovePulsePayload) => {
+      presenceChannel
+        .send({
+          type: 'broadcast',
+          event: 'love-pulse',
+          payload: pulse,
         })
         .catch(() => {});
     },

@@ -643,7 +643,7 @@ export async function saveCloudWorld(input: SaveCloudInput): Promise<boolean> {
         ? {
             playerProgression: {
               xp: Math.max(0, Math.round(input.playerProgression.xp || 0)),
-              level: Math.max(1, Math.round(input.playerProgression.level || 1)),
+              level: Math.max(0, Math.round(input.playerProgression.level || 0)),
               streakDays: Math.max(0, Math.round(input.playerProgression.streakDays || 0)),
               lastClaimDate: input.playerProgression.lastClaimDate || null,
               totalDailyClaimed: Math.max(0, Math.round(input.playerProgression.totalDailyClaimed || 0)),

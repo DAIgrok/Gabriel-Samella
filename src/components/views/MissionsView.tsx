@@ -16,6 +16,7 @@ import {
   PumpkinCrestIcon,
   SnowflakeCrestIcon,
 } from '../icons/CustomIcons';
+import { getMissionXpReward } from '../../utils/levelUnlocks';
 
 export const MissionsView: React.FC = () => {
   const {
@@ -174,6 +175,9 @@ export const MissionsView: React.FC = () => {
                       )}
                     </div>
                     <p className="text-xs text-purple-200/75 leading-relaxed">{m.description}</p>
+                    <p className="text-[11px] text-[#fde68a]/90 font-mono font-semibold tabular-nums">
+                      +{getMissionXpReward(m.rewardCoins)} XP pro seu nível
+                    </p>
                     {m.rewardUnlockLabel && (
                       <p className="text-[11px] text-pink-300 font-semibold">
                         Bônus: {m.rewardUnlockLabel}

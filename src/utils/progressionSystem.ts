@@ -55,7 +55,7 @@ export function resetProgressionForLaunch(): void {
   try {
     const cleanProgression: PlayerProgressionState = {
       xp: 0,
-      level: 1,
+      level: 0,
       streakDays: 0,
       lastClaimDate: null,
       totalDailyClaimed: 0,
@@ -288,10 +288,10 @@ export function getYesterdayDateKey(): string {
   return getTodayDateKey(d);
 }
 
-// Balanced normal-difficulty XP curve: Level 2 reachable naturally on day 1 (80 XP), smooth steady progression after
+// Escalating XP curve starting at Level 0: easy first unlocks (60 XP → Nv.1), harder tiers for special features
 export function getXpForLevel(level: number): number {
-  const lv = Math.max(1, level);
-  return Math.round(80 + (lv - 1) * 45 + Math.pow(lv - 1, 1.35) * 14);
+  const lv = Math.max(0, level);
+  return Math.round(60 + lv * 30 + Math.pow(lv, 1.45) * 14);
 }
 
 export function computeLevelFromXp(totalXp: number): {
@@ -301,7 +301,7 @@ export function computeLevelFromXp(totalXp: number): {
   progressPct: number;
 } {
   let remaining = Math.max(0, Math.floor(totalXp));
-  let level = 1;
+  let level = 0;
   let need = getXpForLevel(level);
 
   while (remaining >= need && level < 99) {
@@ -319,15 +319,18 @@ export function computeLevelFromXp(totalXp: number): {
 }
 
 export function getLevelTitle(level: number): string {
-  if (level >= 25) return 'Amor da vida inteira';
-  if (level >= 20) return 'Dona de cada plano nosso';
-  if (level >= 16) return 'Estrela favorita do meu céu';
-  if (level >= 12) return 'Parceria de verdade';
-  if (level >= 9) return 'Coração de ouro';
-  if (level >= 6) return 'Colecionadora de memórias';
-  if (level >= 4) return 'Dona do meu sorriso';
+  if (level >= 20) return 'Amor da vida inteira';
+  if (level >= 15) return 'Dona de cada plano nosso';
+  if (level >= 12) return 'Estrela favorita do meu céu';
+  if (level >= 9) return 'Parceria de verdade';
+  if (level >= 8) return 'Coração especial liberado';
+  if (level >= 6) return 'Coração de ouro';
+  if (level >= 5) return 'Exploradora de Parelheiros';
+  if (level >= 4) return 'Colecionadora de memórias';
+  if (level >= 3) return 'Dona do meu sorriso';
   if (level >= 2) return 'Fã número um do casal';
-  return 'Chegando no nosso mundo';
+  if (level >= 1) return 'Chegando no nosso mundo';
+  return 'Primeiros passos no nosso mundo';
 }
 
 // Deterministic seeded shuffle based on YYYY-MM-DD so missions change daily and stay consistent all day
@@ -407,7 +410,7 @@ export function loadProgressionState(): PlayerProgressionState {
   }
   return {
     xp: 0,
-    level: 1,
+    level: 0,
     streakDays: 0,
     lastClaimDate: null,
     totalDailyClaimed: 0,
@@ -698,20 +701,29 @@ export function setDailyMissionsHidden(hidden: boolean): void {
   saveProgressionState({ ...prev, missionsHidden: hidden });
 }
 
-export function ensureRetroactiveXp(unlockedAchievementsCount: number, claimedIntegratedMissions: number): PlayerProgressionState {
+export function ensureRetroactiveXp(
+  unlockedAchievementsCount: number,
+  claimedIntegratedMissions: number,
+  milestoneXpFloor = 0
+): PlayerProgressionState {
   const state = loadProgressionState();
-  if (state.retroBonusApplied) return state;
-
-  const bonusXp = unlockedAchievementsCount * 35 + claimedIntegratedMissions * 40;
-  const nextXp = state.xp + bonusXp;
+  const baseFloor = Math.max(
+    0,
+    Math.round(milestoneXpFloor) ||
+      unlockedAchievementsCount * 35 + claimedIntegratedMissions * 45
+  );
+  const nextXp = Math.max(state.xp, baseFloor);
   const { level } = computeLevelFromXp(nextXp);
+  if (state.retroBonusApplied && nextXp === state.xp && level === state.level) {
+    return state;
+  }
   const nextState: PlayerProgressionState = {
     ...state,
     xp: nextXp,
     level,
     retroBonusApplied: true,
   };
-  saveProgressionState(nextState);
+  saveProgressionState(nextState, nextXp === state.xp);
   return nextState;
 }
 

@@ -31,6 +31,9 @@ import {
   DreamHouseCrestIcon,
   MissionCompassIcon,
 } from './icons/CustomIcons';
+import { LevelBadge } from './LevelBadge';
+import { usePlayerLevel } from '../hooks/usePlayerLevel';
+import { getRequiredLevel } from '../utils/levelUnlocks';
 
 export const Navigation: React.FC = () => {
   const {
@@ -48,6 +51,7 @@ export const Navigation: React.FC = () => {
     setIsPermissionsModalOpen,
     isSpectator,
   } = useApp();
+  const { level } = usePlayerLevel();
 
   const currentSpecies = PET_SPECIES_CATALOG.find((s) => s.type === (kitten.petType || 'cat')) || PET_SPECIES_CATALOG[0];
   const petDisplayName = kitten.name?.trim() || currentSpecies.name;
@@ -130,6 +134,11 @@ export const Navigation: React.FC = () => {
                           {item.badge > 9 ? '9+' : item.badge}
                         </span>
                       )}
+                      {!isSpectator && getRequiredLevel(item.id) > level && (
+                        <span className="absolute -top-2 -right-3 px-1 py-[1px] rounded-full bg-black/80 border border-[#e8c589]/55 text-[8px] font-mono font-bold text-[#fde68a] leading-none">
+                          {getRequiredLevel(item.id)}
+                        </span>
+                      )}
                     </div>
 
                     <span
@@ -206,7 +215,7 @@ export const Navigation: React.FC = () => {
                   <DiamondGemIcon className="w-5 h-5 text-pink-300" />
                   <div>
                     <span className="text-[10px] text-white/40 block uppercase tracking-wider">
-                      Saldo de Amor
+                      Nível {level} · Saldo de Amor
                     </span>
                     <span className="text-sm font-semibold text-white tabular-nums">{coins} Diamantes</span>
                   </div>
@@ -243,6 +252,7 @@ export const Navigation: React.FC = () => {
                       </div>
 
                       <div className="flex items-center gap-1.5">
+                        <LevelBadge gateId={item.id} currentLevel={level} isSpectator={isSpectator} compact />
                         {item.badge && (
                           <span className="text-[10px] bg-purple-500/20 text-purple-200 px-2 py-0.5 rounded-full border border-purple-400/30">
                             {item.badge}

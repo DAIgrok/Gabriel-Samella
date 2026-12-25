@@ -7,6 +7,9 @@ import { DailyMessageCard } from './DailyMessageCard';
 import { MemoriesHomeCard } from './MemoriesHomeCard';
 import { HomePhotoLoopCard } from './HomePhotoLoopCard';
 import { HomeScrollytelling } from './home/HomeScrollytelling';
+import { CoupleLivePulseBar } from './home/CoupleLivePulseBar';
+import { LevelBadge } from './LevelBadge';
+import { usePlayerLevel } from '../hooks/usePlayerLevel';
 import { AsciiLoveHeart } from './AsciiLoveHeart';
 import { DailyWheelModal, formatWheelRemaining } from './DailyWheelModal';
 import { SmartPhoto } from './SmartPhoto';
@@ -72,6 +75,7 @@ export const HomeView: React.FC = () => {
     openMysteryChest,
     isSpectator,
   } = useApp();
+  const { level } = usePlayerLevel();
   const prefersReducedMotion = useReducedMotion();
 
   const [isCapsuleOpen, setIsCapsuleOpen] = useState(false);
@@ -186,6 +190,9 @@ export const HomeView: React.FC = () => {
         </div>
       </section>
 
+      {/* 2b. Check-in de Humor, Saudade Agora & Mini Retrospectiva */}
+      <CoupleLivePulseBar />
+
       {/* 3. Music Player & Relationship Timer Side-by-Side */}
       <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] gap-4 items-stretch">
         <MiniMusicPlayer />
@@ -238,9 +245,12 @@ export const HomeView: React.FC = () => {
               </span>
             </div>
             <div className="space-y-1.5">
-              <h3 className="text-base font-bold text-white">Lista de Desejos</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-bold text-white">Planos & Rolês</h3>
+                <LevelBadge gateId="metas" currentLevel={level} isSpectator={isSpectator} compact />
+              </div>
               <p className="text-xs text-purple-200/75">
-                Nossos sonhos, planos e conquistas juntos ♡
+                Cofrinho, Roleta SP e Passaporte do casal ♡
               </p>
               <div className="w-full h-1.5 bg-purple-950 rounded-full overflow-hidden">
                 <div
@@ -268,6 +278,7 @@ export const HomeView: React.FC = () => {
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <h3 className="text-base font-bold text-white">Calendário do Casal</h3>
+                <LevelBadge gateId="calendario" currentLevel={level} isSpectator={isSpectator} compact />
                 <span className="text-xs text-pink-300/90 tabular-nums">
                   {upcomingCalendar.length} {upcomingCalendar.length === 1 ? 'data marcada' : 'datas marcadas'}
                 </span>
@@ -345,14 +356,15 @@ export const HomeView: React.FC = () => {
           whileHover={prefersReducedMotion ? undefined : { y: -3 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setExtendedView('cartas')}
-          className="rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
+          className="relative rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
         >
+          <LevelBadge gateId="cartas" currentLevel={level} isSpectator={isSpectator} compact className="absolute top-3 right-3" />
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#6d28d9] to-[#e11d74] flex items-center justify-center text-white mb-3.5 shadow-[0_12px_24px_-8px_rgba(225,29,116,0.42),inset_0_1px_0_rgba(255,255,255,0.34)]">
             <Mail className="w-5 h-5 text-pink-50" />
           </div>
           <h4 className="text-sm font-bold font-display text-white tracking-wide mb-1">Cartas</h4>
           <p className="text-[11px] text-purple-200/75 leading-relaxed">
-            Cartas, selos e declarações guardadas
+            A parte mais especial do nosso mundo
           </p>
         </motion.div>
 
@@ -360,8 +372,9 @@ export const HomeView: React.FC = () => {
           whileHover={prefersReducedMotion ? undefined : { y: -3 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setExtendedView('jogos')}
-          className="rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
+          className="relative rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
         >
+          <LevelBadge gateId="jogos" currentLevel={level} isSpectator={isSpectator} compact className="absolute top-3 right-3" />
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#5b21b6] to-[#4f46e5] flex items-center justify-center text-white mb-3.5 shadow-[0_12px_24px_-8px_rgba(99,102,241,0.42),inset_0_1px_0_rgba(255,255,255,0.34)]">
             <Gamepad2 className="w-5 h-5 text-indigo-50" />
           </div>
@@ -375,8 +388,9 @@ export const HomeView: React.FC = () => {
           whileHover={prefersReducedMotion ? undefined : { y: -3 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setExtendedView('loja')}
-          className="rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
+          className="relative rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
         >
+          <LevelBadge gateId="loja" currentLevel={level} isSpectator={isSpectator} compact className="absolute top-3 right-3" />
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#9d174d] to-[#e11d74] flex items-center justify-center text-white mb-3.5 shadow-[0_12px_24px_-8px_rgba(225,29,116,0.42),inset_0_1px_0_rgba(255,255,255,0.34)]">
             <ShoppingBag className="w-5 h-5 text-rose-50" />
           </div>
@@ -448,6 +462,7 @@ export const HomeView: React.FC = () => {
               <AquariumCoralIcon className="w-3.5 h-3.5 text-cyan-300" />
               <span>Aquário 3D</span>
             </span>
+            <LevelBadge gateId="aquario" currentLevel={level} isSpectator={isSpectator} compact className="absolute top-2.5 right-2.5" />
           </div>
           <div className="p-4 pt-2.5 flex items-center justify-between gap-2">
             <div className="min-w-0">

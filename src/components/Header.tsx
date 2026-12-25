@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Menu, Settings } from 'lucide-react';
+import { Menu, Settings, Award } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { usePlayerLevel } from '../hooks/usePlayerLevel';
 import { DiamondGemIcon } from './icons/CustomIcons';
 
 export const Header: React.FC = () => {
@@ -15,6 +16,7 @@ export const Header: React.FC = () => {
     config,
     isSpectator,
   } = useApp();
+  const { level } = usePlayerLevel();
   const [logoTapCount, setLogoTapCount] = useState(0);
 
   const handleLogoClick = () => {
@@ -57,18 +59,24 @@ export const Header: React.FC = () => {
         </div>
       </div>
 
-      {/* Right Side: Diamonds & Creator Settings (Gabriel only) */}
-      <div className="flex items-center gap-2.5 shrink-0">
+      {/* Right Side: Level, Diamonds & Creator Settings (Gabriel only) */}
+      <div className="flex items-center gap-2 shrink-0">
+        <button
+          onClick={() => setExtendedView('perfil')}
+          title="Seu Nível & Desbloqueios"
+          className="flex items-center gap-1 px-2.5 min-h-[44px] rounded-full bg-gradient-to-b from-[#2a0f4d]/90 to-[#140529]/95 border border-[#e8c589]/40 text-xs font-bold text-[#fde68a] shadow-[0_10px_24px_-10px_rgba(0,0,0,0.8)] nm-tactile cursor-pointer tabular-nums"
+        >
+          <Award className="w-3.5 h-3.5 text-[#e8c589]" />
+          <span className="font-mono">Nv.{level}</span>
+        </button>
+
         <button
           onClick={() => setExtendedView('loja')}
           title="Loja — Seus Diamantes"
-          className="flex items-center gap-2 px-3.5 min-h-[44px] rounded-full bg-gradient-to-b from-[#230e44]/90 to-[#120626]/95 hover:from-[#30145c]/95 hover:to-[#190935]/95 border border-white/15 hover:border-[#e8c589]/45 text-xs font-semibold text-pink-100 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.82),0_0_18px_-8px_rgba(225,29,116,0.35),inset_0_1px_0_rgba(255,255,255,0.22)] nm-tactile cursor-pointer group"
+          className="flex items-center gap-2 px-3 min-h-[44px] rounded-full bg-gradient-to-b from-[#230e44]/90 to-[#120626]/95 hover:from-[#30145c]/95 hover:to-[#190935]/95 border border-white/15 hover:border-[#e8c589]/45 text-xs font-semibold text-pink-100 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.82),0_0_18px_-8px_rgba(225,29,116,0.35),inset_0_1px_0_rgba(255,255,255,0.22)] nm-tactile cursor-pointer group"
         >
           <DiamondGemIcon className="w-4 h-4 text-pink-300 group-hover:scale-110 transition-transform" />
           <span className="font-mono text-sm tabular-nums">{coins}</span>
-          <span className="w-4 h-4 rounded-full bg-purple-800/80 border border-white/15 flex items-center justify-center text-[10px] text-pink-200 ml-0.5">
-            +
-          </span>
         </button>
 
         {isSpectator && (

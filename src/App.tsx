@@ -31,6 +31,8 @@ import { AdminSettingsModal } from './components/views/AdminSettingsModal';
 import { PhotoVisualizerModal } from './components/PhotoVisualizerModal';
 import { PermissionsModal } from './components/PermissionsModal';
 import { FivemNotificationStack } from './components/FivemNotificationStack';
+import { LevelLockCard } from './components/LevelLockCard';
+import { usePlayerLevel } from './hooks/usePlayerLevel';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
 import { trackDailyAction } from './utils/progressionSystem';
@@ -59,6 +61,7 @@ const MainAppContent: React.FC = () => {
     isDrawerOpen,
     showToast,
   } = useApp();
+  const { canAccess } = usePlayerLevel();
 
   const lastPhotoIdRef = useRef<string | null>(null);
   const lastLetterIdRef = useRef<string | null>(null);
@@ -214,20 +217,20 @@ const MainAppContent: React.FC = () => {
             className="w-full h-full will-change-[transform,opacity]"
           >
             {extendedView === 'inicio' && <HomeView />}
-            {extendedView === 'cartas' && <LettersView />}
-            {extendedView === 'fotos' && <PhotosView />}
-            {extendedView === 'musica' && <MusicView />}
-            {extendedView === 'frases' && <PhrasesView />}
+            {extendedView === 'cartas' && (canAccess('cartas') ? <LettersView /> : <LevelLockCard gateId="cartas" />)}
+            {extendedView === 'fotos' && (canAccess('fotos') ? <PhotosView /> : <LevelLockCard gateId="fotos" />)}
+            {extendedView === 'musica' && (canAccess('musica') ? <MusicView /> : <LevelLockCard gateId="musica" />)}
+            {extendedView === 'frases' && (canAccess('frases') ? <PhrasesView /> : <LevelLockCard gateId="frases" />)}
             {extendedView === 'arvore' && <MaintenanceView moduleId="arvore" />}
             {extendedView === 'casa' && <MaintenanceView moduleId="casa" />}
-            {extendedView === 'aquario' && <AquariumView />}
+            {extendedView === 'aquario' && (canAccess('aquario') ? <AquariumView /> : <LevelLockCard gateId="aquario" />)}
             {extendedView === 'missoes' && <MissionsView />}
             {extendedView === 'conquistas' && <AchievementsView />}
-            {extendedView === 'metas' && <GoalsView />}
-            {extendedView === 'calendario' && <CalendarView />}
-            {extendedView === 'jogos' && <GamesView />}
+            {extendedView === 'metas' && (canAccess('metas') ? <GoalsView /> : <LevelLockCard gateId="metas" />)}
+            {extendedView === 'calendario' && (canAccess('calendario') ? <CalendarView /> : <LevelLockCard gateId="calendario" />)}
+            {extendedView === 'jogos' && (canAccess('jogos') ? <GamesView /> : <LevelLockCard gateId="jogos" />)}
             {extendedView === 'gatinho' && <MaintenanceView moduleId="gatinho" />}
-            {extendedView === 'loja' && <StoreView />}
+            {extendedView === 'loja' && (canAccess('loja') ? <StoreView /> : <LevelLockCard gateId="loja" />)}
             {extendedView === 'conversas' && <ChatView />}
             {(extendedView === 'perfil' || extendedView === 'config') && (
               <ProfileView />

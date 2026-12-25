@@ -124,6 +124,7 @@ import {
   loadSupabasePhotos,
   loadSupabaseSongs,
   loadSupabaseWorld,
+  LovePulsePayload,
   markSupabaseMessagesRead,
   saveSupabaseWorld,
   saveSupabaseWorldKeepalive,
@@ -155,7 +156,17 @@ import {
   mergeCloudWorlds,
   mergeGameRecords,
   mergeMissionsState,
+  mergeSeasonalState,
 } from '../utils/nonDestructiveMerge';
+import { getTodayDateKey } from '../utils/progressionSystem';
+import {
+  COMPLETED_GOAL_XP,
+  getAchievementXpReward,
+  getMissionXpReward,
+  getNewlyUnlockedFeatures,
+  PASSPORT_STAMP_XP,
+} from '../utils/levelUnlocks';
+import { SAUDADE_ACTIONS, SaudadeActionId, MoodId } from '../data/parelheirosDates';
 
 export function getCooldownRemaining(cooldowns: Record<string, number> | undefined, key: string): number {
   const until = cooldowns?.[key] || 0;
@@ -428,6 +439,14 @@ interface AppContextType {
   updateCoupleGoal: (id: string, updates: Partial<CoupleGoal>) => void;
   toggleCoupleGoal: (id: string) => void;
   removeCoupleGoal: (id: string) => void;
+  contributeToGoalPiggy: (goalId: string, amount: number) => boolean;
+  setMoodCheckIn: (mood: MoodId, note?: string) => void;
+  sendLovePulseAction: (actionId: SaudadeActionId, customText?: string, customTitle?: string) => void;
+  stampPassportPlace: (
+    placeId: string,
+    entry: { note?: string; photoUrl?: string; linkedSongId?: string }
+  ) => void;
+  unmarkPassportPlace: (placeId: string) => void;
   addCalendarEvent: (ev: Omit<CalendarEvent, 'id' | 'createdAt'>) => void;
   updateCalendarEvent: (id: string, updates: Partial<CalendarEvent>) => void;
   removeCalendarEvent: (id: string) => void;
@@ -831,9 +850,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const presenceBridgeRef = useRef<{
     sendTyping: (isTyping: boolean) => void;
     sendCallSignal: (signal: CallSignalPayload) => void;
+    sendLovePulse: (pulse: LovePulsePayload) => void;
   }>({
     sendTyping: () => {},
     sendCallSignal: () => {},
+    sendLovePulse: () => {},
   });
   const callSignalListenersRef = useRef<Set<(signal: CallSignalPayload) => void>>(new Set());
   const [inAppChatToast, setInAppChatToast] = useState<(ChatMessage & { durationMs?: number }) | null>(null);
@@ -1273,10 +1294,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     if (cloud.seasonalState) {
-      setSeasonalState({
+      setSeasonalState((prev) => ({
         ...INITIAL_SEASONAL_STATE,
-        ...cloud.seasonalState,
-      });
+        ...(mergeSeasonalState(cloud.seasonalState, prev) || cloud.seasonalState),
+      }));
     }
 
     if (cloud.missionsState) {
@@ -1682,15 +1703,36 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             // ignore listener errors
           }
         });
+      },
+      (pulse: LovePulsePayload) => {
+        if (pulse.from === myPresenceRole) return;
+        soundEngine.playHeartPop();
+        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+          try {
+            navigator.vibrate([90, 60, 120]);
+          } catch {
+            // ignore vibrate restrictions
+          }
+        }
+        triggerHeartExplosion(0.5, 0.35);
+        showToast(pulse.text, 'heart', undefined, {
+          title: pulse.title || 'Saudade',
+          targetView: pulse.title === 'Rolê sugerido' ? 'metas' : 'inicio',
+        });
       }
     );
     presenceBridgeRef.current = {
       sendTyping: bridge.sendTyping,
       sendCallSignal: bridge.sendCallSignal,
+      sendLovePulse: bridge.sendLovePulse,
     };
     return () => {
       bridge.unsubscribe();
-      presenceBridgeRef.current = { sendTyping: () => {}, sendCallSignal: () => {} };
+      presenceBridgeRef.current = {
+        sendTyping: () => {},
+        sendCallSignal: () => {},
+        sendLovePulse: () => {},
+      };
     };
   }, [isLoggedIn, viewerRole]);
 
@@ -2731,14 +2773,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         targetView: 'conquistas',
       });
     }
-    const xpRes = grantPlayerXp(25);
+    const xpGain = getAchievementXpReward(rewardToGrant);
+    const xpRes = grantPlayerXp(xpGain);
     if (xpRes.leveledUp) {
+      const unlockedList = getNewlyUnlockedFeatures(xpRes.previousLevel, xpRes.nextState.level);
+      const unlockHint =
+        unlockedList.length > 0
+          ? ` Desbloqueou: ${unlockedList.map((u) => u.title).join(', ')}.`
+          : '';
       window.setTimeout(() => {
         showToast(
-          `Você subiu para o nível ${xpRes.nextState.level}: ${getLevelTitle(xpRes.nextState.level)}.`,
+          `Você subiu para o nível ${xpRes.nextState.level}: ${getLevelTitle(xpRes.nextState.level)}.${unlockHint}`,
           'sparkles',
           undefined,
-          { targetView: 'perfil' }
+          { targetView: unlockedList[0]?.navigateView || 'perfil' }
         );
       }, 750);
     }
@@ -4596,6 +4644,213 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast('Desejo atualizado!', 'sparkles');
   };
 
+  const contributeToGoalPiggy = (goalId: string, amount: number): boolean => {
+    const cleanAmt = Math.max(1, Math.round(amount));
+    const target = coupleGoals.find((g) => g.id === goalId);
+    if (!target) return false;
+    const goalTarget = Math.max(1, target.piggyTarget || 0);
+    if (goalTarget <= 0) return false;
+    const currentSaved = Math.max(0, target.piggySaved || 0);
+    if (currentSaved >= goalTarget) {
+      showToast('O cofrinho deste plano já bateu 100%!', 'heart', undefined, {
+        title: 'Planos',
+        targetView: 'metas',
+      });
+      return false;
+    }
+    const effectiveAdd = Math.min(cleanAmt, goalTarget - currentSaved);
+    if (!isSpectator) {
+      if (coins < effectiveAdd) {
+        showToast('Diamantes insuficientes. Faça missões pra guardar mais!', 'diamond', undefined, {
+          title: 'Diamantes',
+          targetView: 'missoes',
+        });
+        return false;
+      }
+      setCoins((prev) => Math.max(0, prev - effectiveAdd));
+    }
+    const contributor: CouplePerson = isSpectator ? 'Gabriel' : 'Samella';
+    allowSpectatorWorldSaveRef.current = true;
+    soundEngine.playSparkle();
+    const nextSaved = currentSaved + effectiveAdd;
+    setCoupleGoals((prev) =>
+      prev.map((g) => {
+        if (g.id !== goalId) return g;
+        const prevContrib = g.piggyContributors || {};
+        return {
+          ...g,
+          piggySaved: nextSaved,
+          piggyContributors: {
+            ...prevContrib,
+            [contributor]: (prevContrib[contributor] || 0) + effectiveAdd,
+          },
+        };
+      })
+    );
+    if (nextSaved >= goalTarget) {
+      triggerHeartExplosion(0.5, 0.4);
+      showToast(`Meta batida em "${target.title}"! Bora marcar o dia.`, 'heart', undefined, {
+        title: 'Planos',
+        targetView: 'metas',
+      });
+    } else {
+      showToast(`+${effectiveAdd} no cofrinho de "${target.title}"!`, 'diamond', undefined, {
+        title: 'Planos',
+        targetView: 'metas',
+      });
+    }
+    return true;
+  };
+
+  const setMoodCheckIn = (mood: MoodId, note?: string) => {
+    const me: CouplePerson = isSpectator ? 'Gabriel' : 'Samella';
+    allowSpectatorWorldSaveRef.current = true;
+    soundEngine.playHeartPop();
+    const nowIso = new Date().toISOString();
+    setSeasonalState((prev) => ({
+      ...prev,
+      moodCheckIn: {
+        ...(prev.moodCheckIn || {}),
+        [me]: {
+          mood,
+          ...(note?.trim() ? { note: note.trim().slice(0, 80) } : {}),
+          updatedAt: nowIso,
+        },
+      },
+    }));
+    showToast(`Humor atualizado pra ${me}.`, 'heart', undefined, {
+      title: 'Check-in',
+      targetView: 'inicio',
+    });
+  };
+
+  const sendLovePulseAction = (
+    actionId: SaudadeActionId,
+    customText?: string,
+    customTitle?: string
+  ) => {
+    const from: CouplePerson = isSpectator ? 'Gabriel' : 'Samella';
+    const to: CouplePerson = from === 'Gabriel' ? 'Samella' : 'Gabriel';
+    const def = SAUDADE_ACTIONS.find((a) => a.id === actionId) || SAUDADE_ACTIONS[0];
+    const messageText = customText?.trim() || def.toastText(from);
+    const titleText = customTitle?.trim() || 'Saudade';
+    const today = getTodayDateKey();
+    const nowIso = new Date().toISOString();
+
+    allowSpectatorWorldSaveRef.current = true;
+    soundEngine.playHeartPop();
+    triggerHeartExplosion(0.5, 0.45);
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate([25, 35, 45]);
+      } catch {
+        // ignore unsupported vibration
+      }
+    }
+
+    setSeasonalState((prev) => {
+      const cur = prev.saudadePulse;
+      const sameDay = cur?.todayDate === today;
+      return {
+        ...prev,
+        saudadePulse: {
+          todayDate: today,
+          countToday: sameDay ? (cur?.countToday || 0) + 1 : 1,
+          totalCount: (cur?.totalCount || 0) + 1,
+          lastFrom: from,
+          lastActionId: actionId,
+          lastText: messageText,
+          lastAt: nowIso,
+        },
+      };
+    });
+
+    presenceBridgeRef.current.sendLovePulse({
+      id: `pulse-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      from,
+      to,
+      actionId,
+      text: messageText,
+      title: titleText,
+      sentAt: nowIso,
+    });
+
+    showToast(`Sinal enviado pra ${to}!`, 'heart', undefined, {
+      title: titleText,
+      targetView: customTitle === 'Rolê sugerido' ? 'metas' : 'inicio',
+    });
+  };
+
+  const stampPassportPlace = (
+    placeId: string,
+    entry: { note?: string; photoUrl?: string; linkedSongId?: string }
+  ) => {
+    const by: CouplePerson = isSpectator ? 'Gabriel' : 'Samella';
+    allowSpectatorWorldSaveRef.current = true;
+    soundEngine.playSparkle();
+    triggerHeartExplosion(0.5, 0.4);
+    const visitedAt = new Date().toLocaleDateString('pt-BR');
+    const isNewStamp = !(seasonalState.passportStamps && seasonalState.passportStamps[placeId]);
+    setSeasonalState((prev) => ({
+      ...prev,
+      passportStamps: {
+        ...(prev.passportStamps || {}),
+        [placeId]: {
+          visitedAt,
+          stampedBy: by,
+          ...(entry.note?.trim() ? { note: entry.note.trim().slice(0, 260) } : {}),
+          ...(entry.photoUrl ? { photoUrl: entry.photoUrl } : {}),
+          ...(entry.linkedSongId ? { linkedSongId: entry.linkedSongId } : {}),
+        },
+      },
+    }));
+    if (isNewStamp && !isSpectator) {
+      const xpRes = grantPlayerXp(PASSPORT_STAMP_XP);
+      if (xpRes.leveledUp) {
+        const unlockedList = getNewlyUnlockedFeatures(xpRes.previousLevel, xpRes.nextState.level);
+        const unlockHint =
+          unlockedList.length > 0
+            ? ` Desbloqueou: ${unlockedList.map((u) => u.title).join(', ')}.`
+            : '';
+        window.setTimeout(() => {
+          showToast(
+            `Nível ${xpRes.nextState.level}! ${getLevelTitle(xpRes.nextState.level)}.${unlockHint}`,
+            'sparkles',
+            undefined,
+            { targetView: unlockedList[0]?.navigateView || 'perfil' }
+          );
+        }, 700);
+      }
+    }
+    showToast(
+      isNewStamp && !isSpectator
+        ? `Carimbo salvo! +${PASSPORT_STAMP_XP} XP no Passaporte.`
+        : 'Carimbo salvo no Passaporte do Casal!',
+      'camera',
+      undefined,
+      {
+        title: 'Passaporte',
+        targetView: 'metas',
+      }
+    );
+  };
+
+  const unmarkPassportPlace = (placeId: string) => {
+    allowSpectatorWorldSaveRef.current = true;
+    setSeasonalState((prev) => {
+      const next = { ...(prev.passportStamps || {}) };
+      delete next[placeId];
+      return {
+        ...prev,
+        passportStamps: next,
+      };
+    });
+    showToast('Carimbo removido.', 'sparkles', undefined, {
+      title: 'Passaporte',
+      targetView: 'metas',
+    });
+  };
+
   const toggleCoupleGoal = (id: string) => {
     allowSpectatorWorldSaveRef.current = true;
     soundEngine.playHeartPop();
@@ -4642,7 +4897,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     if (canReward) {
       triggerHeartExplosion();
-      addCoins(2, 'Desejo do casal realizado!');
+      addCoins(3, `Plano realizado! +${COMPLETED_GOAL_XP} XP`);
+      const xpRes = grantPlayerXp(COMPLETED_GOAL_XP);
+      if (xpRes.leveledUp) {
+        const unlockedList = getNewlyUnlockedFeatures(xpRes.previousLevel, xpRes.nextState.level);
+        const unlockHint =
+          unlockedList.length > 0
+            ? ` Desbloqueou: ${unlockedList.map((u) => u.title).join(', ')}.`
+            : '';
+        window.setTimeout(() => {
+          showToast(
+            `Nível ${xpRes.nextState.level}! ${getLevelTitle(xpRes.nextState.level)}.${unlockHint}`,
+            'sparkles',
+            undefined,
+            { targetView: unlockedList[0]?.navigateView || 'perfil' }
+          );
+        }, 700);
+      }
     } else if (nextCompleted) {
       showToast('Desejo marcado como feito!', 'heart');
     }
@@ -5130,14 +5401,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (claimedAfter >= 3) unlockAchievement('ach-mission-3');
     if (claimedAfter >= 6) unlockAchievement('ach-mission-all');
 
-    const xpRes = grantPlayerXp(60);
+    const xpGain = getMissionXpReward(mission.rewardCoins);
+    const xpRes = grantPlayerXp(xpGain);
     if (xpRes.leveledUp) {
+      const unlockedList = getNewlyUnlockedFeatures(xpRes.previousLevel, xpRes.nextState.level);
+      const unlockHint =
+        unlockedList.length > 0
+          ? ` Desbloqueou: ${unlockedList.map((u) => u.title).join(', ')}.`
+          : '';
       window.setTimeout(() => {
         showToast(
-          `Você subiu para o nível ${xpRes.nextState.level}: ${getLevelTitle(xpRes.nextState.level)}.`,
+          `Você subiu para o nível ${xpRes.nextState.level}: ${getLevelTitle(xpRes.nextState.level)}.${unlockHint}`,
           'sparkles',
           undefined,
-          { targetView: 'perfil' }
+          { targetView: unlockedList[0]?.navigateView || 'perfil' }
         );
       }, 650);
     }
@@ -5383,6 +5660,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         updateCoupleGoal,
         toggleCoupleGoal,
         removeCoupleGoal,
+        contributeToGoalPiggy,
+        setMoodCheckIn,
+        sendLovePulseAction,
+        stampPassportPlace,
+        unmarkPassportPlace,
         addCalendarEvent,
         updateCalendarEvent,
         removeCalendarEvent,

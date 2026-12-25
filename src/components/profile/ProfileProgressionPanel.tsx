@@ -11,13 +11,13 @@ import {
   Lock,
   Sparkles,
   Trophy,
+  Unlock,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { usePlayerLevel } from '../../hooks/usePlayerLevel';
 import {
   claimDailyMissionReward,
-  computeLevelFromXp,
   DailyMissionDef,
-  ensureRetroactiveXp,
   getDailyMissionsForDate,
   getLevelTitle,
   getMissionCurrentCount,
@@ -27,13 +27,17 @@ import {
   setDailyMissionsHidden,
   subscribeProgressionUpdates,
 } from '../../utils/progressionSystem';
+import {
+  DIFFICULTY_META,
+  getNewlyUnlockedFeatures,
+  LEVEL_UNLOCKS,
+} from '../../utils/levelUnlocks';
 import { DiamondGemIcon } from '../icons/CustomIcons';
 
 export const ProfileProgressionPanel: React.FC = () => {
   const prefersReducedMotion = useReducedMotion();
   const {
     achievements,
-    missionsState,
     addCoins,
     showToast,
     unlockAchievement,
@@ -41,36 +45,36 @@ export const ProfileProgressionPanel: React.FC = () => {
     triggerHeartExplosion,
     isSpectator,
   } = useApp();
+  const {
+    level,
+    currentLevelXp,
+    nextLevelXp,
+    progressPct,
+    rankTitle,
+    streakDays,
+    missionsHidden,
+  } = usePlayerLevel();
 
   const [todayKey] = useState(() => getTodayDateKey());
   const [dailyMissions] = useState<DailyMissionDef[]>(() => getDailyMissionsForDate(todayKey));
-  const [progression, setProgression] = useState(() => loadProgressionState());
   const [dailyProgress, setDailyProgress] = useState(() => loadDailyProgress());
+  const [showUnlockMap, setShowUnlockMap] = useState(false);
 
   const unlockedAchCount = achievements.filter((a) => a.unlocked).length;
 
   useEffect(() => {
-    const synced = ensureRetroactiveXp(
-      unlockedAchCount,
-      missionsState.claimedIds.length
-    );
-    setProgression(synced);
     setDailyProgress(loadDailyProgress());
-
     return subscribeProgressionUpdates(() => {
-      setProgression(loadProgressionState());
       setDailyProgress(loadDailyProgress());
     });
-  }, [unlockedAchCount, missionsState.claimedIds.length]);
+  }, []);
 
-  const levelInfo = computeLevelFromXp(progression.xp);
-  const rankTitle = getLevelTitle(levelInfo.level);
   const claimedTodayCount = dailyMissions.filter((m) =>
     dailyProgress.claimedIds.includes(m.id)
   ).length;
 
   const handleToggleHidden = () => {
-    setDailyMissionsHidden(!progression.missionsHidden);
+    setDailyMissionsHidden(!missionsHidden);
   };
 
   const handleClaim = (mission: DailyMissionDef) => {
@@ -79,6 +83,7 @@ export const ProfileProgressionPanel: React.FC = () => {
       return;
     }
 
+    const prevLevel = level;
     const res = claimDailyMissionReward(mission);
     if (!res.ok) return;
 
@@ -86,7 +91,6 @@ export const ProfileProgressionPanel: React.FC = () => {
     triggerHeartExplosion(0.5, 0.35);
 
     const updated = loadProgressionState();
-    // Unlock progression achievements safely
     if (updated.totalDailyClaimed >= 1) unlockAchievement('ach-daily-first');
     if (updated.totalDailyClaimed >= 5) unlockAchievement('ach-daily-5');
     if (updated.totalDailyClaimed >= 15) unlockAchievement('ach-daily-15');
@@ -97,20 +101,27 @@ export const ProfileProgressionPanel: React.FC = () => {
     if (res.newLevel >= 10) unlockAchievement('ach-level-10');
 
     if (res.leveledUp) {
+      const unlockedList = getNewlyUnlockedFeatures(prevLevel, res.newLevel);
+      const unlockHint =
+        unlockedList.length > 0
+          ? ` Desbloqueou: ${unlockedList.map((u) => u.title).join(', ')}.`
+          : '';
       window.setTimeout(() => {
         showToast(
-          `Você subiu para o nível ${res.newLevel}: ${getLevelTitle(res.newLevel)}.`,
+          `Você subiu para o nível ${res.newLevel}: ${getLevelTitle(res.newLevel)}.${unlockHint}`,
           'sparkles',
           undefined,
-          { targetView: 'perfil' }
+          { targetView: unlockedList[0]?.navigateView || 'perfil' }
         );
       }, 650);
     }
   };
 
+  const unlockedFeaturesCount = LEVEL_UNLOCKS.filter((u) => u.requiredLevel <= level).length;
+
   return (
     <div className="space-y-4">
-      {/* Game-style Level & XP Card */}
+      {/* Game-style Level & XP Card (starts at Level 0, synced with achievements & missions) */}
       <section className="rounded-[26px] p-5 sm:p-6 nm-surface-luxury space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
@@ -120,7 +131,7 @@ export const ProfileProgressionPanel: React.FC = () => {
                   Nível
                 </span>
                 <span className="text-2xl font-bold text-white tabular-nums mt-0.5">
-                  {levelInfo.level}
+                  {level}
                 </span>
               </div>
             </div>
@@ -130,11 +141,11 @@ export const ProfileProgressionPanel: React.FC = () => {
                 {rankTitle}
               </h3>
               <p className="text-xs text-purple-200/80 tabular-nums mt-0.5 flex flex-wrap items-center gap-x-2">
-                <span>{levelInfo.currentLevelXp} / {levelInfo.nextLevelXp} XP</span>
+                <span>{currentLevelXp} / {nextLevelXp} XP</span>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1 text-amber-200">
                   <Flame className="w-3.5 h-3.5 text-amber-300" />
-                  <span>{progression.streakDays} {progression.streakDays === 1 ? 'dia seguido' : 'dias seguidos'}</span>
+                  <span>{streakDays} {streakDays === 1 ? 'dia seguido' : 'dias seguidos'}</span>
                 </span>
               </p>
             </div>
@@ -155,15 +166,93 @@ export const ProfileProgressionPanel: React.FC = () => {
           <div className="w-full h-2.5 rounded-full bg-purple-950/90 border border-white/10 overflow-hidden shadow-[inset_0_1px_4px_rgba(0,0,0,0.55)]">
             <motion.div
               initial={false}
-              animate={{ width: `${levelInfo.progressPct}%` }}
+              animate={{ width: `${progressPct}%` }}
               transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
               className="h-full rounded-full bg-gradient-to-r from-[#7c3aed] via-[#e11d74] to-[#fde68a]"
             />
           </div>
           <div className="flex items-center justify-between text-[11px] text-purple-200/70 tabular-nums">
-            <span>Progresso até o nível {levelInfo.level + 1}</span>
-            <span>{levelInfo.progressPct}%</span>
+            <span>Sincronizado com conquistas e missões</span>
+            <span>{progressPct}% pro Nv.{level + 1}</span>
           </div>
+        </div>
+
+        {/* Level Unlock Roadmap Toggle */}
+        <div className="pt-1 border-t border-white/10">
+          <button
+            type="button"
+            onClick={() => setShowUnlockMap((p) => !p)}
+            className="w-full min-h-[42px] px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-between text-xs font-semibold text-purple-100 cursor-pointer"
+          >
+            <span>
+              Desbloqueios por nível ({unlockedFeaturesCount}/{LEVEL_UNLOCKS.length})
+            </span>
+            {showUnlockMap ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
+
+          <AnimatePresence initial={false}>
+            {showUnlockMap && (
+              <motion.div
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                className="overflow-hidden"
+              >
+                <div className="pt-3 space-y-2">
+                  {LEVEL_UNLOCKS.map((item) => {
+                    const unlocked = isSpectator || level >= item.requiredLevel;
+                    const diffMeta = DIFFICULTY_META[item.difficulty];
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setExtendedView(item.navigateView)}
+                        className={`w-full text-left rounded-2xl p-3 border flex items-center justify-between gap-3 cursor-pointer transition ${
+                          unlocked
+                            ? 'bg-purple-950/45 border-white/15 hover:border-pink-400/40'
+                            : 'bg-black/35 border-white/10 opacity-85'
+                        }`}
+                      >
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <div
+                            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
+                              unlocked
+                                ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                                : item.difficulty === 'especial'
+                                ? 'bg-amber-400/15 border-[#e8c589]/55 text-[#fde68a]'
+                                : 'bg-purple-950/80 border-white/15 text-purple-300'
+                            }`}
+                          >
+                            {unlocked ? (
+                              <Unlock className="w-4 h-4" />
+                            ) : (
+                              <Lock className="w-4 h-4" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-xs font-bold text-white truncate">
+                                {item.title}
+                              </span>
+                              <span
+                                className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold border ${diffMeta.badgeClass}`}
+                              >
+                                Nv.{item.requiredLevel} · {diffMeta.label}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-purple-200/70 leading-snug mt-0.5">
+                              {item.description}
+                            </p>
+                          </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-purple-300/60 shrink-0" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </section>
 
@@ -185,10 +274,10 @@ export const ProfileProgressionPanel: React.FC = () => {
           <button
             type="button"
             onClick={handleToggleHidden}
-            aria-expanded={!progression.missionsHidden}
+            aria-expanded={!missionsHidden}
             className="min-h-[44px] px-3.5 rounded-2xl bg-purple-950/70 hover:bg-purple-900/70 border border-purple-400/30 text-xs font-semibold text-purple-100 flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
           >
-            {progression.missionsHidden ? (
+            {missionsHidden ? (
               <>
                 <Eye className="w-3.5 h-3.5 text-pink-300" />
                 <span>Mostrar</span>
@@ -205,7 +294,7 @@ export const ProfileProgressionPanel: React.FC = () => {
         </div>
 
         <AnimatePresence initial={false}>
-          {!progression.missionsHidden && (
+          {!missionsHidden && (
             <motion.div
               key="daily-list"
               initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}

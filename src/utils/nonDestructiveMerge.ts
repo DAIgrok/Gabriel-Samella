@@ -8,6 +8,7 @@ import {
   LoveTreeState,
   MemoryPhoto,
   MissionsState,
+  SeasonalState,
   Song,
   TimeCapsuleItem,
   QuizQuestion,
@@ -353,6 +354,75 @@ function mergeAquarium(
   };
 }
 
+export function mergeSeasonalState(
+  preferred?: SeasonalState,
+  fallback?: SeasonalState
+): SeasonalState | undefined {
+  if (!preferred && !fallback) return undefined;
+  if (!preferred) return fallback;
+  if (!fallback) return preferred;
+
+  const pickMood = (person: 'Gabriel' | 'Samella') => {
+    const a = preferred.moodCheckIn?.[person];
+    const b = fallback.moodCheckIn?.[person];
+    if (a && !b) return a;
+    if (!a && b) return b;
+    if (!a || !b) return undefined;
+    return (a.updatedAt || '') >= (b.updatedAt || '') ? a : b;
+  };
+  const gabMood = pickMood('Gabriel');
+  const samMood = pickMood('Samella');
+  const moodCheckIn =
+    gabMood || samMood
+      ? {
+          ...(gabMood ? { Gabriel: gabMood } : {}),
+          ...(samMood ? { Samella: samMood } : {}),
+        }
+      : undefined;
+
+  const pa = preferred.saudadePulse;
+  const pb = fallback.saudadePulse;
+  const saudadePulse =
+    pa && pb
+      ? {
+          ...(pa.lastAt && pb.lastAt && pa.lastAt >= pb.lastAt ? pa : pb),
+          todayDate: pa.todayDate >= pb.todayDate ? pa.todayDate : pb.todayDate,
+          countToday:
+            pa.todayDate === pb.todayDate
+              ? Math.max(pa.countToday || 0, pb.countToday || 0)
+              : pa.todayDate > pb.todayDate
+                ? pa.countToday || 0
+                : pb.countToday || 0,
+          totalCount: Math.max(pa.totalCount || 0, pb.totalCount || 0),
+        }
+      : pa || pb;
+
+  const passportStamps =
+    preferred.passportStamps || fallback.passportStamps
+      ? {
+          ...(fallback.passportStamps || {}),
+          ...(preferred.passportStamps || {}),
+        }
+      : undefined;
+
+  return {
+    ...fallback,
+    ...preferred,
+    claimedProps: uniqueStrings(preferred.claimedProps || [], fallback.claimedProps || []),
+    memoriesSeen: uniqueStrings(
+      (preferred.memoriesSeen || []) as string[],
+      (fallback.memoriesSeen || []) as string[]
+    ) as SeasonalState['memoriesSeen'],
+    seenSpecialDates: uniqueStrings(
+      preferred.seenSpecialDates || [],
+      fallback.seenSpecialDates || []
+    ),
+    ...(moodCheckIn ? { moodCheckIn } : {}),
+    ...(saudadePulse ? { saudadePulse } : {}),
+    ...(passportStamps ? { passportStamps } : {}),
+  };
+}
+
 /**
  * Non-destructively merges two CloudWorldPayload records so deploying a new version,
  * syncing with GitHub, or having one cloud database lag behind the other can NEVER
@@ -462,7 +532,7 @@ export function mergeCloudWorlds(
     dailyWheelState: mergedDailyWheel,
     dreamHouseState: mergeDreamHouse(fresher.dreamHouseState, older.dreamHouseState),
     aquariumState: mergeAquarium(fresher.aquariumState, older.aquariumState),
-    seasonalState: fresher.seasonalState || older.seasonalState,
+    seasonalState: mergeSeasonalState(fresher.seasonalState, older.seasonalState),
     missionsState: mergeMissionsState(fresher.missionsState, older.missionsState),
     playerProgression: mergePlayerProgression(fresher.playerProgression, older.playerProgression),
     dailyProgress: mergeDailyProgress(fresher.dailyProgress, older.dailyProgress),

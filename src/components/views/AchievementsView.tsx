@@ -3,6 +3,7 @@ import { Trophy, Lock, CheckCircle2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { motion } from 'motion/react';
 import { DiamondGemIcon, VectorGlyphIcon } from '../icons/CustomIcons';
+import { getAchievementXpReward } from '../../utils/levelUnlocks';
 
 export const AchievementsView: React.FC = () => {
   const { achievements } = useApp();
@@ -125,10 +126,13 @@ export const AchievementsView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex flex-col items-end flex-shrink-0">
+              <div className="flex flex-col items-end gap-1 flex-shrink-0">
                 <span className="text-xs font-bold text-pink-200 bg-pink-500/20 px-2.5 py-1 rounded-full border border-pink-400/30 flex items-center gap-1 tabular-nums">
                   <DiamondGemIcon className="w-3.5 h-3.5" />
                   <span>+{ach.rewardCoins}</span>
+                </span>
+                <span className="text-[10px] font-mono font-bold text-[#fde68a]/90 tabular-nums">
+                  +{getAchievementXpReward(ach.rewardCoins)} XP
                 </span>
               </div>
             </motion.div>
