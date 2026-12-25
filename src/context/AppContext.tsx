@@ -2531,6 +2531,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return { ok: true, role: 'gabriel_spectator' };
     }
     setViewerRole('samella');
+    setIsSettingsOpenState(false);
+    setIsDrawerOpen(false);
     setIsLoggedInState(true);
     setIsLoadingDone(true);
     persistDeviceAuth(true, 'samella');

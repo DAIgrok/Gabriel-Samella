@@ -79,7 +79,7 @@ export const Header: React.FC = () => {
           <span className="font-mono text-sm tabular-nums">{coins}</span>
         </button>
 
-        {isSpectator && (
+        {isSpectator ? (
           <button
             onClick={() => setIsSettingsOpen(true)}
             title="Cantinho do Gabriel"
@@ -88,6 +88,13 @@ export const Header: React.FC = () => {
           >
             <Settings className="w-4 h-4" />
           </button>
+        ) : (
+          <div
+            aria-hidden="true"
+            className="min-w-[44px] min-h-[44px] rounded-full bg-[#170a2c]/70 border border-[#e8c589]/25 shadow-[0_10px_24px_-8px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center justify-center text-[#e8c589]/65 pointer-events-none select-none"
+          >
+            <Settings className="w-4 h-4" />
+          </div>
         )}
       </div>
     </header>
