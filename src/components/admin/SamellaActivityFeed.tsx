@@ -55,7 +55,7 @@ function getCategoryMeta(cat: ActivityFeedCategory) {
     case 'pergunta':
       return { icon: MessageCircleQuestion, color: 'text-violet-200 bg-violet-500/20 border-violet-400/35', label: 'Pergunta' };
     case 'foto_desafio':
-      return { icon: Camera, color: 'text-emerald-200 bg-emerald-500/20 border-emerald-400/35', label: 'Foto IA' };
+      return { icon: Camera, color: 'text-emerald-200 bg-emerald-500/20 border-emerald-400/35', label: 'Foto do Dia' };
     default:
       return { icon: Home, color: 'text-sky-200 bg-sky-500/18 border-sky-400/35', label: 'Vizinhos' };
   }

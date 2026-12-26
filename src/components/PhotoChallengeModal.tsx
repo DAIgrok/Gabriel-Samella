@@ -190,7 +190,7 @@ export const PhotoChallengeModal: React.FC = () => {
       return;
     }
 
-    const maxSide = 960;
+    const maxSide = 640;
     const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
@@ -199,11 +199,14 @@ export const PhotoChallengeModal: React.FC = () => {
     if (!ctx) return;
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
     setCapturedPreview(dataUrl);
     stopCamera();
     setFeedback(null);
     setIsVerifying(true);
+
+    const controller = new AbortController();
+    const clientTimeout = window.setTimeout(() => controller.abort(), 22_000);
 
     try {
       const response = await fetch('/api/photo-challenge/verify', {
@@ -214,6 +217,7 @@ export const PhotoChallengeModal: React.FC = () => {
           mimeType: 'image/jpeg',
           challengePrompt: promptDef.text,
         }),
+        signal: controller.signal,
       });
 
       const payload = (await response.json().catch(() => ({}))) as {
@@ -227,12 +231,12 @@ export const PhotoChallengeModal: React.FC = () => {
           kind: 'error',
           text:
             payload.error ||
-            'A verificação por IA não respondeu agora. Nenhuma foto foi aprovada automaticamente.',
+            'Não deu para conferir agora. Tente de novo ou pule por hoje.',
         });
         return;
       }
 
-      const reason = payload.reason || 'Avaliação concluída pela IA.';
+      const reason = payload.reason || 'Conferido!';
       if (payload.approved) {
         const key = `challenge-${todayKey}`;
         const blob = dataUrlToBlob(dataUrl);
@@ -256,12 +260,16 @@ export const PhotoChallengeModal: React.FC = () => {
         recordPhotoChallengeAttempt(todayKey, reason);
         setFeedback({ kind: 'rejected', text: reason });
       }
-    } catch {
+    } catch (err) {
+      const isAbort = err instanceof DOMException && err.name === 'AbortError';
       setFeedback({
         kind: 'error',
-        text: 'Falha de conexão ao chamar a IA. Tente novamente enquanto ainda há tempo.',
+        text: isAbort
+          ? 'Demorou demais para conferir. Tente de novo ou pule por hoje.'
+          : 'Sem conexão agora. Tente de novo ou pule por hoje.',
       });
     } finally {
+      window.clearTimeout(clientTimeout);
       setIsVerifying(false);
     }
   };
@@ -275,6 +283,14 @@ export const PhotoChallengeModal: React.FC = () => {
   const handleCloseExpired = () => {
     stopCamera();
     setCapturedPreview('');
+    setIsOpen(false);
+  };
+
+  const handleSkipToday = () => {
+    stopCamera();
+    setCapturedPreview('');
+    setFeedback(null);
+    expirePhotoChallenge(todayKey);
     setIsOpen(false);
   };
 
@@ -300,12 +316,12 @@ export const PhotoChallengeModal: React.FC = () => {
             transition={{ duration: 0.2 }}
             className="w-full max-w-md max-h-[94vh] overflow-y-auto rounded-[28px] bg-[#110524] border border-pink-400/45 p-5 space-y-4 shadow-2xl"
           >
-            {/* Header + Countdown */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1 min-w-0">
+            {/* Header + Countdown + Fechar */}
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="space-y-1 min-w-0 flex-1">
                 <span className="text-xs text-[#e8c589] font-medium inline-flex items-center gap-1.5">
                   <Camera className="w-3.5 h-3.5" />
-                  Desafio de Foto do Dia
+                  Foto do Dia
                 </span>
                 <h2
                   id="photo-challenge-title"
@@ -316,15 +332,28 @@ export const PhotoChallengeModal: React.FC = () => {
                 <p className="text-xs text-purple-200/75">{promptDef.hint}</p>
               </div>
 
-              <div
-                className={`shrink-0 px-3 py-1.5 rounded-xl font-mono text-sm font-bold tabular-nums inline-flex items-center gap-1.5 ${
-                  lowTime
-                    ? 'bg-rose-500/25 border border-rose-400/50 text-rose-100'
-                    : 'bg-white/10 border border-white/15 text-white'
-                }`}
-              >
-                <Timer className="w-3.5 h-3.5" />
-                {formatCountdown(remainingMs)}
+              <div className="shrink-0 flex items-center gap-1.5">
+                <div
+                  className={`px-2.5 py-1.5 rounded-xl font-mono text-xs font-bold tabular-nums inline-flex items-center gap-1 ${
+                    lowTime
+                      ? 'bg-rose-500/25 border border-rose-400/50 text-rose-100'
+                      : 'bg-white/10 border border-white/15 text-white'
+                  }`}
+                >
+                  <Timer className="w-3.5 h-3.5" />
+                  {formatCountdown(remainingMs)}
+                </div>
+                {!isApproved && (
+                  <button
+                    type="button"
+                    onClick={handleSkipToday}
+                    aria-label="Pular por hoje"
+                    title="Pular por hoje"
+                    className="min-w-[36px] min-h-[36px] rounded-xl bg-white/10 hover:bg-white/20 text-purple-100 hover:text-white flex items-center justify-center cursor-pointer active:scale-95"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -368,7 +397,7 @@ export const PhotoChallengeModal: React.FC = () => {
               {isVerifying && (
                 <div className="absolute inset-0 bg-black/65 backdrop-blur-xs flex flex-col items-center justify-center gap-2 text-center p-4">
                   <Loader2 className="w-8 h-8 text-pink-300 animate-spin" />
-                  <span className="text-sm font-bold text-white">IA conferindo sua foto...</span>
+                  <span className="text-sm font-bold text-white">Conferindo foto...</span>
                 </div>
               )}
             </div>
@@ -416,6 +445,14 @@ export const PhotoChallengeModal: React.FC = () => {
               <div className="flex gap-2.5">
                 <button
                   type="button"
+                  onClick={handleSkipToday}
+                  disabled={isVerifying}
+                  className="px-4 min-h-[48px] rounded-2xl bg-white/10 hover:bg-white/20 disabled:opacity-50 text-purple-100 text-xs font-semibold cursor-pointer"
+                >
+                  Pular hoje
+                </button>
+                <button
+                  type="button"
                   onClick={handleRetake}
                   disabled={isVerifying}
                   className="flex-1 min-h-[48px] rounded-2xl bg-gradient-to-r from-[#7c3aed] to-[#e11d74] disabled:opacity-50 text-white text-sm font-bold cursor-pointer"
@@ -424,7 +461,7 @@ export const PhotoChallengeModal: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className="flex gap-2.5">
+              <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={handleFlipCamera}
@@ -441,13 +478,20 @@ export const PhotoChallengeModal: React.FC = () => {
                   className="flex-1 min-h-[48px] rounded-2xl bg-gradient-to-r from-[#7c3aed] to-[#e11d74] disabled:opacity-45 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Camera className="w-4 h-4" />
-                  <span>Tirar foto ao vivo</span>
+                  <span>Tirar foto</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSkipToday}
+                  className="px-3.5 min-h-[48px] rounded-2xl bg-white/10 hover:bg-white/20 text-purple-100 text-xs font-semibold cursor-pointer"
+                >
+                  Pular
                 </button>
               </div>
             )}
 
             <p className="text-[11px] text-purple-200/60 text-center">
-              Somente câmera ao vivo · Sem galeria · +{promptDef.rewardCoins} diamantes e +{promptDef.rewardXp} XP
+              Câmera ao vivo · +{promptDef.rewardCoins} diamantes e +{promptDef.rewardXp} XP
             </p>
           </motion.div>
         </div>

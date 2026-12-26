@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -23,6 +27,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Validate JSON configuration files
+        run: |
+          node -e "
+            const fs = require('fs');
+            for (const f of ['package.json', 'vercel.json', 'metadata.json', 'firebase-blueprint.json', 'firebase-applet-config.json']) {
+              if (fs.existsSync(f)) {
+                JSON.parse(fs.readFileSync(f, 'utf8'));
+                console.log('OK:', f);
+              }
+            }
+          "
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: TypeScript check

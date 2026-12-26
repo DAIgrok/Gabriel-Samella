@@ -19,17 +19,24 @@ function mimeFromExtension(name: string): string {
 }
 
 /**
- * Garante que a imagem comprimida caiba com folga no limite de documento (<= 700 KB)
+ * Garante que a imagem comprimida fique nítida no celular e caiba com folga
+ * na sincronização em tempo real do Supabase (<= 210 KB em data URL)
  */
 export async function compressPhotoSafe(
   blob: Blob
 ): Promise<{ dataUrl: string; aspect: 'portrait' | 'landscape' | 'square' }> {
-  let result = await compressImageToDataUrl(blob, 1100, 0.78);
-  if (result.dataUrl.length > 680_000) {
-    result = await compressImageToDataUrl(blob, 820, 0.65);
+  let result = await compressImageToDataUrl(blob, 1080, 0.78);
+  if (result.dataUrl.length > 210_000) {
+    result = await compressImageToDataUrl(blob, 900, 0.68);
   }
-  if (result.dataUrl.length > 680_000) {
-    result = await compressImageToDataUrl(blob, 640, 0.54);
+  if (result.dataUrl.length > 210_000) {
+    result = await compressImageToDataUrl(blob, 760, 0.58);
+  }
+  if (result.dataUrl.length > 210_000) {
+    result = await compressImageToDataUrl(blob, 640, 0.5);
+  }
+  if (result.dataUrl.length > 210_000) {
+    result = await compressImageToDataUrl(blob, 520, 0.44);
   }
   return result;
 }

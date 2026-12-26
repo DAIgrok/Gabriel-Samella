@@ -22,9 +22,9 @@ export const CURRENT_APP_UPDATE: AppUpdateEntry = {
         'Guarde fotos, vídeos curtos, piadas e frases engraçadas de vocês dois com busca e favoritas.',
     },
     {
-      title: 'Desafio de Foto do Dia (com IA)',
+      title: 'Foto do Dia',
       detail:
-        'Todo dia uma missão rápida de 5 minutos usando só a câmera ao vivo. A IA confere a foto na hora e libera diamantes e XP.',
+        'Todo dia uma missão rápida com a câmera. Tire a foto para ganhar diamantes e XP.',
     },
     {
       title: 'Pergunta do Dia e aba Perguntas',

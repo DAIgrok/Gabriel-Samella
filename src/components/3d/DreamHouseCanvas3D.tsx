@@ -2819,7 +2819,7 @@ export const DreamHouseCanvas3D: React.FC<DreamHouseCanvas3DProps> = ({
       <div ref={containerRef} className="w-full h-full" />
       {contextLost && (
         <div className="absolute inset-0 flex items-center justify-center bg-[#1e0b36]/92 text-xs text-pink-200 font-semibold p-4 text-center">
-          Restaurando cena 3D da Casa dos Sonhos...
+          Abrindo Casa dos Sonhos...
         </div>
       )}
     </div>

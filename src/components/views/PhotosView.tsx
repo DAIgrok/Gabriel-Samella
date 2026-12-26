@@ -10,6 +10,7 @@ import {
   X,
   Loader2,
   FolderArchive,
+  Trash2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { motion, AnimatePresence } from 'motion/react';
@@ -25,6 +26,7 @@ export const PhotosView: React.FC = () => {
     setSelectedPhoto,
     toggleFavoritePhoto,
     addPhoto,
+    removePhoto,
     unlockAchievement,
     showToast,
   } = useApp();
@@ -35,6 +37,7 @@ export const PhotosView: React.FC = () => {
   const [photoInLoop, setPhotoInLoop] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ current: number; total: number } | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const filteredPhotos = photos.filter((p) => {
@@ -232,14 +235,60 @@ export const PhotosView: React.FC = () => {
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
 
+              <div className="absolute top-3 left-3 z-10">
+                {confirmDeleteId === photo.id ? (
+                  <div
+                    className="flex items-center gap-1 p-1 rounded-full bg-black/80 border border-rose-400/50 backdrop-blur-md"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removePhoto(photo.id);
+                        setConfirmDeleteId(null);
+                      }}
+                      className="px-2.5 py-1 rounded-full bg-rose-600 text-white text-[10px] font-bold cursor-pointer active:scale-95"
+                    >
+                      Apagar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setConfirmDeleteId(null);
+                      }}
+                      className="px-2 py-1 rounded-full bg-white/15 text-purple-100 text-[10px] font-medium cursor-pointer active:scale-95"
+                    >
+                      Não
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setConfirmDeleteId(photo.id);
+                    }}
+                    className="p-2 rounded-full bg-black/45 backdrop-blur-md text-white/85 hover:text-rose-300 hover:bg-rose-950/70 transition-colors cursor-pointer"
+                    title="Apagar foto"
+                    aria-label="Apagar foto"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+
               <div className="absolute top-3 right-3 z-10">
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     toggleFavoritePhoto(photo.id);
                   }}
                   className="p-2 rounded-full bg-black/45 backdrop-blur-md text-white/90 hover:text-pink-400 transition-colors cursor-pointer"
                   title="Favoritar"
+                  aria-label="Favoritar foto"
                 >
                   <Heart
                     className={`w-4 h-4 ${

@@ -12,6 +12,7 @@ import {
   ZoomOut,
   RotateCw,
   Music,
+  Trash2,
 } from 'lucide-react';
 import { MemoryPhoto } from '../types';
 import { SmartPhoto } from './SmartPhoto';
@@ -31,10 +32,11 @@ export const PhotoVisualizerModal: React.FC<PhotoVisualizerModalProps> = ({
   onSelectPhoto,
 }) => {
   const prefersReducedMotion = useReducedMotion();
-  const { toggleFavoritePhoto, triggerHeartExplosion, isPlaying, togglePlay, currentSong } = useApp();
+  const { toggleFavoritePhoto, removePhoto, triggerHeartExplosion, isPlaying, togglePlay, currentSong } = useApp();
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
   const [isSlideshow, setIsSlideshow] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const thumbnailsRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -71,6 +73,7 @@ export const PhotoVisualizerModal: React.FC<PhotoVisualizerModalProps> = ({
   );
 
   useEffect(() => {
+    setConfirmDelete(false);
     if (!photo) {
       setIsSlideshow(false);
       setZoom(1);
@@ -128,6 +131,20 @@ export const PhotoVisualizerModal: React.FC<PhotoVisualizerModalProps> = ({
     if (!photo) return;
     toggleFavoritePhoto(photo.id);
     triggerHeartExplosion(0.5, 0.5);
+  };
+
+  const handleConfirmDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!photo) return;
+    const remaining = safePhotos.filter((p) => p.id !== photo.id);
+    removePhoto(photo.id);
+    setConfirmDelete(false);
+    if (remaining.length === 0) {
+      onClose();
+    } else {
+      const nextIdx = Math.min(currentIndex, remaining.length - 1);
+      onSelectPhoto(remaining[nextIdx]);
+    }
   };
 
   if (typeof document === 'undefined') return null;
@@ -225,6 +242,41 @@ export const PhotoVisualizerModal: React.FC<PhotoVisualizerModalProps> = ({
                   }`}
                 />
               </button>
+
+              {confirmDelete ? (
+                <div className="flex items-center gap-1 px-2 py-1 rounded-xl bg-rose-950/90 border border-rose-400/50">
+                  <button
+                    type="button"
+                    onClick={handleConfirmDelete}
+                    className="min-h-[30px] px-2.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer active:scale-95"
+                  >
+                    Apagar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setConfirmDelete(false);
+                    }}
+                    className="min-h-[30px] px-2 rounded-lg bg-white/10 hover:bg-white/20 text-purple-100 text-xs font-medium cursor-pointer active:scale-95"
+                  >
+                    Não
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setConfirmDelete(true);
+                  }}
+                  className="min-w-[40px] min-h-[40px] rounded-xl bg-white/8 hover:bg-rose-500/30 border border-white/10 hover:border-rose-400/40 text-purple-100 hover:text-rose-200 flex items-center justify-center transition-all cursor-pointer active:scale-95"
+                  title="Apagar foto"
+                  aria-label="Apagar foto"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
 
               <button
                 type="button"

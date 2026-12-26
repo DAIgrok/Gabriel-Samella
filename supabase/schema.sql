@@ -170,7 +170,7 @@ INSERT INTO public.couple_worlds (world_id, journey_started, coins, tree_level, 
 VALUES ('gabriel-samella-1206', FALSE, 0, 1, 0, 0, 0)
 ON CONFLICT (world_id) DO NOTHING;
 
--- 10. Bucket público no Supabase Storage para músicas MP3 e áudios enviados pelo casal
+-- 10. Bucket público no Supabase Storage para fotos, músicas MP3, pérolas e desafios do casal
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('couple_media', 'couple_media', TRUE)
 ON CONFLICT (id) DO NOTHING;
@@ -190,3 +190,9 @@ CREATE POLICY "Atualizacao publica couple_media"
   ON storage.objects FOR UPDATE TO anon, authenticated
   USING (bucket_id = 'couple_media')
   WITH CHECK (bucket_id = 'couple_media');
+
+DROP POLICY IF EXISTS "Remocao publica couple_media" ON storage.objects;
+CREATE POLICY "Remocao publica couple_media"
+  ON storage.objects FOR DELETE TO anon, authenticated
+  USING (bucket_id = 'couple_media');
+

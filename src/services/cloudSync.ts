@@ -73,7 +73,38 @@ function createFirestoreInstance() {
 export const db = createFirestoreInstance();
 
 const FIRESTORE_REQUEST_TIMEOUT_MS = 6000;
+const FIRESTORE_QUOTA_COOLDOWN_MS = 30 * 60 * 1000; // 30 min pause after quota exhaustion
+const FIRESTORE_BACKUP_MIN_INTERVAL_MS = 60 * 1000; // Max 1 world backup write per minute
 let lastOfflineNoticeAt = 0;
+let firestoreQuotaPausedUntil = 0;
+let lastFirestoreWorldBackupAt = 0;
+
+export function isFirestoreQuotaPaused(): boolean {
+  return Date.now() < firestoreQuotaPausedUntil;
+}
+
+function isFirestoreQuotaError(error: unknown): boolean {
+  if (!error) return false;
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code || '')
+      : '';
+  const msg = error instanceof Error ? error.message : String(error);
+  return (
+    code === 'resource-exhausted' ||
+    /quota exceeded|resource.?exhausted|free daily .* units|429/i.test(msg)
+  );
+}
+
+function pauseFirestoreForQuota(context: string): void {
+  const alreadyPaused = isFirestoreQuotaPaused();
+  firestoreQuotaPausedUntil = Date.now() + FIRESTORE_QUOTA_COOLDOWN_MS;
+  if (!alreadyPaused) {
+    console.warn(
+      `[CloudSync] Cota diária gratuita do Firestore atingida (${context}). Pausando backup por 30 min e mantendo Supabase como principal.`
+    );
+  }
+}
 
 function isBrowserOffline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -81,6 +112,7 @@ function isBrowserOffline(): boolean {
 
 function isFirestoreUnavailableError(error: unknown): boolean {
   if (!error) return false;
+  if (isFirestoreQuotaError(error)) return true;
   const code =
     typeof error === 'object' && error !== null && 'code' in error
       ? String((error as { code?: unknown }).code || '')
@@ -97,10 +129,10 @@ function isFirestoreUnavailableError(error: unknown): boolean {
 
 function warnFirestoreOfflineOnce(context: string): void {
   const now = Date.now();
-  if (now - lastOfflineNoticeAt < 30_000) return;
+  if (now - lastOfflineNoticeAt < 60_000) return;
   lastOfflineNoticeAt = now;
   console.warn(
-    `[CloudSync] Firestore temporariamente indisponível (${context}); mantendo modo offline/local e Supabase.`
+    `[CloudSync] Firestore em modo espera (${context}); mantendo Supabase principal.`
   );
 }
 
@@ -264,8 +296,7 @@ function stripUndefined<T>(value: T): T {
  * Validate Firestore connectivity on application boot.
  */
 export async function testFirestoreConnection(): Promise<boolean> {
-  if (isBrowserOffline()) {
-    warnFirestoreOfflineOnce('testFirestoreConnection');
+  if (isBrowserOffline() || isFirestoreQuotaPaused()) {
     return false;
   }
   try {
@@ -276,6 +307,10 @@ export async function testFirestoreConnection(): Promise<boolean> {
     );
     return true;
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      pauseFirestoreForQuota('testFirestoreConnection');
+      return false;
+    }
     if (isFirestoreUnavailableError(error)) {
       warnFirestoreOfflineOnce('testFirestoreConnection');
       return false;
@@ -285,11 +320,9 @@ export async function testFirestoreConnection(): Promise<boolean> {
 }
 
 export async function loadCloudWorld(): Promise<CloudWorldPayload | null> {
-  if (isBrowserOffline()) {
-    warnFirestoreOfflineOnce('loadCloudWorld');
+  if (isBrowserOffline() || isFirestoreQuotaPaused()) {
     return null;
   }
-  const path = `${COUPLE_WORLD_COLLECTION}/${COUPLE_WORLD_ID}`;
   try {
     const snap = await withFirestoreTimeout(
       getDoc(doc(db, COUPLE_WORLD_COLLECTION, COUPLE_WORLD_ID)),
@@ -306,6 +339,10 @@ export async function loadCloudWorld(): Promise<CloudWorldPayload | null> {
         : 0;
     return { ...raw, updatedAtMs: tsMs };
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      pauseFirestoreForQuota('loadCloudWorld');
+      return null;
+    }
     if (isFirestoreUnavailableError(error)) {
       warnFirestoreOfflineOnce('loadCloudWorld');
       return null;
@@ -346,8 +383,7 @@ export function sanitizePhotoId(id: string): string {
 }
 
 export async function loadCloudPhotos(): Promise<MemoryPhoto[]> {
-  if (isBrowserOffline()) {
-    warnFirestoreOfflineOnce('loadCloudPhotos');
+  if (isBrowserOffline() || isFirestoreQuotaPaused()) {
     return [];
   }
   try {
@@ -378,6 +414,10 @@ export async function loadCloudPhotos(): Promise<MemoryPhoto[]> {
       };
     });
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      pauseFirestoreForQuota('loadCloudPhotos');
+      return [];
+    }
     if (isFirestoreUnavailableError(error)) {
       warnFirestoreOfflineOnce('loadCloudPhotos');
       return [];
@@ -391,8 +431,7 @@ export async function saveCloudPhoto(photo: MemoryPhoto): Promise<void> {
   if (!photo.url || photo.url.startsWith('idb://') || photo.url.length > 740_000) {
     return;
   }
-  if (isBrowserOffline()) {
-    warnFirestoreOfflineOnce('saveCloudPhoto');
+  if (isBrowserOffline() || isFirestoreQuotaPaused()) {
     return;
   }
   const safeId = sanitizePhotoId(photo.id);
@@ -400,14 +439,9 @@ export async function saveCloudPhoto(photo: MemoryPhoto): Promise<void> {
   const docRef = doc(db, COUPLE_WORLD_COLLECTION, COUPLE_WORLD_ID, PHOTOS_SUBCOLLECTION, safeId);
 
   try {
-    const existingSnap = await withFirestoreTimeout(
-      getDoc(docRef),
-      FIRESTORE_REQUEST_TIMEOUT_MS,
-      'saveCloudPhoto'
-    );
     const mutableFields = stripUndefined({
       index: Math.max(0, Math.min(10000, Math.round(Number.isFinite(photo.index) ? photo.index : 0))),
-      title: String(photo.title || 'Memória ♡').slice(0, 158),
+      title: String(photo.title || '').slice(0, 158),
       subtitle: String(photo.subtitle || '').slice(0, 298),
       date: String(photo.date || '').slice(0, 78),
       url: photo.url,
@@ -422,40 +456,65 @@ export async function saveCloudPhoto(photo: MemoryPhoto): Promise<void> {
       updatedAt: serverTimestamp(),
     });
 
-    if (existingSnap.exists()) {
-      await updateDoc(docRef, mutableFields);
-    } else {
-      await setDoc(docRef, {
-        id: safeId,
-        ...mutableFields,
-        createdAt: serverTimestamp(),
-      });
+    // Save with merge first? Rules require createdAt == request.time on create and unchanged on update,
+    // so try updateDoc (0 extra read!) and fall back to setDoc only if doc does not exist.
+    try {
+      await withFirestoreTimeout(
+        updateDoc(docRef, mutableFields),
+        FIRESTORE_REQUEST_TIMEOUT_MS,
+        'saveCloudPhoto:update'
+      );
+    } catch (updateErr) {
+      if (isFirestoreQuotaError(updateErr)) {
+        pauseFirestoreForQuota('saveCloudPhoto');
+        return;
+      }
+      const code =
+        typeof updateErr === 'object' && updateErr !== null && 'code' in updateErr
+          ? String((updateErr as { code?: unknown }).code || '')
+          : '';
+      if (code === 'not-found') {
+        await withFirestoreTimeout(
+          setDoc(docRef, {
+            id: safeId,
+            ...mutableFields,
+            createdAt: serverTimestamp(),
+          }),
+          FIRESTORE_REQUEST_TIMEOUT_MS,
+          'saveCloudPhoto:create'
+        );
+      } else {
+        throw updateErr;
+      }
     }
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      pauseFirestoreForQuota('saveCloudPhoto');
+      return;
+    }
     if (isFirestoreUnavailableError(error)) {
       warnFirestoreOfflineOnce('saveCloudPhoto');
       return;
     }
-    handleFirestoreError(error, OperationType.WRITE, path);
+    console.warn('Firestore saveCloudPhoto notice:', path, error);
   }
 }
 
 export async function saveCloudPhotosBatch(photos: MemoryPhoto[]): Promise<void> {
-  if (isBrowserOffline()) {
-    warnFirestoreOfflineOnce('saveCloudPhotosBatch');
+  if (isBrowserOffline() || isFirestoreQuotaPaused()) {
     return;
   }
   const validPhotos = photos.filter((p) => p.url && !p.url.startsWith('idb://') && p.url.length <= 740_000);
   // Save sequentially in small chunks of 4 to avoid overwhelming mobile network / quota
   for (let i = 0; i < validPhotos.length; i += 4) {
+    if (isFirestoreQuotaPaused()) break;
     const chunk = validPhotos.slice(i, i + 4);
     await Promise.allSettled(chunk.map((photo) => saveCloudPhoto(photo)));
   }
 }
 
 export async function deleteCloudPhoto(photoId: string): Promise<void> {
-  if (isBrowserOffline()) {
-    warnFirestoreOfflineOnce('deleteCloudPhoto');
+  if (isBrowserOffline() || isFirestoreQuotaPaused()) {
     return;
   }
   const safeId = sanitizePhotoId(photoId);
@@ -467,11 +526,15 @@ export async function deleteCloudPhoto(photoId: string): Promise<void> {
       'deleteCloudPhoto'
     );
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      pauseFirestoreForQuota('deleteCloudPhoto');
+      return;
+    }
     if (isFirestoreUnavailableError(error)) {
       warnFirestoreOfflineOnce('deleteCloudPhoto');
       return;
     }
-    handleFirestoreError(error, OperationType.DELETE, path);
+    console.warn('Firestore deleteCloudPhoto notice:', path, error);
   }
 }
 
@@ -533,12 +596,17 @@ function sanitizeConfigForFirestore(cfg: CoupleConfig): CoupleConfig {
   };
 }
 
-export async function saveCloudWorld(input: SaveCloudInput): Promise<boolean> {
-  if (isBrowserOffline()) {
-    warnFirestoreOfflineOnce('saveCloudWorld');
+export async function saveCloudWorld(
+  input: SaveCloudInput,
+  options?: { force?: boolean }
+): Promise<boolean> {
+  if (isBrowserOffline() || isFirestoreQuotaPaused()) {
     return false;
   }
-  const path = `${COUPLE_WORLD_COLLECTION}/${COUPLE_WORLD_ID}`;
+  const now = Date.now();
+  if (!options?.force && now - lastFirestoreWorldBackupAt < FIRESTORE_BACKUP_MIN_INTERVAL_MS) {
+    return false;
+  }
   const docRef = doc(db, COUPLE_WORLD_COLLECTION, COUPLE_WORLD_ID);
 
   // Build compact diff-maps to keep Firestore document light (< 150KB)
@@ -592,7 +660,7 @@ export async function saveCloudWorld(input: SaveCloudInput): Promise<boolean> {
     if (p.isFavorite) phrasesState[p.id] = true;
   });
 
-  // Photos with compressed data URLs live in the dedicated photos subcollection; keep only lightweight URL metadata here
+  // Photos with compressed data URLs live in Supabase Storage / dedicated photos subcollection; keep only lightweight URL metadata here
   const customPhotos = input.photos
     .filter((p) => !input.initialPhotoIds.has(p.id) && !p.url.startsWith('idb://') && !p.url.startsWith('data:'))
     .slice(0, 50);
@@ -607,12 +675,6 @@ export async function saveCloudWorld(input: SaveCloudInput): Promise<boolean> {
     .slice(0, 35);
 
   try {
-    const existingSnap = await withFirestoreTimeout(
-      getDoc(docRef),
-      FIRESTORE_REQUEST_TIMEOUT_MS,
-      'saveCloudWorld'
-    );
-
     const cleanedFields = stripUndefined({
       journeyStarted: Boolean(input.journeyStarted),
       coins: Math.max(0, Math.min(500000, Math.round(Number.isFinite(input.coins) ? input.coins : 0))),
@@ -677,17 +739,43 @@ export async function saveCloudWorld(input: SaveCloudInput): Promise<boolean> {
       updatedAt: serverTimestamp(),
     };
 
-    if (existingSnap.exists()) {
-      await updateDoc(docRef, mutableFields);
-    } else {
-      await setDoc(docRef, {
-        worldId: COUPLE_WORLD_ID,
-        ...mutableFields,
-        createdAt: serverTimestamp(),
-      });
+    // Economical backup: try updateDoc directly (0 extra read!) and only call setDoc if not-found
+    try {
+      await withFirestoreTimeout(
+        updateDoc(docRef, mutableFields),
+        FIRESTORE_REQUEST_TIMEOUT_MS,
+        'saveCloudWorld:update'
+      );
+    } catch (updateErr) {
+      if (isFirestoreQuotaError(updateErr)) {
+        pauseFirestoreForQuota('saveCloudWorld');
+        return false;
+      }
+      const code =
+        typeof updateErr === 'object' && updateErr !== null && 'code' in updateErr
+          ? String((updateErr as { code?: unknown }).code || '')
+          : '';
+      if (code === 'not-found') {
+        await withFirestoreTimeout(
+          setDoc(docRef, {
+            worldId: COUPLE_WORLD_ID,
+            ...mutableFields,
+            createdAt: serverTimestamp(),
+          }),
+          FIRESTORE_REQUEST_TIMEOUT_MS,
+          'saveCloudWorld:create'
+        );
+      } else {
+        throw updateErr;
+      }
     }
+    lastFirestoreWorldBackupAt = Date.now();
     return true;
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      pauseFirestoreForQuota('saveCloudWorld');
+      return false;
+    }
     if (isFirestoreUnavailableError(error)) {
       warnFirestoreOfflineOnce('saveCloudWorld');
       return false;

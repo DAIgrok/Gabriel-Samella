@@ -119,11 +119,13 @@ import { isSupabaseConfigured } from '../services/supabaseClient';
 import {
   buildWorldSignature,
   CallSignalPayload,
+  checkSupabasePhotosReady,
   clearLastSavedWorldSignature,
   clearSupabaseWorld,
   deleteSupabaseMessageForEveryone,
   deleteSupabasePhoto,
   deleteSupabaseSong,
+  ensurePhotoSyncedToSupabase,
   getLastSavedWorldSignature,
   loadSupabaseMessages,
   loadSupabasePhotos,
@@ -131,6 +133,8 @@ import {
   loadSupabaseWorld,
   LovePulsePayload,
   markSupabaseMessagesRead,
+  readDeletedPhotoIds,
+  recordDeletedPhotoId,
   saveSupabaseWorld,
   saveSupabaseWorldKeepalive,
   sendSupabaseMessage,
@@ -195,13 +199,29 @@ const INITIAL_SONG_IDS = new Set(INITIAL_SONGS.map((s) => s.id));
 
 const LEGACY_STOCK_PHOTO_IDS = new Set(['photo-1', 'photo-2', 'photo-3', 'photo-4']);
 
+function getPhotoContentKey(url: string): string {
+  const clean = (url || '').trim();
+  if (!clean) return '';
+  if (!clean.startsWith('data:')) return clean;
+  const len = clean.length;
+  const mid = Math.floor(len / 2);
+  return `data:${len}:${clean.slice(0, 64)}:${clean.slice(mid, mid + 48)}:${clean.slice(-64)}`;
+}
+
 function filterRealCouplePhotos(list: MemoryPhoto[] | undefined | null): MemoryPhoto[] {
   if (!Array.isArray(list)) return [];
+  const deletedSet = new Set(readDeletedPhotoIds());
+  const seenKeys = new Set<string>();
   return list.filter((p) => {
     if (!p || !p.url) return false;
-    if (p.sourceType === 'drive') return false;
+    if (deletedSet.has(p.id)) return false;
     if (LEGACY_STOCK_PHOTO_IDS.has(p.id) && p.url.startsWith('/assets/img/')) return false;
     if (p.url.startsWith('/assets/img/')) return false;
+    const key = getPhotoContentKey(p.url);
+    if (key) {
+      if (seenKeys.has(key)) return false;
+      seenKeys.add(key);
+    }
     return true;
   });
 }
@@ -1270,10 +1290,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     if (cloud.customPhotos && cloud.customPhotos.length > 0) {
+      const deletedSet = new Set(readDeletedPhotoIds());
       const cleanCustomPhotos = filterRealCouplePhotos(cloud.customPhotos);
-      if (cleanCustomPhotos.length > 0) {
-        setPhotos((prev) => mergeInitialItems(cleanCustomPhotos, prev));
-      }
+      setPhotos((prev) => {
+        const survivingLocal = prev.filter((p) => !deletedSet.has(p.id));
+        return cleanCustomPhotos.length > 0
+          ? mergeInitialItems(cleanCustomPhotos, survivingLocal)
+          : survivingLocal;
+      });
+    } else if (readDeletedPhotoIds().length > 0) {
+      const deletedSet = new Set(readDeletedPhotoIds());
+      setPhotos((prev) => prev.filter((p) => !deletedSet.has(p.id)));
     }
 
     if (cloud.customSongs && cloud.customSongs.length > 0) {
@@ -1458,15 +1485,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const refreshCloudWorld = async (force = false) => {
       const now = Date.now();
-      if (!force && now - lastRefreshAtRef.current < 1200) return;
+      if (!force && now - lastRefreshAtRef.current < 1500) return;
       lastRefreshAtRef.current = now;
       try {
-        const [supaWorld, fireWorld] = await Promise.all([
-          loadSupabaseWorld().catch(() => null),
-          loadCloudWorld().catch(() => null),
-        ]);
+        // Supabase é principal; só consulta Firestore se Supabase não estiver configurado ou não responder
+        const supaWorld = isSupabaseConfigured ? await loadSupabaseWorld().catch(() => null) : null;
+        const backupWorld = !supaWorld ? await loadCloudWorld().catch(() => null) : null;
         if (!active) return;
-        const freshest = pickFreshestWorld(supaWorld, fireWorld);
+        const freshest = pickFreshestWorld(supaWorld, backupWorld);
         if (freshest) {
           applyCloudPayload(freshest, true);
         }
@@ -1475,18 +1501,64 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
     };
 
+    let migrationStarted = false;
+    const migrateInlinePhotosToStorage = async (sourcePhotos: MemoryPhoto[]) => {
+      if (migrationStarted || !active) return;
+      const inlineTargets = sourcePhotos.filter(
+        (p) => p && !INITIAL_PHOTO_IDS.has(p.id) && p.url?.startsWith('data:image/')
+      );
+      if (inlineTargets.length === 0) return;
+      migrationStarted = true;
+      try {
+        const readiness = await checkSupabasePhotosReady();
+        if (!active || !readiness.tableReady || !readiness.bucketReady) {
+          return;
+        }
+        // Migra em lotes pequenos (2 por vez) sem nunca apagar o original antes da confirmação
+        for (let i = 0; i < inlineTargets.length; i += 2) {
+          if (!active) break;
+          const chunk = inlineTargets.slice(i, i + 2);
+          const results = await Promise.all(
+            chunk.map((photo) => ensurePhotoSyncedToSupabase(photo, 'Casal'))
+          );
+          if (!active) break;
+          const migratedMap = new Map<string, MemoryPhoto>();
+          results.forEach((res) => {
+            if (res.ok && res.uploadedToStorage && res.syncedPhoto.url.startsWith('http')) {
+              migratedMap.set(res.syncedPhoto.id, res.syncedPhoto);
+              dequeuePendingPhoto(res.syncedPhoto.id);
+            }
+          });
+          if (migratedMap.size > 0) {
+            setPhotos((prev) => prev.map((p) => migratedMap.get(p.id) || p));
+          }
+        }
+      } catch {
+        // Mantém fotos intactas em couple_worlds / localStorage caso falhe
+      }
+    };
+
     const bootstrapCloud = async () => {
       try {
-        const [supaWorld, fireWorld, supaMessages, supaPhotos, cloudPhotos, supaSongs] =
-          await Promise.all([
-            loadSupabaseWorld().catch(() => null),
-            loadCloudWorld().catch(() => null),
-            loadSupabaseMessages().catch(() => [] as ChatMessage[]),
-            loadSupabasePhotos().catch(() => [] as MemoryPhoto[]),
-            loadCloudPhotos().catch(() => [] as MemoryPhoto[]),
-            loadSupabaseSongs().catch(() => [] as Song[]),
-          ]);
+        // Supabase é fonte principal de leitura e tempo real
+        const [supaWorld, supaMessages, supaPhotos, supaSongs] = await Promise.all([
+          isSupabaseConfigured ? loadSupabaseWorld().catch(() => null) : Promise.resolve(null),
+          isSupabaseConfigured ? loadSupabaseMessages().catch(() => [] as ChatMessage[]) : Promise.resolve([] as ChatMessage[]),
+          isSupabaseConfigured ? loadSupabasePhotos().catch(() => [] as MemoryPhoto[]) : Promise.resolve([] as MemoryPhoto[]),
+          isSupabaseConfigured ? loadSupabaseSongs().catch(() => [] as Song[]) : Promise.resolve([] as Song[]),
+        ]);
         if (!active) return;
+
+        // Firestore atua como backup econômico: só é lido no boot se o Supabase estiver indisponível ou vazio
+        let fireWorld: CloudWorldPayload | null = null;
+        let cloudPhotos: MemoryPhoto[] = [];
+        if (!supaWorld) {
+          [fireWorld, cloudPhotos] = await Promise.all([
+            loadCloudWorld().catch(() => null),
+            loadCloudPhotos().catch(() => [] as MemoryPhoto[]),
+          ]);
+          if (!active) return;
+        }
 
         // NEVER auto-reset on open! Only Gabriel's manual "Zerar para lançamento" button resets progress.
         const freshestWorld = pickFreshestWorld(supaWorld, fireWorld);
@@ -1536,7 +1608,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               applyCloudPayload(merged, false);
             }
           }
-          // Re-upload the complete merged state to Supabase + Firestore immediately
+          // Re-upload the complete merged state to Supabase + Firestore backup
           hasPendingLocalSyncRef.current = true;
           lastLocalMutationAtMsRef.current = Math.max(
             lastLocalMutationAtMsRef.current,
@@ -1587,6 +1659,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         }
         flushPendingMediaQueue();
 
+        // Se houver fotos reais inline em couple_worlds e o Storage/couple_photos estiverem prontos, migra com segurança
+        const worldInlinePhotos = filterRealCouplePhotos(freshestWorld?.customPhotos || []);
+        if (isSupabaseConfigured && worldInlinePhotos.length > 0 && !isSpectatorRef.current) {
+          void migrateInlinePhotosToStorage(worldInlinePhotos);
+        }
+
         setIsCloudSynced(true);
       } catch (err) {
         console.warn('Sincronização inicial aguardando:', err);
@@ -1610,12 +1688,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                 }
               }
             );
+          } else {
+            // Firestore listener só entra se o Supabase não estiver configurado (poupa cota diária gratuita)
+            unsubscribeFirestoreLive = subscribeCloudWorld((remoteWorld) => {
+              if (!active || !cloudHydratedRef.current) return;
+              applyCloudPayload(remoteWorld, true);
+            });
           }
-          // Always attach Firestore listener as live mirror backup (guarded by updatedAtMs)
-          unsubscribeFirestoreLive = subscribeCloudWorld((remoteWorld) => {
-            if (!active || !cloudHydratedRef.current) return;
-            applyCloudPayload(remoteWorld, true);
-          });
           unsubscribeMessagesLive = subscribeSupabaseMessages(
             (incomingMsg) => {
               if (!active) return;
@@ -1636,8 +1715,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               setChatMessages((prev) => prev.filter((m) => m.id !== deletedMsgId));
             }
           );
-          unsubscribePhotosLive = subscribeSupabasePhotos((remotePhotos) => {
-            if (!active || !remotePhotos.length) return;
+          unsubscribePhotosLive = subscribeSupabasePhotos((remotePhotos, eventType, deletedId) => {
+            if (!active) return;
+            if (eventType === 'DELETE' && deletedId) {
+              recordDeletedPhotoId(deletedId);
+              setPhotos((prev) => prev.filter((p) => p.id !== deletedId));
+              return;
+            }
+            if (!remotePhotos.length) return;
             const cleanRemote = filterRealCouplePhotos(remotePhotos);
             if (!cleanRemote.length) return;
             setPhotos((prev) => mergeInitialItems(cleanRemote, filterRealCouplePhotos(prev)));
@@ -1659,12 +1744,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const pendingPhotos = readPendingPhotosQueue();
       pendingPhotos.forEach((photo) => {
         if (!photo.url || photo.url.startsWith('idb://')) return;
-        upsertSupabasePhoto(photo)
-          .then((ok) => {
-            if (ok) dequeuePendingPhoto(photo.id);
+        ensurePhotoSyncedToSupabase(photo, isSpectatorRef.current ? 'Gabriel' : 'Samella')
+          .then((res) => {
+            if (res.uploadedToStorage && res.syncedPhoto.url.startsWith('http')) {
+              setPhotos((prev) => prev.map((p) => (p.id === res.syncedPhoto.id ? res.syncedPhoto : p)));
+            }
+            if (res.ok) {
+              dequeuePendingPhoto(photo.id);
+              if (res.syncedPhoto.url.startsWith('http')) {
+                saveCloudPhoto(res.syncedPhoto).catch(() => {});
+              }
+            }
           })
           .catch(() => {});
-        saveCloudPhoto(photo).catch(() => {});
       });
 
       const pendingSongs = readPendingSongsQueue();
@@ -3111,17 +3203,28 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const updatePhotoUrl = (id: string, url: string, title?: string) => {
     if (guardSpectator()) return;
+    let nextPhoto: MemoryPhoto | null = null;
     setPhotos((prev) =>
       prev.map((p) => {
         if (p.id !== id) return p;
         const updated = { ...p, url, title: title || p.title };
-        upsertSupabasePhoto(updated).catch(() => {});
-        if (!INITIAL_PHOTO_IDS.has(id) && !updated.url.startsWith('idb://')) {
-          saveCloudPhoto(updated).catch(() => {});
-        }
+        nextPhoto = updated;
         return updated;
       })
     );
+    if (nextPhoto) {
+      const captured: MemoryPhoto = nextPhoto;
+      ensurePhotoSyncedToSupabase(captured, 'Samella')
+        .then((res) => {
+          if (res.uploadedToStorage && res.syncedPhoto.url.startsWith('http')) {
+            setPhotos((prev) => prev.map((p) => (p.id === id ? res.syncedPhoto : p)));
+          }
+          if (!INITIAL_PHOTO_IDS.has(id) && res.syncedPhoto.url.startsWith('http')) {
+            saveCloudPhoto(res.syncedPhoto).catch(() => {});
+          }
+        })
+        .catch(() => {});
+    }
     showToast('Foto atualizada com sucesso!', 'camera');
   };
 
@@ -3158,6 +3261,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const addPhoto = (newPhotoData: Omit<MemoryPhoto, 'id' | 'index'>) => {
+    const incomingKey = getPhotoContentKey(newPhotoData.url || '');
+    if (incomingKey && photos.some((p) => getPhotoContentKey(p.url) === incomingKey)) {
+      showToast('Essa foto já está na galeria ♡', 'camera', undefined, {
+        title: 'Galeria',
+        targetView: 'fotos',
+      });
+      return;
+    }
     allowSpectatorWorldSaveRef.current = true;
     soundEngine.playSparkle();
     const uniqueSuffix = Math.random().toString(36).slice(2, 6);
@@ -3171,19 +3282,49 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       isFavorite: false,
       inHomeLoop: newPhotoData.inHomeLoop ?? true,
     };
-    setPhotos((prev) => [newPhoto, ...prev]);
+    setPhotos((prev) => {
+      if (incomingKey && prev.some((p) => getPhotoContentKey(p.url) === incomingKey)) return prev;
+      return [newPhoto, ...prev];
+    });
     if (newPhoto.url && !newPhoto.url.startsWith('idb://')) {
       enqueuePendingPhoto(newPhoto);
-      upsertSupabasePhoto(newPhoto)
-        .then((ok) => {
-          if (ok) dequeuePendingPhoto(newPhoto.id);
+      const addedBy = isSpectator ? 'Gabriel' : 'Samella';
+      ensurePhotoSyncedToSupabase(newPhoto, addedBy)
+        .then((res) => {
+          if (res.uploadedToStorage && res.syncedPhoto.url.startsWith('http')) {
+            setPhotos((prev) => prev.map((p) => (p.id === newPhoto.id ? res.syncedPhoto : p)));
+          }
+          if (res.ok) {
+            dequeuePendingPhoto(newPhoto.id);
+            showToast(
+              res.uploadedToStorage
+                ? 'Nova foto salva na nuvem do casal!'
+                : 'Nova foto salva na galeria do casal!',
+              'camera',
+              undefined,
+              { title: 'Galeria', targetView: 'fotos' }
+            );
+          } else {
+            showToast(
+              'Foto guardada e aguardando sincronização na nuvem.',
+              'camera',
+              undefined,
+              { title: 'Galeria', targetView: 'fotos' }
+            );
+          }
+          // Espelha no Firestore apenas metadados/links leves para proteger a cota gratuita
+          if (res.syncedPhoto.url.startsWith('http')) {
+            saveCloudPhoto(res.syncedPhoto).catch(() => {});
+          }
         })
-        .catch(() => {});
-      saveCloudPhoto(newPhoto).catch(() => {});
-      showToast('Nova foto salva na nuvem do casal!', 'camera', undefined, {
-        title: 'Galeria',
-        targetView: 'fotos',
-      });
+        .catch(() => {
+          showToast(
+            'Foto guardada e aguardando sincronização na nuvem.',
+            'camera',
+            undefined,
+            { title: 'Galeria', targetView: 'fotos' }
+          );
+        });
     } else {
       showToast('Foto salva neste aparelho.', 'camera', undefined, {
         title: 'Galeria',
@@ -3202,7 +3343,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (target?.url.startsWith('idb://')) {
       deleteMediaBlob(target.url).catch(() => {});
     }
-    deleteSupabasePhoto(id).catch(() => {});
+    recordDeletedPhotoId(id);
+    dequeuePendingPhoto(id);
+    deleteSupabasePhoto(id, target?.localPath).catch(() => {});
     if (!INITIAL_PHOTO_IDS.has(id)) {
       deleteCloudPhoto(id).catch(() => {});
     }
@@ -5663,13 +5806,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       };
     });
     if (!isSpectator) {
-      addCoins(rewardCoins, `Desafio de Foto aprovado! +${rewardXp} XP`);
+      addCoins(rewardCoins, `Foto do Dia aprovada! +${rewardXp} XP`);
       const xpRes = grantPlayerXp(rewardXp);
       logActivityEvent(
         'foto_desafio',
-        'Desafio de Foto aprovado pela IA!',
+        'Foto do Dia aprovada!',
         `${promptText} · +${rewardCoins} diamantes`,
-        { diamonds: rewardCoins, notifyTitle: 'Desafio de Foto' }
+        { diamonds: rewardCoins, notifyTitle: 'Foto do Dia' }
       );
       if (xpRes.leveledUp) {
         logActivityEvent(
@@ -5683,8 +5826,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         );
       }
     }
-    showToast(`Desafio aprovado pela IA! +${rewardCoins} diamantes e +${rewardXp} XP`, 'sparkles', undefined, {
-      title: 'Desafio de Foto',
+    showToast(`Foto aprovada! +${rewardCoins} diamantes e +${rewardXp} XP`, 'sparkles', undefined, {
+      title: 'Foto do Dia',
       targetView: 'inicio',
     });
   };

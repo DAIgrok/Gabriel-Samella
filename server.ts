@@ -188,7 +188,7 @@ async function startServer() {
     if (!apiKey) {
       res.status(503).json({
         configured: false,
-        error: 'A chave da IA no servidor ainda não está configurada nas variáveis de ambiente.',
+        error: 'Este recurso ainda não está configurado no servidor.',
       });
       return;
     }
@@ -260,7 +260,7 @@ async function startServer() {
         const reply = interaction.output_text?.trim();
         if (!reply) {
           res.status(502).json({
-            error: 'O servidor de IA não retornou resposta desta vez.',
+            error: 'Sem resposta desta vez. Tente novamente.',
           });
           return;
         }
@@ -277,7 +277,7 @@ async function startServer() {
       }
       console.error('[companion-chat]', err);
       res.status(502).json({
-        error: 'Não foi possível conectar ao serviço de IA no momento.',
+        error: 'Não foi possível conectar no momento. Tente novamente.',
       });
     }
   });
@@ -346,7 +346,7 @@ async function startServer() {
     if (!apiKey) {
       res.status(503).json({
         configured: false,
-        error: 'A verificação por IA não está disponível porque a chave do servidor ainda não foi configurada.',
+        error: 'Não deu para conferir agora. Tente novamente mais tarde.',
       });
       return;
     }
@@ -365,7 +365,7 @@ async function startServer() {
         'Responda sempre em português brasileiro com uma frase curta e clara no campo reason.';
 
       const timeoutController = new AbortController();
-      const timeoutHandle = setTimeout(() => timeoutController.abort(), 18_000);
+      const timeoutHandle = setTimeout(() => timeoutController.abort(), 25_000);
 
       try {
         const interaction = await Promise.race([
@@ -415,7 +415,7 @@ async function startServer() {
         const rawJson = interaction.output_text?.trim();
         if (!rawJson) {
           res.status(502).json({
-            error: 'A IA não retornou uma avaliação válida. Tente novamente.',
+            error: 'Não deu para conferir a foto agora. Tente novamente.',
           });
           return;
         }
@@ -426,7 +426,7 @@ async function startServer() {
           typeof parsed.reason === 'string' && parsed.reason.trim()
             ? parsed.reason.trim().slice(0, 220)
             : approved
-            ? 'Foto aprovada! Mandou muito bem no desafio.'
+            ? 'Foto aprovada! Mandou muito bem.'
             : 'A foto não pareceu combinar com o tema de hoje. Tente tirar outra!';
 
         res.json({ approved, reason });
@@ -436,12 +436,12 @@ async function startServer() {
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : '';
       if (errMsg === 'TIMEOUT') {
-        res.status(504).json({ error: 'Tempo limite esgotado ao aguardar a IA. Tente novamente.' });
+        res.status(504).json({ error: 'Demorou demais para conferir. Tente novamente ou pule por hoje.' });
         return;
       }
       console.error('[photo-challenge-verify]', err);
       res.status(502).json({
-        error: 'Não foi possível verificar a foto com a IA no momento. Tente novamente.',
+        error: 'Não deu para conferir a foto agora. Tente novamente ou pule por hoje.',
       });
     }
   });

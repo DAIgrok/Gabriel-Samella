@@ -12,6 +12,52 @@ export const SUPABASE_MESSAGES_TABLE = 'couple_messages';
 export const SUPABASE_PHOTOS_TABLE = 'couple_photos';
 export const SUPABASE_SONGS_TABLE = 'couple_songs';
 
+const DELETED_PHOTO_IDS_STORAGE_KEY = 'nm_deleted_photo_ids_v1';
+const MAX_DELETED_PHOTO_IDS = 80;
+
+export function readDeletedPhotoIds(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(DELETED_PHOTO_IDS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string').slice(0, MAX_DELETED_PHOTO_IDS) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeDeletedPhotoIds(ids: string[]): string[] {
+  const unique = Array.from(new Set(ids.filter(Boolean))).slice(0, MAX_DELETED_PHOTO_IDS);
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(DELETED_PHOTO_IDS_STORAGE_KEY, JSON.stringify(unique));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+  return unique;
+}
+
+export function recordDeletedPhotoId(photoId: string): string[] {
+  if (!photoId) return readDeletedPhotoIds();
+  return writeDeletedPhotoIds([photoId, ...readDeletedPhotoIds()]);
+}
+
+export function clearDeletedPhotoId(photoId: string): string[] {
+  if (!photoId) return readDeletedPhotoIds();
+  return writeDeletedPhotoIds(readDeletedPhotoIds().filter((id) => id !== photoId));
+}
+
+export function mergeRemoteDeletedPhotoIds(remoteIds?: unknown): Set<string> {
+  const local = readDeletedPhotoIds();
+  const incoming = Array.isArray(remoteIds)
+    ? remoteIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+    : [];
+  const merged = writeDeletedPhotoIds([...incoming, ...local]);
+  return new Set(merged);
+}
+
 interface CoupleWorldRow {
   world_id: string;
   journey_started: boolean;
@@ -137,7 +183,12 @@ function rowToCloudPayload(row: CoupleWorldRow): CloudWorldPayload {
       bestQuizScore: 0,
       ticTacToeWins: 0,
     },
-    customPhotos: full.customPhotos || [],
+    customPhotos: (() => {
+      const deletedSet = mergeRemoteDeletedPhotoIds(
+        (full as { deletedPhotoIds?: unknown }).deletedPhotoIds
+      );
+      return (full.customPhotos || []).filter((p) => p && !deletedSet.has(p.id));
+    })(),
     customSongs: full.customSongs || [],
     customQuizQuestions: full.customQuizQuestions,
     timeCapsules: full.timeCapsules,
@@ -204,9 +255,18 @@ function buildCompactFullState(input: SaveCloudInput): Partial<CloudWorldPayload
     if (p.isFavorite) phrasesState[p.id] = true;
   });
 
+  const deletedPhotoIds = readDeletedPhotoIds();
+  const deletedSet = new Set(deletedPhotoIds);
+
   const customPhotos = input.photos
-    .filter((p) => !input.initialPhotoIds.has(p.id) && !p.url.startsWith('idb://') && p.url.length < 180000)
-    .slice(0, 80);
+    .filter(
+      (p) =>
+        !input.initialPhotoIds.has(p.id) &&
+        !deletedSet.has(p.id) &&
+        !p.url.startsWith('idb://') &&
+        (!p.url.startsWith('data:') || p.url.length < 220000)
+    )
+    .slice(0, 120);
 
   const customSongs = input.songs
     .filter(
@@ -241,10 +301,11 @@ function buildCompactFullState(input: SaveCloudInput): Partial<CloudWorldPayload
     missionsState: input.missionsState,
     ...(input.playerProgression ? { playerProgression: input.playerProgression } : {}),
     ...(input.dailyProgress ? { dailyProgress: input.dailyProgress } : {}),
+    ...(deletedPhotoIds.length > 0 ? { deletedPhotoIds } : {}),
     updatedAtMs: input.updatedAtMs ?? Date.now(),
     ...(input.legacyResetBackup ? { legacyResetBackup: input.legacyResetBackup } : {}),
     ...(input.launchResetId ? { launchResetId: input.launchResetId } : {}),
-  };
+  } as Partial<CloudWorldPayload>;
 }
 
 let lastSavedWorldSignature = '';
@@ -272,7 +333,13 @@ export function buildWorldSignature(input: SaveCloudInput): string {
     missions: input.missionsState,
     playerProgression: input.playerProgression,
     dailyProgress: input.dailyProgress,
-    photosCount: input.photos.length,
+    photosSig: input.photos.map(
+      (p) =>
+        `${p.id}:${p.isFavorite ? 1 : 0}:${p.inHomeLoop ? 1 : 0}:${p.title || ''}:${
+          p.url.startsWith('http') ? p.url : p.url.length
+        }`
+    ),
+    deletedPhotosCount: readDeletedPhotoIds().length,
     songsCount: input.songs.length,
     quizCount: input.customQuizQuestions.length,
     capsulesCount: input.timeCapsules.length,
@@ -298,10 +365,13 @@ export async function loadSupabaseWorld(): Promise<CloudWorldPayload | null> {
   return rowToCloudPayload(data as CoupleWorldRow);
 }
 
-export async function saveSupabaseWorld(input: SaveCloudInput): Promise<boolean> {
+export async function saveSupabaseWorld(input: SaveCloudInput, force = false): Promise<boolean> {
   if (!supabase || !isSupabaseConfigured) return false;
 
   const sig = buildWorldSignature(input);
+  if (!force && sig === lastSavedWorldSignature) {
+    return true;
+  }
 
   const storeItemsState: CoupleWorldRow['store_items_state'] = {};
   const purchasedStoreIds: string[] = [];
@@ -978,6 +1048,132 @@ function rowToMemoryPhoto(row: CouplePhotoRow): MemoryPhoto {
   };
 }
 
+const SUPABASE_PHOTO_STORAGE_PREFIX = 'storage:couple_media:';
+let couplePhotosTableAvailable: boolean | null = null;
+let coupleMediaBucketAvailable: boolean | null = null;
+
+function dataUrlToBlob(dataUrl: string): { blob: Blob; ext: string; contentType: string } | null {
+  try {
+    const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+    if (!match) return null;
+    const contentType = match[1].toLowerCase();
+    const base64 = match[2];
+    const byteChars = atob(base64);
+    const bytes = new Uint8Array(byteChars.length);
+    for (let i = 0; i < byteChars.length; i++) {
+      bytes[i] = byteChars.charCodeAt(i);
+    }
+    const ext = contentType.includes('png')
+      ? 'png'
+      : contentType.includes('webp')
+      ? 'webp'
+      : contentType.includes('gif')
+      ? 'gif'
+      : 'jpg';
+    return { blob: new Blob([bytes], { type: contentType }), ext, contentType };
+  } catch {
+    return null;
+  }
+}
+
+export async function checkSupabasePhotosReady(): Promise<{
+  tableReady: boolean;
+  bucketReady: boolean;
+}> {
+  if (!supabase || !isSupabaseConfigured) {
+    return { tableReady: false, bucketReady: false };
+  }
+  try {
+    const { error } = await supabase
+      .from(SUPABASE_PHOTOS_TABLE)
+      .select('id')
+      .eq('world_id', COUPLE_WORLD_ID)
+      .limit(1);
+    couplePhotosTableAvailable = !error;
+  } catch {
+    couplePhotosTableAvailable = false;
+  }
+
+  try {
+    const { error } = await supabase.storage.from(SUPABASE_MEDIA_BUCKET).list('photos', { limit: 1 });
+    coupleMediaBucketAvailable = !error;
+  } catch {
+    coupleMediaBucketAvailable = false;
+  }
+
+  return {
+    tableReady: Boolean(couplePhotosTableAvailable),
+    bucketReady: Boolean(coupleMediaBucketAvailable),
+  };
+}
+
+export async function uploadSupabasePhotoDataUrl(
+  photoId: string,
+  dataUrl: string
+): Promise<{ publicUrl: string | null; storagePath: string | null; error?: string }> {
+  if (!supabase || !isSupabaseConfigured) {
+    return { publicUrl: null, storagePath: null, error: 'Supabase não configurado.' };
+  }
+  if (coupleMediaBucketAvailable === false) {
+    return { publicUrl: null, storagePath: null, error: 'Bucket couple_media ainda não criado.' };
+  }
+  const parsed = dataUrlToBlob(dataUrl);
+  if (!parsed) {
+    return { publicUrl: null, storagePath: null, error: 'Formato de imagem inválido.' };
+  }
+  const safeKey = photoId.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 64);
+  const storagePath = `photos/${safeKey}.${parsed.ext}`;
+
+  const uploaded = await uploadSupabaseMediaFile(
+    'photos',
+    safeKey,
+    parsed.blob,
+    parsed.ext,
+    parsed.contentType
+  );
+
+  if (!uploaded.publicUrl) {
+    if (uploaded.error && /bucket.*not found|404/i.test(uploaded.error)) {
+      coupleMediaBucketAvailable = false;
+    }
+    return { publicUrl: null, storagePath: null, error: uploaded.error };
+  }
+
+  coupleMediaBucketAvailable = true;
+  return {
+    publicUrl: uploaded.publicUrl,
+    storagePath: `${SUPABASE_PHOTO_STORAGE_PREFIX}${storagePath}`,
+  };
+}
+
+export async function ensurePhotoSyncedToSupabase(
+  photo: MemoryPhoto,
+  addedBy = 'Casal'
+): Promise<{ ok: boolean; syncedPhoto: MemoryPhoto; uploadedToStorage: boolean }> {
+  if (!supabase || !isSupabaseConfigured || !photo.url || photo.url.startsWith('idb://')) {
+    return { ok: false, syncedPhoto: photo, uploadedToStorage: false };
+  }
+
+  let candidate: MemoryPhoto = photo;
+  let uploadedToStorage = false;
+
+  if (photo.url.startsWith('data:image/')) {
+    const upload = await uploadSupabasePhotoDataUrl(photo.id, photo.url);
+    if (upload.publicUrl) {
+      candidate = {
+        ...photo,
+        url: upload.publicUrl,
+        localPath: upload.storagePath || photo.localPath,
+        sourceType: photo.sourceType || 'upload',
+      };
+      uploadedToStorage = true;
+    }
+  }
+
+  const ok = await upsertSupabasePhoto(candidate, addedBy);
+  return { ok, syncedPhoto: candidate, uploadedToStorage };
+}
+
 export async function loadSupabasePhotos(): Promise<MemoryPhoto[]> {
   if (!supabase || !isSupabaseConfigured) return [];
   const { data, error } = await supabase
@@ -985,12 +1181,14 @@ export async function loadSupabasePhotos(): Promise<MemoryPhoto[]> {
     .select('*')
     .eq('world_id', COUPLE_WORLD_ID)
     .order('photo_index', { ascending: true })
-    .limit(200);
+    .limit(250);
 
   if (error) {
+    couplePhotosTableAvailable = false;
     console.warn('Supabase loadSupabasePhotos aviso:', error.message);
     return [];
   }
+  couplePhotosTableAvailable = true;
   return ((data || []) as CouplePhotoRow[]).map(rowToMemoryPhoto);
 }
 
@@ -998,12 +1196,15 @@ export async function upsertSupabasePhoto(photo: MemoryPhoto, addedBy = 'Casal')
   if (!supabase || !isSupabaseConfigured || !photo.url || photo.url.startsWith('idb://')) {
     return false;
   }
+  if (couplePhotosTableAvailable === false) {
+    return false;
+  }
 
   const row = {
     id: photo.id,
     world_id: COUPLE_WORLD_ID,
     photo_index: photo.index,
-    title: photo.title || 'Memória ♡',
+    title: photo.title || '',
     subtitle: photo.subtitle || '',
     date_label: photo.date || '',
     url: photo.url,
@@ -1020,14 +1221,33 @@ export async function upsertSupabasePhoto(photo: MemoryPhoto, addedBy = 'Casal')
     .upsert(row, { onConflict: 'id' });
 
   if (error) {
+    if (/not find the table|does not exist|404/i.test(error.message)) {
+      couplePhotosTableAvailable = false;
+    }
     console.warn('Supabase upsertSupabasePhoto aviso:', error.message);
     return false;
   }
+  couplePhotosTableAvailable = true;
   return true;
 }
 
-export async function deleteSupabasePhoto(photoId: string): Promise<boolean> {
+export async function deleteSupabasePhoto(
+  photoId: string,
+  localPath?: string
+): Promise<boolean> {
   if (!supabase || !isSupabaseConfigured) return false;
+
+  if (localPath?.startsWith(SUPABASE_PHOTO_STORAGE_PREFIX)) {
+    const storagePath = localPath.slice(SUPABASE_PHOTO_STORAGE_PREFIX.length);
+    if (storagePath) {
+      await supabase.storage
+        .from(SUPABASE_MEDIA_BUCKET)
+        .remove([storagePath])
+        .catch(() => {});
+    }
+  }
+
+  if (couplePhotosTableAvailable === false) return false;
   const { error } = await supabase.from(SUPABASE_PHOTOS_TABLE).delete().eq('id', photoId);
   if (error) {
     console.warn('Supabase deleteSupabasePhoto aviso:', error.message);
@@ -1037,7 +1257,7 @@ export async function deleteSupabasePhoto(photoId: string): Promise<boolean> {
 }
 
 export function subscribeSupabasePhotos(
-  onPhotoChange: (photos: MemoryPhoto[]) => void
+  onPhotoChange: (photos: MemoryPhoto[], eventType?: string, deletedId?: string) => void
 ): () => void {
   if (!supabase || !isSupabaseConfigured) return () => {};
   const channel = supabase
@@ -1045,9 +1265,14 @@ export function subscribeSupabasePhotos(
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: SUPABASE_PHOTOS_TABLE, filter: `world_id=eq.${COUPLE_WORLD_ID}` },
-      async () => {
+      async (payload) => {
+        const eventType = payload.eventType;
+        const deletedId =
+          eventType === 'DELETE'
+            ? (payload.old as { id?: string } | undefined)?.id
+            : undefined;
         const latest = await loadSupabasePhotos();
-        onPhotoChange(latest);
+        onPhotoChange(latest, eventType, deletedId);
       }
     )
     .subscribe();
@@ -1187,7 +1412,7 @@ export async function uploadSupabaseAudioFile(
 }
 
 export async function uploadSupabaseMediaFile(
-  folder: 'perolas' | 'challenges',
+  folder: 'perolas' | 'challenges' | 'photos',
   itemKey: string,
   blob: Blob,
   ext: string,
