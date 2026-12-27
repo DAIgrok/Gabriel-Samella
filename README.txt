@@ -2786,6 +2786,7 @@ Correções aplicadas nesta etapa:
 - src/hooks/useWeatherState.tsx agora limita a consulta Open-Meteo a 8 segundos, valida a resposta antes de substituir o estado e preserva o último clima válido quando a API falha.
 - src/App.tsx não contabiliza mais a visita ao Aquário como missão diária enquanto o módulo estiver bloqueado por nível.
 - src/context/AppContext.tsx valida valores de diamantes para impedir entradas negativas/NaN, impede gastos negativos e usa a data local do aparelho para o limite diário de recompensas dos jogos.
+- Cápsulas do Tempo e eventos do Calendário agora registram a data local, evitando que o horário UTC grave o dia seguinte antes da meia-noite em São Paulo.
 - Chat sazonal alinhado para gemini-helium no servidor local e na função Vercel; o Google AI Developers Forum informou que Helium é a opção recomendada para chamadas por API key no Free Tier após Hydrogen apresentar indisponibilidade nesse cenário.
 - src/App.tsx agora carrega as telas de recursos sob demanda (React.lazy/Suspense); o módulo 3D sazonal também é carregado somente quando necessário. Isso reduz o JavaScript inicial e posterga o chunk Three.js até uma tela/mascote 3D ser realmente solicitado.
 - O timeout da verificação de foto foi alinhado para 18 segundos no servidor, abaixo do limite de 22 segundos do navegador, evitando que o cliente encerre a requisição antes de receber o erro controlado.
