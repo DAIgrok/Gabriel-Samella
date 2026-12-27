@@ -1,4 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
 import type { ApiRequest, ApiResponse } from '../../api-shared';
 import { createRateLimiter, getClientIp, readJsonBody, sendJson } from '../../api-shared';
 
@@ -62,11 +61,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     return;
   }
 
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
-
   const systemInstruction =
     'Você é o juiz divertido, justo e sincero do "Desafio de Foto do Dia" do aplicativo romântico "Nosso Mundo". ' +
     'Avalie se a foto tirada ao vivo realmente corresponde ao tema pedido. ' +
@@ -76,6 +70,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
   try {
+    // Load the AI SDK only for a valid POST with a configured key.
+    const { GoogleGenAI } = await import('@google/genai');
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+
     const timeout = new Promise<never>((_, reject) => {
       timeoutHandle = setTimeout(() => reject(new Error('TIMEOUT')), 18_000);
     });
