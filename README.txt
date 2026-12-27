@@ -2779,11 +2779,14 @@ Estado verificado no repositório e na hospedagem:
 - A árvore do repositório contém 140 arquivos em src; a auditoria deve continuar por módulos e fluxos, sem tratar o build verde como prova de funcionamento total.
 
 Correções aplicadas nesta etapa:
-- Criado api/_shared.ts para normalizar respostas JSON, IP de origem, leitura do body e limite de requisições dos handlers Vercel.
+- Criado api-shared.ts (fora da pasta api para não ser interpretado como endpoint público) para normalizar respostas JSON, IP de origem, leitura do body e limite de requisições dos handlers Vercel.
 - Criado api/companion/chat.ts para publicar a rota POST /api/companion/chat no runtime de funções da Vercel.
 - Criado api/photo-challenge/verify.ts para publicar a rota POST /api/photo-challenge/verify, com limite de body de 4 MB, validação de MIME/base64, limite de tentativas e aprovação estrita somente quando approved === true.
 - Corrigido o caminho de importação do helper compartilhado na rota de desafio de fotos.
 - src/hooks/useWeatherState.tsx agora limita a consulta Open-Meteo a 8 segundos, valida a resposta antes de substituir o estado e preserva o último clima válido quando a API falha.
+- src/App.tsx não contabiliza mais a visita ao Aquário como missão diária enquanto o módulo estiver bloqueado por nível.
+- src/context/AppContext.tsx valida valores de diamantes para impedir entradas negativas/NaN, impede gastos negativos e usa a data local do aparelho para o limite diário de recompensas dos jogos.
+- Chat sazonal alinhado para gemini-helium no servidor local e na função Vercel; o Google AI Developers Forum informou que Helium é a opção recomendada para chamadas por API key no Free Tier após Hydrogen apresentar indisponibilidade nesse cenário.
 
 Pendências de integração identificadas (não preencher com valores inventados):
 - O projeto Vercel não possui variáveis de ambiente cadastradas. Portanto GEMINI_API_KEY está ausente na Vercel; as duas funções de IA responderão com 503 configurado=false até que a chave seja adicionada como segredo no ambiente Production (e Preview/Development se desejado). Nunca colocar essa chave em VITE_ ou NEXT_PUBLIC_.
