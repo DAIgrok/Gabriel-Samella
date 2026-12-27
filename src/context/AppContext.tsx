@@ -946,7 +946,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const cloudHydratedRef = useRef(false);
   // A failed cloud read must never be mistaken for an empty world and overwrite saved progress.
-  const cloudPersistenceReadyRef = useRef(Boolean(initialSnap));
+  const cloudPersistenceReadyRef = useRef(false);
   const isApplyingRemoteRef = useRef(false);
   const lastSyncedSignatureRef = useRef<string>('');
   const lastAppliedUpdatedAtMsRef = useRef<number>(initialSnap?.updatedAtMs ?? 0);
@@ -1560,9 +1560,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
         // Firestore atua como backup econômico: só é lido no boot se o Supabase estiver indisponível ou vazio
         let fireWorld: CloudWorldPayload | null = null;
-        let fireWorldStatus: 'loaded' | 'missing' | 'unavailable' = isSupabaseConfigured
-          ? 'unavailable'
-          : 'unavailable';
+        let fireWorldStatus: 'loaded' | 'missing' | 'unavailable' = 'unavailable';
         let cloudPhotos: MemoryPhoto[] = [];
         if (!supaWorld) {
           const [fireWorldResult, loadedPhotos] = await Promise.all([
@@ -1684,7 +1682,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
         // Only allow writes after a real snapshot, a durable local backup, or a confirmed first-run empty database.
         const hasTrustedWorld = Boolean(
-          freshestWorld || localSnap || fireWorldStatus === 'missing'
+          freshestWorld || (!isSupabaseConfigured && fireWorldStatus === 'missing')
         );
         cloudPersistenceReadyRef.current = hasTrustedWorld;
         setIsCloudSynced(hasTrustedWorld);
