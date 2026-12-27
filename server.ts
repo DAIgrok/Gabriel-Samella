@@ -241,7 +241,7 @@ async function startServer() {
       try {
         const interaction = await Promise.race([
           ai.interactions.create({
-            model: 'gemini-4-hydrogen',
+            model: 'gemini-helium',
             input: promptInput,
             system_instruction: systemInstruction,
             generation_config: {
