@@ -2765,3 +2765,35 @@ COMPLEMENTO — ATALHOS DA HOME E CICLO DIA/NOITE:
 - Os destaques de Roleta, Planos, Calendário e expansão da Home já utilizam o wrapper existente.
 - O derretimento e o brilho de borda agora exigem simultaneamente clima clear e is_day=true. Em noite limpa, o efeito de calor é desligado e permanece apenas a atmosfera noturna.
 - Arquivos adicionais alterados: src/components/HomeView.tsx, src/components/weather/MeltButtonWrapper.tsx.
+
+
+============================================================
+AUDITORIA TÉCNICA E CORREÇÕES — 27/12/2026
+============================================================
+
+Estado verificado no repositório e na hospedagem:
+- Branch de produção: main.
+- Projeto Vercel: nosso-mundo (framework Vite; publicação estática em dist).
+- O pipeline do GitHub já executava TypeScript (npm run lint) e build de produção.
+- A consulta de erros agrupados da Vercel não encontrou erros de runtime nos últimos 7 dias. O plano Hobby não disponibilizou logs detalhados para a janela consultada.
+- A árvore do repositório contém 140 arquivos em src; a auditoria deve continuar por módulos e fluxos, sem tratar o build verde como prova de funcionamento total.
+
+Correções aplicadas nesta etapa:
+- Criado api/_shared.ts para normalizar respostas JSON, IP de origem, leitura do body e limite de requisições dos handlers Vercel.
+- Criado api/companion/chat.ts para publicar a rota POST /api/companion/chat no runtime de funções da Vercel.
+- Criado api/photo-challenge/verify.ts para publicar a rota POST /api/photo-challenge/verify, com limite de body de 4 MB, validação de MIME/base64, limite de tentativas e aprovação estrita somente quando approved === true.
+- Corrigido o caminho de importação do helper compartilhado na rota de desafio de fotos.
+- src/hooks/useWeatherState.tsx agora limita a consulta Open-Meteo a 8 segundos, valida a resposta antes de substituir o estado e preserva o último clima válido quando a API falha.
+
+Pendências de integração identificadas (não preencher com valores inventados):
+- O projeto Vercel não possui variáveis de ambiente cadastradas. Portanto GEMINI_API_KEY está ausente na Vercel; as duas funções de IA responderão com 503 configurado=false até que a chave seja adicionada como segredo no ambiente Production (e Preview/Development se desejado). Nunca colocar essa chave em VITE_ ou NEXT_PUBLIC_.
+- O frontend lê NEXT_PUBLIC_SUPABASE_URL / VITE_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY / VITE_SUPABASE_ANON_KEY. Nenhuma variável está cadastrada no projeto Vercel, então isSupabaseConfigured é false na build atual e o aplicativo utiliza o caminho alternativo Firestore.
+- O projeto Supabase Gabriel-samella está ativo e possui couple_worlds e couple_messages. RLS está habilitado, porém as políticas existentes dão ALL para anon e authenticated com qual=true e with_check=true. Não publicar a chave Supabase no frontend antes de revisar o modelo de autorização; isso permitiria leitura e alteração pública dos dados. A integração Supabase permanece intencionalmente não ativada nesta etapa.
+- A configuração Vercel é Vite estático e não contém api/ na versão anterior. Os handlers agora existem no repositório; é necessário confirmar o resultado do build/deploy e testar os endpoints após configurar o segredo Gemini.
+- A rota /glb/:filename existe apenas no servidor Express server.ts e não há referência literal atual a ela nos módulos de tela inspecionados. Não criar rewrite/handler adicional sem confirmar um consumidor ativo.
+
+Limites da validação:
+- Não foi realizado teste físico em Android/iOS nem teste visual automatizado de todas as telas.
+- Não declarar loja, chat, mídia, jogos, 3D, sincronização ou todos os botões como validados apenas por TypeScript/build.
+- Continuar auditoria por área: inicialização/navegação, fotos/mídia, música, chat/chamadas, loja/moedas/inventário, jogos/recompensas, calendário/metas/conquistas, pet/casa/árvore/aquário (mantendo pet/casa/árvore em manutenção conforme decisão do usuário), integrações e responsividade.
+- Preservar todos os dados e não alterar autenticação, PINs, permissões ou regras de acesso sem autorização explícita.
