@@ -1,4 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
 import type { ApiRequest, ApiResponse } from '../../api-shared';
 import { createRateLimiter, getClientIp, readJsonBody, sendJson } from '../../api-shared';
 
@@ -73,13 +72,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         .join('\n') + '\n'
     : '';
 
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
-
   let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
   try {
+    // Load the AI SDK only for a valid POST with a configured key.
+    const { GoogleGenAI } = await import('@google/genai');
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+
     const timeout = new Promise<never>((_, reject) => {
       timeoutHandle = setTimeout(() => reject(new Error('TIMEOUT')), 14_000);
     });
