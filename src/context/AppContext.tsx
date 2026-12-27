@@ -2916,24 +2916,27 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, []);
 
   const addCoins = (amount: number, reason?: string, targetView?: ExtendedView) => {
-    if (isSpectator || amount <= 0) return;
+    if (isSpectator || !Number.isFinite(amount) || amount <= 0) return;
+    const safeAmount = Math.round(amount);
+    if (safeAmount <= 0) return;
     soundEngine.playSparkle();
     setJourneyStarted(true);
-    setCoins((prev) => prev + amount);
+    setCoins((prev) => prev + safeAmount);
     showToast(
-      reason ? `${reason} (+${amount})` : `Você ganhou ${amount} diamantes.`,
+      reason ? `${reason} (+${safeAmount})` : `Você ganhou ${safeAmount} diamantes.`,
       'diamond',
-      amount,
+      safeAmount,
       { targetView: targetView || 'loja' }
     );
   };
 
   const spendCoins = (amount: number): boolean => {
-    if (guardSpectator()) return false;
-    if (coins >= amount) {
+    if (guardSpectator() || !Number.isFinite(amount) || amount <= 0) return false;
+    const safeAmount = Math.ceil(amount);
+    if (coins >= safeAmount) {
       soundEngine.playSparkle();
       setJourneyStarted(true);
-      setCoins((prev) => prev - amount);
+      setCoins((prev) => Math.max(0, prev - safeAmount));
       return true;
     }
     showToast('Diamantes insuficientes! Complete momentos ou minigames para ganhar.', 'diamond');
@@ -4793,7 +4796,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     const now = Date.now();
-    const todayKey = new Date().toISOString().split('T')[0];
+    if (!gameId || !Number.isFinite(baseDiamonds) || baseDiamonds <= 0) {
+      return { rewarded: 0, capped: false };
+    }
+
+    const todayKey = getTodayDateKey();
     const sameDay = gameRecords.dailyPlayDate === todayKey;
     const prevCounts = sameDay ? gameRecords.dailyRewardsCount || {} : {};
     const prevTimestamps = sameDay ? gameRecords.lastRewardAt || {} : {};
@@ -4803,7 +4810,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const maxDailyRewardsPerGame = 2;
 
     const nextGamesCount = (gameRecords.gamesPlayed || 0) + 1;
-    const nextHighest = Math.max(gameRecords.highestScore || 0, score ?? 0);
+    const safeScore = typeof score === 'number' && Number.isFinite(score) ? score : 0;
+    const nextHighest = Math.max(gameRecords.highestScore || 0, safeScore);
 
     if (countToday >= maxDailyRewardsPerGame) {
       setGameRecords((prev) => ({
