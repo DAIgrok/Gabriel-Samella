@@ -86,7 +86,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
     const interaction = await Promise.race([
       ai.interactions.create({
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-helium',
         input: `${historyTranscript}${rawPerson}: ${rawMessage}`,
         system_instruction: systemInstruction,
         generation_config: {
