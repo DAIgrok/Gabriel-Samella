@@ -9,17 +9,6 @@ import { FloatingCoupleChat } from './components/FloatingCoupleChat';
 import { FloatingMissionsMenu } from './components/FloatingMissionsMenu';
 import { ChatCallModal } from './components/ChatCallModal';
 import { HomeView } from './components/HomeView';
-import { LettersView } from './components/views/LettersView';
-import { PhotosView } from './components/views/PhotosView';
-import { MusicView } from './components/views/MusicView';
-import { PhrasesView } from './components/views/PhrasesView';
-import { AchievementsView } from './components/views/AchievementsView';
-import { GamesView } from './components/views/GamesView';
-import { StoreView } from './components/views/StoreView';
-import { ChatView } from './components/views/ChatView';
-import { ProfileView } from './components/views/ProfileView';
-import { GoalsView } from './components/views/GoalsView';
-import { CalendarView } from './components/views/CalendarView';
 import { EasterEggModal } from './components/EasterEggModal';
 import { HeartRain } from './components/HeartRain';
 import { AmbientParticlesCanvas } from './components/AmbientParticlesCanvas';
@@ -27,16 +16,11 @@ import { WeatherEffectsOverlay } from './components/weather/WeatherEffectsOverla
 import { WeatherProvider } from './hooks/useWeatherState';
 import { SeasonalDecorOverlay } from './components/SeasonalDecorOverlay';
 import { Sidebar } from './components/Sidebar';
-import { AquariumView } from './components/views/AquariumView';
-import { MissionsView } from './components/views/MissionsView';
 import { MaintenanceView } from './components/views/MaintenanceView';
-import { AdminSettingsModal } from './components/views/AdminSettingsModal';
 import { PhotoVisualizerModal } from './components/PhotoVisualizerModal';
 import { PermissionsModal } from './components/PermissionsModal';
 import { FivemNotificationStack } from './components/FivemNotificationStack';
 import { UpdateNoticeModal } from './components/UpdateNoticeModal';
-import { PerolasView } from './components/views/PerolasView';
-import { PerguntasView } from './components/views/PerguntasView';
 import { DailyQuestionPopup } from './components/DailyQuestionPopup';
 import { PhotoChallengeModal } from './components/PhotoChallengeModal';
 import { SaudadeOvertakeBanner } from './components/SaudadeOvertakeBanner';
@@ -46,6 +30,30 @@ import { usePlayerLevel } from './hooks/usePlayerLevel';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
 import { trackDailyAction } from './utils/progressionSystem';
+
+// Keep the first screen lean; load feature modules only when the user opens them.
+const LettersView = React.lazy(() => import('./components/views/LettersView').then((m) => ({ default: m.LettersView })));
+const PhotosView = React.lazy(() => import('./components/views/PhotosView').then((m) => ({ default: m.PhotosView })));
+const MusicView = React.lazy(() => import('./components/views/MusicView').then((m) => ({ default: m.MusicView })));
+const PhrasesView = React.lazy(() => import('./components/views/PhrasesView').then((m) => ({ default: m.PhrasesView })));
+const AchievementsView = React.lazy(() => import('./components/views/AchievementsView').then((m) => ({ default: m.AchievementsView })));
+const GamesView = React.lazy(() => import('./components/views/GamesView').then((m) => ({ default: m.GamesView })));
+const StoreView = React.lazy(() => import('./components/views/StoreView').then((m) => ({ default: m.StoreView })));
+const ChatView = React.lazy(() => import('./components/views/ChatView').then((m) => ({ default: m.ChatView })));
+const ProfileView = React.lazy(() => import('./components/views/ProfileView').then((m) => ({ default: m.ProfileView })));
+const GoalsView = React.lazy(() => import('./components/views/GoalsView').then((m) => ({ default: m.GoalsView })));
+const CalendarView = React.lazy(() => import('./components/views/CalendarView').then((m) => ({ default: m.CalendarView })));
+const AquariumView = React.lazy(() => import('./components/views/AquariumView').then((m) => ({ default: m.AquariumView })));
+const MissionsView = React.lazy(() => import('./components/views/MissionsView').then((m) => ({ default: m.MissionsView })));
+const PerolasView = React.lazy(() => import('./components/views/PerolasView').then((m) => ({ default: m.PerolasView })));
+const PerguntasView = React.lazy(() => import('./components/views/PerguntasView').then((m) => ({ default: m.PerguntasView })));
+const AdminSettingsModal = React.lazy(() => import('./components/views/AdminSettingsModal').then((m) => ({ default: m.AdminSettingsModal })));
+
+const ViewLoadingFallback: React.FC = () => (
+  <div className="flex min-h-[42vh] items-center justify-center text-sm text-violet-100/65" role="status" aria-live="polite">
+    Carregando módulo...
+  </div>
+);
 
 const MainAppContent: React.FC = () => {
   const prefersReducedMotion = useReducedMotion();
@@ -235,6 +243,7 @@ const MainAppContent: React.FC = () => {
             }}
             className="w-full h-full will-change-[transform,opacity]"
           >
+            <React.Suspense fallback={<ViewLoadingFallback />}>
             {extendedView === 'inicio' && <HomeView />}
             {extendedView === 'cartas' && (canAccess('cartas') ? <LettersView /> : <LevelLockCard gateId="cartas" />)}
             {extendedView === 'fotos' && (canAccess('fotos') ? <PhotosView /> : <LevelLockCard gateId="fotos" />)}
@@ -256,6 +265,7 @@ const MainAppContent: React.FC = () => {
             {(extendedView === 'perfil' || extendedView === 'config') && (
               <ProfileView />
             )}
+            </React.Suspense>
           </motion.div>
         </AnimatePresence>
       </motion.div>
@@ -277,9 +287,11 @@ const MainAppContent: React.FC = () => {
 
       {/* Global Settings Modal (Gabriel Creator Only) */}
       <AnimatePresence>
-        {isSettingsOpen && isSpectator && (
-          <AdminSettingsModal onClose={() => setIsSettingsOpen(false)} />
-        )}
+        <React.Suspense fallback={null}>
+          {isSettingsOpen && isSpectator && (
+            <AdminSettingsModal onClose={() => setIsSettingsOpen(false)} />
+          )}
+        </React.Suspense>
       </AnimatePresence>
 
       {/* Global Device Permissions Modal */}
