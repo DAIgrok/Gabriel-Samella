@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Heart, Music, Check, Play, Trophy } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { MOOD_OPTIONS, MoodId } from '../../data/parelheirosDates';
 import { getTodayDateKey } from '../../utils/progressionSystem';
-import { SaudadeHeart3DStage } from '../3d/SaudadeHeart3DStage';
+const SaudadeHeart3DStage = React.lazy(() =>
+  import('../3d/SaudadeHeart3DStage').then((module) => ({ default: module.SaudadeHeart3DStage }))
+);
 
 type HubTab = 'agora' | 'trilha';
 
@@ -60,6 +62,29 @@ export const CoupleLivePulseBar: React.FC = () => {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [tapPops, setTapPops] = useState<TapPop[]>([]);
   const [tapSeq, setTapSeq] = useState(0);
+  const heartStageRef = useRef<HTMLDivElement | null>(null);
+  const [shouldLoadHeartStage, setShouldLoadHeartStage] = useState(false);
+
+  useEffect(() => {
+    const node = heartStageRef.current;
+    if (!node) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setShouldLoadHeartStage(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoadHeartStage(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '180px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
@@ -271,12 +296,40 @@ export const CoupleLivePulseBar: React.FC = () => {
                       </span>
                     </div>
 
-                    <SaudadeHeart3DStage
-                      leader={leader}
-                      tapSeq={tapSeq}
-                      onTap={handleTapDuel}
-                      reducedMotion={Boolean(prefersReducedMotion)}
-                    />
+                    <div ref={heartStageRef} className="w-28 h-28 sm:w-32 sm:h-32 mx-auto shrink-0">
+                      {shouldLoadHeartStage ? (
+                        <React.Suspense
+                          fallback={
+                            <button
+                              type="button"
+                              onClick={handleTapDuel}
+                              aria-label="Tocar coração de Saudade"
+                              className="w-full h-full rounded-full flex items-center justify-center bg-fuchsia-500/10 border border-fuchsia-300/20"
+                            >
+                              <Heart className="w-14 h-14 text-pink-300 fill-pink-300/25" />
+                            </button>
+                          }
+                        >
+                          <SaudadeHeart3DStage
+                            leader={leader}
+                            tapSeq={tapSeq}
+                            onTap={handleTapDuel}
+                            reducedMotion={Boolean(prefersReducedMotion)}
+                          />
+                        </React.Suspense>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleTapDuel}
+                          aria-label="Tocar coração de Saudade"
+                          data-no-button-glow
+                          data-no-sculpt
+                          className="w-full h-full rounded-full flex items-center justify-center bg-fuchsia-500/10 border border-fuchsia-300/20 shadow-[0_0_32px_rgba(217,70,239,0.16)] active:scale-95 transition-transform"
+                        >
+                          <Heart className="w-14 h-14 text-pink-300 fill-pink-300/25" />
+                        </button>
+                      )}
+                    </div>
 
                     <div className="text-right min-w-0">
                       <span className="text-[11px] text-purple-200/85 block truncate">
