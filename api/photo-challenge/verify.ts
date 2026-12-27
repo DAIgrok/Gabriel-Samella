@@ -77,7 +77,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
   try {
     const timeout = new Promise<never>((_, reject) => {
-      timeoutHandle = setTimeout(() => reject(new Error('TIMEOUT')), 25_000);
+      timeoutHandle = setTimeout(() => reject(new Error('TIMEOUT')), 18_000);
     });
 
     const interaction = await Promise.race([
