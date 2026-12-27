@@ -175,7 +175,7 @@ html[data-weather-day="false"] .nm-weather-godrays {
 }
 
 /* Subtle warm sunlit inner bottom rim when melting is active */
-html[data-weather="clear"] .weather-melt-button {
+html[data-weather="clear"][data-weather-day="true"] .weather-melt-button {
   box-shadow:
     0 18px 38px -14px rgba(232, 197, 137, 0.30),
     inset 0 1.5px 0 rgba(255, 250, 232, 0.62),
