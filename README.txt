@@ -2817,7 +2817,7 @@ AJUSTE VISUAL DO CLIMA — POÇA REMOVIDA
 
 CORREÇÃO DE PROTEÇÃO DO PROGRESSO — 27/12/2026
 - O bootstrap do Firestore agora diferencia documento ausente (primeiro uso confirmado) de leitura indisponível (offline, timeout ou cota).
-- O salvamento automático fica bloqueado enquanto não houver snapshot confiável da nuvem ou backup local durável. Uma falha de leitura não pode mais ser confundida com um mundo vazio e sobrescrever missões, conquistas, XP, níveis, fotos ou inventário.
+- O salvamento automático fica bloqueado até que uma leitura válida confirme o documento remoto existente ou confirme que o documento realmente não existe (primeiro uso). Um backup local isolado não autoriza sobrescrever a nuvem quando a leitura remota falha. Uma falha de leitura não pode mais ser confundida com um mundo vazio e sobrescrever missões, conquistas, XP, níveis, fotos ou inventário.
 - Quando o documento remoto chega pelo listener em tempo real, a sincronização é liberada e o estado remoto é aplicado.
 - A recuperação deve preservar o papel Samella (experiência completa) e Gabriel (espectador com ações limitadas); PINs e lógica de papéis não foram alterados.
 - A inspeção read-only do projeto Supabase Gabriel-samella encontrou um snapshot em couple_worlds com 2.538 XP, nível 5, 34 fotos, 18 registros de conquistas e 2 cápsulas. Isso confirma que existe uma cópia de progresso disponível no Supabase, mas ela não foi copiada por cima do Firestore: a aplicação de produção atualmente usa Firestore porque as variáveis Supabase não estão configuradas, e o projeto Supabase não possui políticas públicas de leitura/escrita. Nenhuma recuperação destrutiva foi executada.
