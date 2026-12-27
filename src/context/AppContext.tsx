@@ -4911,7 +4911,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const item: TimeCapsuleItem = {
       ...capsule,
       id: `capsule-${Date.now()}`,
-      createdAt: new Date().toISOString().split('T')[0],
+      createdAt: getTodayDateKey(),
     };
     setTimeCapsules((prev) => [item, ...prev]);
     showToast('Nova mensagem guardada na Cápsula do Tempo!', 'clock');
@@ -5984,7 +5984,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const newEvent: CalendarEvent = {
       ...ev,
       id: `cal-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-      createdAt: new Date().toISOString().split('T')[0],
+      createdAt: getTodayDateKey(),
     };
     setCalendarEvents((prev) => [newEvent, ...prev]);
     unlockAchievement('ach-cal-first');
