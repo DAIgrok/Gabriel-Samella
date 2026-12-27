@@ -70,7 +70,9 @@ function readCachedWeather(): CachedWeather | null {
         parsed.state === 'rain' ||
         parsed.state === 'storm' ||
         parsed.state === 'snow') &&
-      typeof parsed.fetchedAt === 'number'
+      typeof parsed.fetchedAt === 'number' &&
+      Number.isFinite(parsed.fetchedAt) &&
+      parsed.fetchedAt <= Date.now() + 60_000
     ) {
       return {
         state: parsed.state,
@@ -138,12 +140,15 @@ export const WeatherProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const controller = new AbortController();
     abortRef.current = controller;
 
+    const timeoutHandle = window.setTimeout(() => controller.abort(), 8_000);
+
     try {
       const res = await fetch(OPEN_METEO_URL, {
         signal: controller.signal,
         headers: { Accept: 'application/json' },
       });
       if (!res.ok) return;
+
       const data = (await res.json()) as {
         current?: {
           weather_code?: number;
@@ -154,27 +159,41 @@ export const WeatherProvider: React.FC<{ children: React.ReactNode }> = ({ child
       };
 
       const current = data?.current;
-      const nextState = mapWmoCodeToWeather(current?.weather_code, current?.precipitation);
+      // Do not replace a valid cached state with a malformed or incomplete response.
+      if (
+        !current ||
+        typeof current.weather_code !== 'number' ||
+        !Number.isFinite(current.weather_code) ||
+        (current.is_day !== 0 && current.is_day !== 1)
+      ) {
+        return;
+      }
+
+      const nextState = mapWmoCodeToWeather(current.weather_code, current.precipitation);
       const nextTemp =
-        typeof current?.temperature_2m === 'number' && Number.isFinite(current.temperature_2m)
+        typeof current.temperature_2m === 'number' && Number.isFinite(current.temperature_2m)
           ? Math.round(current.temperature_2m)
           : null;
-      const nextIsDay = current?.is_day === 1;
+      const nextIsDay = current.is_day === 1;
+      const fetchedAt = Date.now();
 
       const entry: CachedWeather = {
         state: nextState,
         temperatureC: nextTemp,
-        weatherCode: typeof current?.weather_code === 'number' ? current.weather_code : null,
+        weatherCode: current.weather_code,
         isDay: nextIsDay,
-        fetchedAt: now,
+        fetchedAt,
       };
-      lastFetchedRef.current = now;
+      lastFetchedRef.current = fetchedAt;
       setLiveWeather(nextState);
       setTemperatureC(nextTemp);
       setIsDay(nextIsDay);
       writeCachedWeather(entry);
     } catch {
-      // Fail softly: keep cached state or default 'clear'
+      // Keep the last known weather when the API is offline, slow, or malformed.
+    } finally {
+      window.clearTimeout(timeoutHandle);
+      if (abortRef.current === controller) abortRef.current = null;
     }
   }, []);
 
