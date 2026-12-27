@@ -286,13 +286,13 @@ const MainAppContent: React.FC = () => {
       <EasterEggModal />
 
       {/* Global Settings Modal (Gabriel Creator Only) */}
-      <AnimatePresence>
-        <React.Suspense fallback={null}>
+      <React.Suspense fallback={null}>
+        <AnimatePresence>
           {isSettingsOpen && isSpectator && (
             <AdminSettingsModal onClose={() => setIsSettingsOpen(false)} />
           )}
-        </React.Suspense>
-      </AnimatePresence>
+        </AnimatePresence>
+      </React.Suspense>
 
       {/* Global Device Permissions Modal */}
       <PermissionsModal />
