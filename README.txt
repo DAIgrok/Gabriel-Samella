@@ -2789,7 +2789,7 @@ Correções aplicadas nesta etapa:
 - src/context/AppContext.tsx valida valores de diamantes para impedir entradas negativas/NaN, impede gastos negativos e usa a data local do aparelho para o limite diário de recompensas dos jogos.
 - Cápsulas do Tempo e eventos do Calendário agora registram a data local, evitando que o horário UTC grave o dia seguinte antes da meia-noite em São Paulo.
 - Chat sazonal alinhado para gemini-helium no servidor local e na função Vercel; o Google AI Developers Forum informou que Helium é a opção recomendada para chamadas por API key no Free Tier após Hydrogen apresentar indisponibilidade nesse cenário.
-- src/App.tsx agora carrega as telas de recursos sob demanda (React.lazy/Suspense); o módulo 3D sazonal também é carregado somente quando necessário. Isso reduz o JavaScript inicial e posterga o chunk Three.js até uma tela/mascote 3D ser realmente solicitado.
+- src/App.tsx carrega as telas de recursos sob demanda (React.lazy/Suspense); o coração 3D do painel de saudade só é importado quando entra na área visível e o mascote 3D sazonal é adiado após o primeiro render. Isso posterga o chunk Three.js até uma experiência 3D ser realmente necessária.
 - O timeout da verificação de foto foi alinhado para 18 segundos no servidor, abaixo do limite de 22 segundos do navegador, evitando que o cliente encerre a requisição antes de receber o erro controlado.
 
 Pendências de integração identificadas (não preencher com valores inventados):
