@@ -399,11 +399,12 @@ export const HomeView: React.FC = () => {
 
       {/* 6. 4 Action Cards (Cartas, Jogos, Loja, Árvore) */}
       <section className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4">
+        <MeltButtonWrapper tone="gold" variant="card" className="w-full h-full">
         <motion.div
           whileHover={prefersReducedMotion ? undefined : { y: -3 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setExtendedView('cartas')}
-          className="relative rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
+          className="weather-melt-button relative rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
         >
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#6d28d9] to-[#e11d74] flex items-center justify-center text-white mb-3.5 shadow-[0_12px_24px_-8px_rgba(225,29,116,0.42),inset_0_1px_0_rgba(255,255,255,0.34)]">
             <Mail className="w-5 h-5 text-pink-50" />
@@ -413,12 +414,14 @@ export const HomeView: React.FC = () => {
             A parte mais especial do nosso mundo
           </p>
         </motion.div>
+        </MeltButtonWrapper>
 
+        <MeltButtonWrapper tone="chrome" variant="card" className="w-full h-full">
         <motion.div
           whileHover={prefersReducedMotion ? undefined : { y: -3 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setExtendedView('jogos')}
-          className="relative rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
+          className="weather-melt-button relative rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
         >
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#5b21b6] to-[#4f46e5] flex items-center justify-center text-white mb-3.5 shadow-[0_12px_24px_-8px_rgba(99,102,241,0.42),inset_0_1px_0_rgba(255,255,255,0.34)]">
             <Gamepad2 className="w-5 h-5 text-indigo-50" />
@@ -428,12 +431,14 @@ export const HomeView: React.FC = () => {
             Quiz, desafios e diversão a dois
           </p>
         </motion.div>
+        </MeltButtonWrapper>
 
+        <MeltButtonWrapper tone="rose" variant="card" className="w-full h-full">
         <motion.div
           whileHover={prefersReducedMotion ? undefined : { y: -3 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setExtendedView('loja')}
-          className="relative rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
+          className="weather-melt-button relative rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
         >
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#9d174d] to-[#e11d74] flex items-center justify-center text-white mb-3.5 shadow-[0_12px_24px_-8px_rgba(225,29,116,0.42),inset_0_1px_0_rgba(255,255,255,0.34)]">
             <ShoppingBag className="w-5 h-5 text-rose-50" />
@@ -443,12 +448,14 @@ export const HomeView: React.FC = () => {
             Vales reais de beijo, abraço e encontros
           </p>
         </motion.div>
+        </MeltButtonWrapper>
 
+        <MeltButtonWrapper tone="gold" variant="card" className="w-full h-full">
         <motion.div
           whileHover={prefersReducedMotion ? undefined : { y: -3 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setExtendedView('arvore')}
-          className="rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
+          className="weather-melt-button rounded-[26px] p-5 nm-surface-luxury flex flex-col items-center text-center cursor-pointer group"
         >
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#6d28d9] to-[#c026d3] flex items-center justify-center text-white mb-3.5 shadow-[0_12px_24px_-8px_rgba(192,38,211,0.38),inset_0_1px_0_rgba(255,255,255,0.34)]">
             <TreePine className="w-5 h-5 text-pink-50" />
@@ -458,6 +465,7 @@ export const HomeView: React.FC = () => {
             Em manutenção (progresso salvo)
           </p>
         </motion.div>
+        </MeltButtonWrapper>
       </section>
 
       {/* 6b. Collapsible Secondary Modules (keeps mobile Home clean & calm) */}
