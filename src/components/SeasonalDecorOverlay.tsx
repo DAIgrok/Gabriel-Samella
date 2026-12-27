@@ -54,10 +54,8 @@ export const SeasonalDecorOverlay: React.FC = () => {
   const chatHistoryRef = useRef<{ role: 'user' | 'assistant'; text: string }[]>([]);
 
   useEffect(() => {
-    if (!activeSeasonalEvent) {
-      setCanLoadMascot3D(false);
-      return;
-    }
+    setCanLoadMascot3D(false);
+    if (activeSeasonalEvent === 'normal') return;
     const timer = window.setTimeout(() => setCanLoadMascot3D(true), 900);
     return () => window.clearTimeout(timer);
   }, [activeSeasonalEvent]);
