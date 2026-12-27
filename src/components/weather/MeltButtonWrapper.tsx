@@ -96,8 +96,8 @@ export const MeltButtonWrapper: React.FC<MeltButtonWrapperProps> = ({
   className = '',
   disabled = false,
 }) => {
-  const { weather, prefersReducedMotion } = useWeather();
-  const showMelt = weather === 'clear' && !disabled;
+  const { weather, isDay, prefersReducedMotion } = useWeather();
+  const showMelt = weather === 'clear' && isDay && !disabled;
 
   const hostRef = useRef<HTMLDivElement | null>(null);
   const gooCanvasRef = useRef<HTMLCanvasElement | null>(null);
