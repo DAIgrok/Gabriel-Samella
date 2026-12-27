@@ -4,7 +4,11 @@ import { MessageCircle, Send, Sparkles, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { VISUAL_ASSETS } from '../data/visualAssets';
 import { pickNextSeasonalDialogue } from '../utils/seasonalEngine';
-import { SeasonalMascot3D, MascotPose } from './3d/SeasonalMascot3D';
+import type { MascotPose } from './3d/SeasonalMascot3D';
+
+const SeasonalMascot3D = React.lazy(() =>
+  import('./3d/SeasonalMascot3D').then((module) => ({ default: module.SeasonalMascot3D }))
+);
 import { SpecialDateFireworks } from './SpecialDateFireworks';
 import { DiamondGemIcon } from './icons/CustomIcons';
 
@@ -275,14 +279,16 @@ export const SeasonalDecorOverlay: React.FC = () => {
               <MessageCircle className="w-3.5 h-3.5" />
             </button>
 
-            <SeasonalMascot3D
-              kind={activeMascot}
-              pose={pose}
-              boostToken={boostToken}
-              reducedMotion={reducedMotion}
-              onTap={handleMascotTap}
-              className="w-[96px] h-[112px] sm:w-[116px] sm:h-[136px]"
-            />
+            <React.Suspense fallback={null}>
+              <SeasonalMascot3D
+                kind={activeMascot}
+                pose={pose}
+                boostToken={boostToken}
+                reducedMotion={reducedMotion}
+                onTap={handleMascotTap}
+                className="w-[96px] h-[112px] sm:w-[116px] sm:h-[136px]"
+              />
+            </React.Suspense>
           </div>
         </div>
       )}
