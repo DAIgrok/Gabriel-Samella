@@ -13,7 +13,10 @@ export const BackgroundSlideshow: React.FC = () => {
       (p) =>
         p.url &&
         !p.url.startsWith('/assets/img/') &&
-        (p.url.startsWith('http') || p.url.startsWith('data:') || p.url.startsWith('idb://'))
+        (p.url.startsWith('http') ||
+          p.url.startsWith('data:') ||
+          p.url.startsWith('idb://') ||
+          p.url.startsWith('/assets/aistudio/'))
     );
     const loopMarked = allValid.filter((p) => p.inHomeLoop !== false);
     return loopMarked.length > 0 ? loopMarked : allValid;

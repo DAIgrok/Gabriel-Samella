@@ -681,85 +681,147 @@ export function saveDailyProgress(progress: DailyProgressState, isRemote = false
 
 export function applyRemoteProgression(
   progression?: Partial<PlayerProgressionState> | null,
-  daily?: Partial<DailyProgressState> | null
+  daily?: Partial<DailyProgressState> | null,
+  options?: { authoritative?: boolean }
 ): void {
   if (typeof window === 'undefined') return;
+  const authoritative = Boolean(options?.authoritative);
   let changed = false;
 
   if (progression && typeof progression === 'object') {
-    const local = loadProgressionState();
-    const xp = Math.max(
-      0,
-      Math.round(Number(local.xp) || 0),
-      Math.round(Number(progression.xp) || 0)
-    );
-    const { level } = computeLevelFromXp(xp);
-    const remoteClaimDate =
-      typeof progression.lastClaimDate === 'string' ? progression.lastClaimDate : null;
-    const lastClaimDate =
-      local.lastClaimDate && remoteClaimDate
-        ? local.lastClaimDate >= remoteClaimDate
-          ? local.lastClaimDate
-          : remoteClaimDate
-        : local.lastClaimDate || remoteClaimDate;
+    if (authoritative) {
+      const xp = Math.max(0, Math.round(Number(progression.xp) || 0));
+      const { level } = computeLevelFromXp(xp);
+      const normalized: PlayerProgressionState = {
+        xp,
+        level,
+        streakDays: Math.max(0, Math.round(Number(progression.streakDays) || 0)),
+        lastClaimDate:
+          typeof progression.lastClaimDate === 'string' ? progression.lastClaimDate : null,
+        totalDailyClaimed: Math.max(0, Math.round(Number(progression.totalDailyClaimed) || 0)),
+        missionsHidden: Boolean(progression.missionsHidden),
+        retroBonusApplied: Boolean(progression.retroBonusApplied),
+      };
+      try {
+        window.localStorage.setItem(PROGRESSION_STORAGE_KEY, JSON.stringify(normalized));
+        changed = true;
+      } catch {
+        // ignore storage errors
+      }
+    } else {
+      const local = loadProgressionState();
+      const xp = Math.max(
+        0,
+        Math.round(Number(local.xp) || 0),
+        Math.round(Number(progression.xp) || 0)
+      );
+      const { level } = computeLevelFromXp(xp);
+      const remoteClaimDate =
+        typeof progression.lastClaimDate === 'string' ? progression.lastClaimDate : null;
+      const lastClaimDate =
+        local.lastClaimDate && remoteClaimDate
+          ? local.lastClaimDate >= remoteClaimDate
+            ? local.lastClaimDate
+            : remoteClaimDate
+          : local.lastClaimDate || remoteClaimDate;
 
-    const normalized: PlayerProgressionState = {
-      xp,
-      level,
-      streakDays: Math.max(
-        0,
-        Math.round(Number(local.streakDays) || 0),
-        Math.round(Number(progression.streakDays) || 0)
-      ),
-      lastClaimDate,
-      totalDailyClaimed: Math.max(
-        0,
-        Math.round(Number(local.totalDailyClaimed) || 0),
-        Math.round(Number(progression.totalDailyClaimed) || 0)
-      ),
-      missionsHidden:
-        progression.missionsHidden !== undefined
-          ? Boolean(progression.missionsHidden)
-          : local.missionsHidden,
-      retroBonusApplied: Boolean(local.retroBonusApplied || progression.retroBonusApplied),
-    };
-    try {
-      window.localStorage.setItem(PROGRESSION_STORAGE_KEY, JSON.stringify(normalized));
-      changed = true;
-    } catch {
-      // ignore storage errors
+      const normalized: PlayerProgressionState = {
+        xp,
+        level,
+        streakDays: Math.max(
+          0,
+          Math.round(Number(local.streakDays) || 0),
+          Math.round(Number(progression.streakDays) || 0)
+        ),
+        lastClaimDate,
+        totalDailyClaimed: Math.max(
+          0,
+          Math.round(Number(local.totalDailyClaimed) || 0),
+          Math.round(Number(progression.totalDailyClaimed) || 0)
+        ),
+        missionsHidden:
+          progression.missionsHidden !== undefined
+            ? Boolean(progression.missionsHidden)
+            : local.missionsHidden,
+        retroBonusApplied: Boolean(local.retroBonusApplied || progression.retroBonusApplied),
+      };
+      try {
+        window.localStorage.setItem(PROGRESSION_STORAGE_KEY, JSON.stringify(normalized));
+        changed = true;
+      } catch {
+        // ignore storage errors
+      }
     }
   }
 
+  const today = getTodayDateKey();
   if (daily && typeof daily === 'object' && typeof daily.dateKey === 'string') {
-    const today = getTodayDateKey();
     if (daily.dateKey === today) {
-      const localDaily = loadDailyProgress();
-      const mergedCounts: DailyProgressState['counts'] = { ...(localDaily.counts || {}) };
-      if (daily.counts && typeof daily.counts === 'object') {
-        Object.entries(daily.counts).forEach(([k, v]) => {
-          const key = k as keyof DailyProgressState['counts'];
-          mergedCounts[key] = Math.max(Number(mergedCounts[key]) || 0, Number(v) || 0);
-        });
+      if (authoritative) {
+        const cleanCounts: DailyProgressState['counts'] = {};
+        if (daily.counts && typeof daily.counts === 'object') {
+          Object.entries(daily.counts).forEach(([k, v]) => {
+            const key = k as keyof DailyProgressState['counts'];
+            cleanCounts[key] = Math.max(0, Number(v) || 0);
+          });
+        }
+        const normalizedDaily: DailyProgressState = {
+          dateKey: today,
+          counts: cleanCounts,
+          visitedTabs: Array.isArray(daily.visitedTabs)
+            ? Array.from(new Set(daily.visitedTabs)).slice(0, 40)
+            : [],
+          claimedIds: Array.isArray(daily.claimedIds)
+            ? Array.from(new Set(daily.claimedIds)).slice(0, 40)
+            : [],
+        };
+        try {
+          window.localStorage.setItem(DAILY_PROGRESS_STORAGE_KEY, JSON.stringify(normalizedDaily));
+          changed = true;
+        } catch {
+          // ignore storage errors
+        }
+      } else {
+        const localDaily = loadDailyProgress();
+        const mergedCounts: DailyProgressState['counts'] = { ...(localDaily.counts || {}) };
+        if (daily.counts && typeof daily.counts === 'object') {
+          Object.entries(daily.counts).forEach(([k, v]) => {
+            const key = k as keyof DailyProgressState['counts'];
+            mergedCounts[key] = Math.max(Number(mergedCounts[key]) || 0, Number(v) || 0);
+          });
+        }
+        const normalizedDaily: DailyProgressState = {
+          dateKey: today,
+          counts: mergedCounts,
+          visitedTabs: Array.from(
+            new Set([
+              ...(localDaily.visitedTabs || []),
+              ...(Array.isArray(daily.visitedTabs) ? daily.visitedTabs : []),
+            ])
+          ).slice(0, 40),
+          claimedIds: Array.from(
+            new Set([
+              ...(localDaily.claimedIds || []),
+              ...(Array.isArray(daily.claimedIds) ? daily.claimedIds : []),
+            ])
+          ).slice(0, 40),
+        };
+        try {
+          window.localStorage.setItem(DAILY_PROGRESS_STORAGE_KEY, JSON.stringify(normalizedDaily));
+          changed = true;
+        } catch {
+          // ignore storage errors
+        }
       }
-      const normalizedDaily: DailyProgressState = {
+    } else if (authoritative) {
+      const emptyToday: DailyProgressState = {
         dateKey: today,
-        counts: mergedCounts,
-        visitedTabs: Array.from(
-          new Set([
-            ...(localDaily.visitedTabs || []),
-            ...(Array.isArray(daily.visitedTabs) ? daily.visitedTabs : []),
-          ])
-        ).slice(0, 40),
-        claimedIds: Array.from(
-          new Set([
-            ...(localDaily.claimedIds || []),
-            ...(Array.isArray(daily.claimedIds) ? daily.claimedIds : []),
-          ])
-        ).slice(0, 40),
+        counts: {},
+        visitedTabs: [],
+        claimedIds: [],
       };
       try {
-        window.localStorage.setItem(DAILY_PROGRESS_STORAGE_KEY, JSON.stringify(normalizedDaily));
+        window.localStorage.setItem(DAILY_PROGRESS_STORAGE_KEY, JSON.stringify(emptyToday));
         changed = true;
       } catch {
         // ignore storage errors
