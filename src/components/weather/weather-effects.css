@@ -467,3 +467,32 @@ html[data-weather="snow"] .nm-surface-luxury::before {
     display: none !important;
   }
 }
+
+
+/* ---------------------------------------------------------------------
+   1c. NIGHT: sapphire twilight / moonlit ambience (uses Parelheiros is_day)
+   --------------------------------------------------------------------- */
+.nm-weather-night-wash {
+  position: fixed;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+  opacity: 0.62;
+  background:
+    radial-gradient(ellipse 48% 38% at 88% 4%, rgba(116, 145, 220, 0.13) 0%, transparent 72%),
+    radial-gradient(ellipse 80% 58% at 50% 0%, rgba(25, 43, 91, 0.14) 0%, transparent 76%),
+    linear-gradient(180deg, rgba(5, 10, 30, 0.12) 0%, rgba(8, 9, 28, 0.04) 54%, rgba(3, 5, 18, 0.22) 100%);
+  mix-blend-mode: screen;
+}
+
+html[data-weather-day="false"] .nm-weather-clear-stage {
+  opacity: 0.48;
+}
+
+html[data-weather-day="false"] .nm-weather-night-wash {
+  opacity: 0.72;
+}
+
+html[data-weather-paused="true"] .nm-weather-night-wash {
+  animation-play-state: paused !important;
+}
