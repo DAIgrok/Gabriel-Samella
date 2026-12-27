@@ -1,6 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
-import type { ApiRequest, ApiResponse } from '../_shared';
-import { createRateLimiter, getClientIp, readJsonBody, sendJson } from '../_shared';
+import type { ApiRequest, ApiResponse } from '../../api-shared';
+import { createRateLimiter, getClientIp, readJsonBody, sendJson } from '../../api-shared';
 
 export const config = {
   api: {
