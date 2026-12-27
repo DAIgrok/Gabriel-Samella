@@ -2779,9 +2779,10 @@ Estado verificado no repositório e na hospedagem:
 - A árvore do repositório contém 140 arquivos em src; a auditoria deve continuar por módulos e fluxos, sem tratar o build verde como prova de funcionamento total.
 
 Correções aplicadas nesta etapa:
-- Criado api-shared.ts (fora da pasta api para não ser interpretado como endpoint público) para normalizar respostas JSON, IP de origem, leitura do body e limite de requisições dos handlers Vercel.
+- Os handlers Vercel mantêm localmente as rotinas de resposta JSON, leitura do body, IP de origem e limite de requisições. A primeira tentativa de importar um helper compartilhado externo à pasta api falhou na inicialização do runtime e foi removida.
 - Criado api/companion/chat.ts para publicar a rota POST /api/companion/chat no runtime de funções da Vercel.
 - Criado api/photo-challenge/verify.ts para publicar a rota POST /api/photo-challenge/verify, com limite de body de 4 MB, validação de MIME/base64, limite de tentativas e aprovação estrita somente quando approved === true.
+- Criado api/health.ts para verificar o runtime das funções Vercel sem expor segredos.
 - Corrigido o caminho de importação do helper compartilhado na rota de desafio de fotos.
 - src/hooks/useWeatherState.tsx agora limita a consulta Open-Meteo a 8 segundos, valida a resposta antes de substituir o estado e preserva o último clima válido quando a API falha.
 - src/App.tsx não contabiliza mais a visita ao Aquário como missão diária enquanto o módulo estiver bloqueado por nível.
