@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Calendar,
@@ -17,12 +17,19 @@ import {
   SnowflakeCrestIcon,
 } from '../icons/CustomIcons';
 import { getMissionXpReward } from '../../utils/levelUnlocks';
+import { loadProgressionState } from '../../utils/progressionSystem';
+import { ExtendedView } from '../../types';
 
 export const MissionsView: React.FC = () => {
   const {
     missionsState,
     letters,
     coupleGoals,
+    photos,
+    songs,
+    chatMessages,
+    gameRecords,
+    calendarEvents,
     seasonalState,
     activeSeasonalEvent,
     activeSeasonalMeta,
@@ -30,13 +37,35 @@ export const MissionsView: React.FC = () => {
     setExtendedView,
     isSpectator,
   } = useApp();
+  const [filter, setFilter] = useState<'all' | 'pending' | 'claimed'>('all');
+
+  const prog = loadProgressionState();
 
   const getProgressForMission = (missionId: string): number => {
     switch (missionId) {
       case 'mis-two-way-letter':
+      case 'mis-two-way-letter-10':
         return Math.max(missionsState.twoWayLettersSent, letters.length);
       case 'mis-wishlist-dream':
         return coupleGoals.length;
+      case 'mis-goals-done-3':
+        return coupleGoals.filter((g) => g.completed).length;
+      case 'mis-chat-25':
+      case 'mis-chat-100':
+        return chatMessages.filter((m) => m.sender === 'partner').length;
+      case 'mis-photos-fav-10':
+        return photos.filter((p) => p.isFavorite).length;
+      case 'mis-songs-5':
+        return songs.length;
+      case 'mis-games-15':
+      case 'mis-games-50':
+        return gameRecords.gamesPlayed || 0;
+      case 'mis-calendar-3':
+        return calendarEvents.length;
+      case 'mis-daily-10':
+        return prog.totalDailyClaimed || 0;
+      case 'mis-streak-7':
+        return prog.streakDays || 0;
       case 'mis-house-decorator':
         return missionsState.houseVisits;
       case 'mis-aquarium-keeper':
@@ -58,27 +87,47 @@ export const MissionsView: React.FC = () => {
   };
 
   const navigateForMission = (missionId: string) => {
-    switch (missionId) {
-      case 'mis-two-way-letter':
-        setExtendedView('cartas');
-        break;
-      case 'mis-wishlist-dream':
-        setExtendedView('metas');
-        break;
-      case 'mis-house-decorator':
-        setExtendedView('casa');
-        break;
-      case 'mis-aquarium-keeper':
-        setExtendedView('aquario');
-        break;
-      case 'mis-virtual-photo':
-        setExtendedView('casa');
-        break;
-      default:
-        setExtendedView('inicio');
-        break;
-    }
+    const viewMap: Record<string, ExtendedView> = {
+      'mis-two-way-letter': 'cartas',
+      'mis-two-way-letter-10': 'cartas',
+      'mis-wishlist-dream': 'metas',
+      'mis-goals-done-3': 'metas',
+      'mis-chat-25': 'conversas',
+      'mis-chat-100': 'conversas',
+      'mis-photos-fav-10': 'fotos',
+      'mis-songs-5': 'musica',
+      'mis-games-15': 'jogos',
+      'mis-games-50': 'jogos',
+      'mis-calendar-3': 'calendario',
+      'mis-daily-10': 'perfil',
+      'mis-streak-7': 'perfil',
+      'mis-house-decorator': 'casa',
+      'mis-aquarium-keeper': 'aquario',
+      'mis-virtual-photo': 'casa',
+    };
+    setExtendedView(viewMap[missionId] || 'inicio');
   };
+
+  const claimedCount = missionsState.claimedIds.length;
+  const totalCount = INTEGRATED_MISSIONS_CATALOG.length;
+  const pendingCount = Math.max(0, totalCount - claimedCount);
+
+  const visibleMissions = useMemo(() => {
+    const list = INTEGRATED_MISSIONS_CATALOG.filter((m) => {
+      const claimed = missionsState.claimedIds.includes(m.id);
+      if (filter === 'claimed') return claimed;
+      if (filter === 'pending') return !claimed;
+      return true;
+    });
+    if (filter === 'pending') {
+      return [...list].sort((a, b) => {
+        const ra = Math.min(1, getProgressForMission(a.id) / Math.max(1, a.targetCount));
+        const rb = Math.min(1, getProgressForMission(b.id) / Math.max(1, b.targetCount));
+        return rb - ra;
+      });
+    }
+    return list;
+  }, [filter, missionsState, letters, coupleGoals, photos, songs, chatMessages, gameRecords, calendarEvents, seasonalState]);
 
   return (
     <motion.div
@@ -98,13 +147,13 @@ export const MissionsView: React.FC = () => {
               Desafios e datas especiais
             </h2>
             <p className="text-xs text-purple-200/75 truncate">
-              Os desafios diários também ficam lá no seu Perfil com níveis e XP
+              {totalCount} missões do casal + 38 desafios diários no sorteio do dia
             </p>
           </div>
         </div>
       </div>
 
-      {/* Automatic Seasonal Calendar Status (No manual override) */}
+      {/* Automatic Seasonal Calendar Status */}
       <div className={`glass-card-glow rounded-3xl p-4 sm:p-5 border ${activeSeasonalMeta.borderClass} space-y-2.5`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -122,30 +171,49 @@ export const MissionsView: React.FC = () => {
                 <span className="text-sm font-bold text-white">{activeSeasonalMeta.label}</span>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 inline-flex items-center gap-1">
                   <Calendar className="w-2.5 h-2.5" />
-                  <span>Automático (Calendário Real)</span>
+                  <span>Automático</span>
                 </span>
               </div>
               <p className="text-xs text-purple-200/80 mt-0.5">{activeSeasonalMeta.subtitle}</p>
             </div>
           </div>
         </div>
-
-        <p className="text-[11px] text-purple-300/75 leading-relaxed">
-          Quando chegam Outubro (Halloween), Dezembro (Natal), Virada de Ano, Dia dos Namorados (12/06 &amp; 14/02), Aniversário de Namoro e as quatro estações do ano, os efeitos e mascote único aparecem automaticamente!
-        </p>
       </div>
 
       {/* Integrated Missions List */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between px-1">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+        <div className="flex items-center justify-between gap-3 flex-wrap px-1">
+          <h3 className="text-sm font-bold text-white flex items-center gap-2 tabular-nums">
             <Sparkles className="w-4 h-4 text-amber-300" />
-            Missões Integradas ({missionsState.claimedIds.length}/{INTEGRATED_MISSIONS_CATALOG.length})
+            Missões do Casal ({claimedCount}/{totalCount})
           </h3>
         </div>
 
+        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-black/35 border border-purple-500/20">
+          {(
+            [
+              { id: 'all', label: `Todas (${totalCount})` },
+              { id: 'pending', label: `Faltam (${pendingCount})` },
+              { id: 'claimed', label: `Feitas (${claimedCount})` },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              className={`min-h-[38px] px-2 rounded-xl text-[11px] font-semibold transition-colors whitespace-nowrap tabular-nums cursor-pointer ${
+                filter === tab.id
+                  ? 'bg-gradient-to-r from-purple-600/80 to-pink-600/80 text-white shadow-sm'
+                  : 'text-purple-200/75 hover:text-white'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
         <div className="grid grid-cols-1 gap-3">
-          {INTEGRATED_MISSIONS_CATALOG.map((m) => {
+          {visibleMissions.map((m) => {
             const current = Math.min(m.targetCount, getProgressForMission(m.id));
             const pct = Math.min(100, Math.round((current / m.targetCount) * 100));
             const claimed = missionsState.claimedIds.includes(m.id);

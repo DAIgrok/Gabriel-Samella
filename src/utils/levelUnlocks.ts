@@ -222,13 +222,13 @@ export function getNewlyUnlockedFeatures(prevLevel: number, nextLevel: number): 
 
 export function getAchievementXpReward(rewardCoins: number): number {
   const base = Math.max(0, Math.round(rewardCoins || 0));
-  return Math.max(30, Math.min(180, base * 12));
+  return Math.max(10, Math.min(55, base * 4));
 }
 
 export function getMissionXpReward(rewardCoins: number): number {
   const base = Math.max(0, Math.round(rewardCoins || 0));
-  return Math.max(45, Math.min(200, base * 12));
+  return Math.max(12, Math.min(55, base * 5));
 }
 
-export const PASSPORT_STAMP_XP = 55;
-export const COMPLETED_GOAL_XP = 40;
+export const PASSPORT_STAMP_XP = 20;
+export const COMPLETED_GOAL_XP = 15;

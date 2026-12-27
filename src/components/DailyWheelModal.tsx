@@ -13,14 +13,14 @@ interface WheelSlice {
 }
 
 const WHEEL_SLICES: WheelSlice[] = [
-  { label: '+2 Diamantes', shortLabel: '+2', coins: 2, color: '#6b21a8' },
-  { label: '+4 Diamantes', shortLabel: '+4', coins: 4, color: '#be185d' },
-  { label: '+3 Diamantes', shortLabel: '+3', coins: 3, color: '#4c1d95' },
-  { label: '+6 Diamantes', shortLabel: '+6', coins: 6, color: '#db2777' },
-  { label: '+2 Diamantes', shortLabel: '+2', coins: 2, color: '#581c87' },
-  { label: '+5 Diamantes', shortLabel: '+5', coins: 5, color: '#9d174d' },
-  { label: 'Vale Beijo & +4 Diamantes', shortLabel: 'Beijo ♡', coins: 4, color: '#7e22ce' },
-  { label: '+8 Diamantes!', shortLabel: '+8', coins: 8, color: '#ec4899' },
+  { label: '+1 Diamante', shortLabel: '+1', coins: 1, color: '#6b21a8' },
+  { label: '+2 Diamantes', shortLabel: '+2', coins: 2, color: '#be185d' },
+  { label: '+1 Diamante', shortLabel: '+1', coins: 1, color: '#4c1d95' },
+  { label: '+3 Diamantes', shortLabel: '+3', coins: 3, color: '#db2777' },
+  { label: '+1 Diamante', shortLabel: '+1', coins: 1, color: '#581c87' },
+  { label: '+2 Diamantes', shortLabel: '+2', coins: 2, color: '#9d174d' },
+  { label: 'Vale Beijo & +2 Diamantes', shortLabel: 'Beijo ♡', coins: 2, color: '#7e22ce' },
+  { label: '+4 Diamantes (Raro!)', shortLabel: '+4', coins: 4, color: '#ec4899' },
 ];
 
 export function formatWheelRemaining(ms: number): string {

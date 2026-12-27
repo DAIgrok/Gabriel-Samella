@@ -91,6 +91,7 @@ import {
   loadProgressionState,
   resetProgressionForLaunch,
   subscribeLocalProgressionMutations,
+  trackDailyAction,
 } from '../utils/progressionSystem';
 import { realAudio } from '../services/realAudio';
 import { deleteMediaBlob } from '../services/localMediaStore';
@@ -560,6 +561,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const newItems = initialList.filter((item) => !existingIds.has(item.id));
     return [...savedList, ...newItems];
   };
+
+  const achTarget = (id: string): number =>
+    INITIAL_ACHIEVEMENTS.find((a) => a.id === id)?.maxProgress ?? 1;
 
   const DEVICE_AUTH_STORAGE_KEY = 'nosso-mundo-device-auth';
   const DEVICE_PERM_PROMPT_KEY = 'nosso-mundo-perm-prompt-v1';
@@ -2270,15 +2274,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       'ach-daily-first': totalDaily,
       'ach-daily-5': totalDaily,
       'ach-daily-15': totalDaily,
+      'ach-daily-30': totalDaily,
+      'ach-daily-75': totalDaily,
+      'ach-daily-150': totalDaily,
       'ach-streak-3': streak,
       'ach-streak-7': streak,
+      'ach-streak-14': streak,
+      'ach-streak-30': streak,
+      'ach-streak-60': streak,
       'ach-level-3': level,
       'ach-level-5': level,
       'ach-level-10': level,
+      'ach-level-15': level,
+      'ach-level-20': level,
+      'ach-level-30': level,
       'ach-mission-3': integratedClaimed,
       'ach-mission-all': integratedClaimed,
       'ach-goal-first': goalsTotal,
       'ach-goal-done3': goalsCompleted,
+      'ach-goal-done10': goalsCompleted,
     };
 
     const idsToUnlock: string[] = [];
@@ -3059,8 +3073,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             : a
         )
       );
-      if (readLettersCount >= 5) unlockAchievement('ach-letters-5');
-      if (readLettersCount >= 10) unlockAchievement('ach-letters-10');
+      if (readLettersCount >= achTarget('ach-letters-5')) unlockAchievement('ach-letters-5');
+      if (readLettersCount >= achTarget('ach-letters-10')) unlockAchievement('ach-letters-10');
     }
   };
 
@@ -3157,8 +3171,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             : a
         )
       );
-      if (totalActivity >= 5) unlockAchievement('ach-letters-5');
-      if (totalActivity >= 10) unlockAchievement('ach-letters-10');
+      if (totalActivity >= achTarget('ach-letters-5')) unlockAchievement('ach-letters-5');
+      if (totalActivity >= achTarget('ach-letters-10')) unlockAchievement('ach-letters-10');
     }
     triggerHeartExplosion(0.5, 0.45);
     showToast(`Carta de ${effectiveSender} enviada para ${effectiveRecipient}!`, 'letter');
@@ -3176,10 +3190,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (guardSpectator()) return;
     soundEngine.playHeartPop();
     let favTotal = 0;
+    let becameFav = false;
     setPhotos((prev) => {
       const next = prev.map((p) => {
         if (p.id !== id) return p;
         const updated = { ...p, isFavorite: !p.isFavorite };
+        if (updated.isFavorite) becameFav = true;
         upsertSupabasePhoto(updated).catch(() => {});
         if (!INITIAL_PHOTO_IDS.has(id) && !updated.url.startsWith('idb://')) {
           saveCloudPhoto(updated).catch(() => {});
@@ -3189,15 +3205,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       favTotal = next.filter((p) => p.isFavorite).length;
       return next;
     });
+    if (becameFav) {
+      trackDailyAction('favorite_photo', 1);
+    }
     setAchievements((prev) =>
       prev.map((a) =>
-        a.id === 'ach-photos-fav5' && !a.unlocked
+        (a.id === 'ach-photos-fav5' || a.id === 'ach-photos-fav25') && !a.unlocked
           ? { ...a, progress: Math.min(a.maxProgress, favTotal) }
           : a
       )
     );
-    if (favTotal >= 5) {
+    if (favTotal >= achTarget('ach-photos-fav5')) {
       unlockAchievement('ach-photos-fav5');
+    }
+    if (favTotal >= achTarget('ach-photos-fav25')) {
+      unlockAchievement('ach-photos-fav25');
     }
   };
 
@@ -3468,7 +3490,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             : a
         )
       );
-      if (nextTotal >= 3) {
+      if (nextTotal >= achTarget('ach-music-collector')) {
         unlockAchievement('ach-music-collector');
       }
     }
@@ -3790,7 +3812,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       )
     );
     unlockAchievement('ach-voucher-first');
-    if (redeemedAfter >= 3) unlockAchievement('ach-voucher-3');
+    if (redeemedAfter >= achTarget('ach-voucher-3')) unlockAchievement('ach-voucher-3');
     const redeemedItem = storeItems.find((i) => i.id === id);
     if (redeemedItem) {
       logActivityEvent('loja', 'Vale resgatado', redeemedItem.title, {
@@ -3885,8 +3907,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setKitten((prev) => {
       nextPetCount = (prev.petCount || 0) + 1;
       petLabel = getSpeciesDisplayName(prev.petType, prev.name);
-      if (nextPetCount >= 10) reached10 = true;
-      if (nextPetCount >= 50) reached50 = true;
+      if (nextPetCount >= achTarget('ach-pet-cat')) reached10 = true;
+      if (nextPetCount >= achTarget('ach-pet-lover50')) reached50 = true;
 
       return {
         ...prev,
@@ -4461,7 +4483,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           : a
       )
     );
-    if (nextRibbonsCount >= 5) unlockAchievement('ach-tree-ribbons5');
+    if (nextRibbonsCount >= achTarget('ach-tree-ribbons5')) unlockAchievement('ach-tree-ribbons5');
     addCoins(2, 'Fita de Promessa amarrada nos galhos');
     triggerHeartExplosion(0.5, 0.4);
     return true;
@@ -4499,7 +4521,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           : a
       )
     );
-    if (nextFruits >= 5) unlockAchievement('ach-tree-fruits5');
+    if (nextFruits >= achTarget('ach-tree-fruits5')) unlockAchievement('ach-tree-fruits5');
     addCoins(1, 'Colheu um Fruto do Amor');
     return fruitMessages[index % fruitMessages.length];
   };
@@ -4579,15 +4601,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     );
 
     if (!isSpectator) {
+      trackDailyAction('send_chat', 1);
       unlockAchievement('ach-chat-first');
       setAchievements((prev) =>
         prev.map((a) =>
-          a.id === 'ach-chat-10' && !a.unlocked
+          (a.id === 'ach-chat-10' || a.id === 'ach-chat-250' || a.id === 'ach-chat-500') &&
+          !a.unlocked
             ? { ...a, progress: Math.min(a.maxProgress, totalSentAfter) }
             : a
         )
       );
-      if (totalSentAfter >= 10) unlockAchievement('ach-chat-10');
+      if (totalSentAfter >= achTarget('ach-chat-10')) unlockAchievement('ach-chat-10');
+      if (totalSentAfter >= achTarget('ach-chat-250')) unlockAchievement('ach-chat-250');
+      if (totalSentAfter >= achTarget('ach-chat-500')) unlockAchievement('ach-chat-500');
       if (msgType === 'audio') {
         unlockAchievement('ach-chat-voice');
       }
@@ -4740,14 +4766,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }));
     setAchievements((prev) =>
       prev.map((a) =>
-        (a.id === 'ach-arcade-10' || a.id === 'ach-arcade-25') && !a.unlocked
+        (a.id === 'ach-arcade-10' ||
+          a.id === 'ach-arcade-25' ||
+          a.id === 'ach-arcade-75' ||
+          a.id === 'ach-arcade-200') &&
+        !a.unlocked
           ? { ...a, progress: Math.min(a.maxProgress, nextGamesCount) }
           : a
       )
     );
     if (nextGamesCount >= 1) unlockAchievement('ach-memory-game');
-    if (nextGamesCount >= 10) unlockAchievement('ach-arcade-10');
-    if (nextGamesCount >= 25) unlockAchievement('ach-arcade-25');
+    if (nextGamesCount >= achTarget('ach-arcade-10')) unlockAchievement('ach-arcade-10');
+    if (nextGamesCount >= achTarget('ach-arcade-25')) unlockAchievement('ach-arcade-25');
+    if (nextGamesCount >= achTarget('ach-arcade-75')) unlockAchievement('ach-arcade-75');
+    if (nextGamesCount >= achTarget('ach-arcade-200')) unlockAchievement('ach-arcade-200');
   };
 
   const claimGameReward = (
@@ -4767,8 +4799,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const prevTimestamps = sameDay ? gameRecords.lastRewardAt || {} : {};
     const countToday = prevCounts[gameId] || 0;
     const lastAt = prevTimestamps[gameId] || 0;
-    const cooldownMs = 60_000;
-    const maxDailyRewardsPerGame = 3;
+    const cooldownMs = 120_000;
+    const maxDailyRewardsPerGame = 2;
 
     const nextGamesCount = (gameRecords.gamesPlayed || 0) + 1;
     const nextHighest = Math.max(gameRecords.highestScore || 0, score ?? 0);
@@ -4806,7 +4838,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return { rewarded: 0, capped: true, cooldownSec: remSec };
     }
 
-    const granted = Math.max(1, Math.min(8, Math.round(baseDiamonds)));
+    const granted = Math.max(1, Math.min(2, Math.round(baseDiamonds)));
     setGameRecords((prev) => ({
       ...prev,
       dailyPlayDate: todayKey,
@@ -4818,16 +4850,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     setAchievements((prev) =>
       prev.map((a) =>
-        (a.id === 'ach-arcade-10' || a.id === 'ach-arcade-25') && !a.unlocked
+        (a.id === 'ach-arcade-10' ||
+          a.id === 'ach-arcade-25' ||
+          a.id === 'ach-arcade-75' ||
+          a.id === 'ach-arcade-200') &&
+        !a.unlocked
           ? { ...a, progress: Math.min(a.maxProgress, nextGamesCount) }
           : a
       )
     );
     unlockAchievement('ach-memory-game');
-    if (nextGamesCount >= 10) unlockAchievement('ach-arcade-10');
-    if (nextGamesCount >= 25) unlockAchievement('ach-arcade-25');
+    if (nextGamesCount >= achTarget('ach-arcade-10')) unlockAchievement('ach-arcade-10');
+    if (nextGamesCount >= achTarget('ach-arcade-25')) unlockAchievement('ach-arcade-25');
+    if (nextGamesCount >= achTarget('ach-arcade-75')) unlockAchievement('ach-arcade-75');
+    if (nextGamesCount >= achTarget('ach-arcade-200')) unlockAchievement('ach-arcade-200');
     addCoins(granted, reason);
-    const xpRes = grantPlayerXp(18);
+    const xpRes = grantPlayerXp(8);
     if (xpRes.leveledUp) {
       window.setTimeout(() => {
         showToast(
@@ -5985,7 +6023,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       lastPrize: prizeLabel,
       totalSpins: (prev.totalSpins || 0) + 1,
     }));
-    const balancedReward = Math.min(8, Math.max(2, coinReward));
+    const balancedReward = Math.min(4, Math.max(1, coinReward));
     unlockAchievement('ach-wheel-first');
     if (balancedReward > 0) {
       addCoins(balancedReward, `Roleta Diária: ${prizeLabel}`);
@@ -6016,7 +6054,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     lastMysteryChestRef.current = now;
     setLastMysteryChestAt(now);
 
-    const rewards = [4, 5, 6, 8, 10];
+    const rewards = [1, 1, 2, 2, 3];
     const roll = rewards[Math.floor(Math.random() * rewards.length)];
     const prizeText = `Tesouro diário de ${roll} diamantes para o casal!`;
     unlockAchievement('ach-chest-first');
@@ -6244,7 +6282,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           : a
       )
     );
-    if (nextFeeds >= 5) unlockAchievement('ach-aqua-keeper');
+    if (nextFeeds >= achTarget('ach-aqua-keeper')) unlockAchievement('ach-aqua-keeper');
     addCoins(1, 'Alimentou os peixinhos do Aquário');
     return true;
   };
@@ -6266,7 +6304,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           : a
       )
     );
-    if (nextFeeds >= 5) unlockAchievement('ach-aqua-keeper');
+    if (nextFeeds >= achTarget('ach-aqua-keeper')) unlockAchievement('ach-aqua-keeper');
     addCoins(1, 'Água do Aquário cristalina');
     return true;
   };
@@ -6405,8 +6443,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           : a
       )
     );
-    if (claimedAfter >= 3) unlockAchievement('ach-mission-3');
-    if (claimedAfter >= 6) unlockAchievement('ach-mission-all');
+    if (claimedAfter >= achTarget('ach-mission-3')) unlockAchievement('ach-mission-3');
+    if (claimedAfter >= achTarget('ach-mission-all')) unlockAchievement('ach-mission-all');
 
     const xpGain = getMissionXpReward(mission.rewardCoins);
     const xpRes = grantPlayerXp(xpGain);

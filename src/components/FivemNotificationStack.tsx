@@ -304,7 +304,7 @@ export const FivemNotificationStack: React.FC = () => {
   return (
     <aside
       aria-label="Avisos do aplicativo"
-      className="fixed left-3 bottom-[calc(env(safe-area-inset-bottom,0px)+92px)] lg:left-6 lg:bottom-6 z-50 flex flex-col gap-3 pointer-events-none w-[min(258px,calc(100vw-28px))]"
+      className="fixed left-3 bottom-[calc(env(safe-area-inset-bottom,0px)+144px)] lg:left-6 lg:bottom-20 z-50 flex flex-col gap-3 pointer-events-none w-[min(258px,calc(100vw-28px))]"
     >
       <AnimatePresence initial={false}>
         {items.map((item) => (

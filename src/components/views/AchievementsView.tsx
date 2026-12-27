@@ -7,11 +7,30 @@ import { getAchievementXpReward } from '../../utils/levelUnlocks';
 
 export const AchievementsView: React.FC = () => {
   const { achievements } = useApp();
+  const [filter, setFilter] = React.useState<'all' | 'locked' | 'unlocked'>('all');
 
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
+  const lockedCount = achievements.length - unlockedCount;
   const totalCoinsEarnable = achievements.reduce((acc, a) => acc + a.rewardCoins, 0);
   const overallPct =
     achievements.length > 0 ? Math.round((unlockedCount / achievements.length) * 100) : 0;
+
+  const visibleAchievements = React.useMemo(() => {
+    const base =
+      filter === 'unlocked'
+        ? achievements.filter((a) => a.unlocked)
+        : filter === 'locked'
+        ? achievements.filter((a) => !a.unlocked)
+        : achievements;
+    if (filter === 'locked') {
+      return [...base].sort((a, b) => {
+        const pa = (a.progress || 0) / Math.max(1, a.maxProgress || 1);
+        const pb = (b.progress || 0) / Math.max(1, b.maxProgress || 1);
+        return pb - pa;
+      });
+    }
+    return base;
+  }, [achievements, filter]);
 
   return (
     <motion.div
@@ -31,7 +50,7 @@ export const AchievementsView: React.FC = () => {
           Momentos desbloqueados ♡
         </h2>
         <p className="text-xs md:text-sm text-purple-200/70">
-          {achievements.length} marcos que vão abrindo conforme a gente usa tudo por aqui.
+          {achievements.length} marcos com desafios de verdade que vão abrindo ao longo do tempo.
         </p>
       </div>
 
@@ -43,10 +62,10 @@ export const AchievementsView: React.FC = () => {
             <h3 className="text-xl font-bold text-amber-300 font-display tabular-nums">
               {unlockedCount} de {achievements.length} Conquistas ({overallPct}%)
             </h3>
-            <span className="text-xs text-purple-200/80 inline-flex items-center gap-1 mt-0.5">
+            <span className="text-xs text-purple-200/80 inline-flex items-center gap-1 mt-0.5 tabular-nums">
               <span>Total de {totalCoinsEarnable}</span>
               <DiamondGemIcon className="w-3.5 h-3.5" />
-              <span>em marcos</span>
+              <span>em marcos · {lockedCount} restantes</span>
             </span>
           </div>
 
@@ -61,11 +80,34 @@ export const AchievementsView: React.FC = () => {
             style={{ width: `${overallPct}%` }}
           />
         </div>
+
+        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-black/35 border border-purple-500/20">
+          {(
+            [
+              { id: 'all', label: `Todas (${achievements.length})` },
+              { id: 'locked', label: `Faltam (${lockedCount})` },
+              { id: 'unlocked', label: `Feitas (${unlockedCount})` },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              className={`min-h-[38px] px-2 rounded-xl text-[11px] font-semibold transition-colors whitespace-nowrap tabular-nums cursor-pointer ${
+                filter === tab.id
+                  ? 'bg-gradient-to-r from-purple-600/80 to-pink-600/80 text-white shadow-sm'
+                  : 'text-purple-200/75 hover:text-white'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Achievements List */}
       <div className="space-y-3">
-        {achievements.map((ach) => {
+        {visibleAchievements.map((ach) => {
           const maxP = Math.max(1, ach.maxProgress || 1);
           const curP = Math.min(maxP, ach.unlocked ? maxP : ach.progress || 0);
           const pct = Math.round((curP / maxP) * 100);

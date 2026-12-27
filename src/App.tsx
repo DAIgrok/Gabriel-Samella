@@ -6,6 +6,7 @@ import { LoadingScreen } from './components/LoadingScreen';
 import { LoginScreen } from './components/LoginScreen';
 import { Navigation } from './components/Navigation';
 import { FloatingCoupleChat } from './components/FloatingCoupleChat';
+import { FloatingMissionsMenu } from './components/FloatingMissionsMenu';
 import { ChatCallModal } from './components/ChatCallModal';
 import { HomeView } from './components/HomeView';
 import { LettersView } from './components/views/LettersView';
@@ -87,6 +88,9 @@ const MainAppContent: React.FC = () => {
     }
     if (extendedView === 'conquistas') trackDailyAction('visit_achievements', 1);
     if (extendedView === 'aquario') trackDailyAction('visit_aquarium', 1);
+    if (extendedView === 'perolas') trackDailyAction('visit_perolas', 1);
+    if (extendedView === 'perguntas') trackDailyAction('visit_questions', 1);
+    if (extendedView === 'musica') trackDailyAction('visit_music', 1);
     if (extendedView === 'perfil') trackDailyAction('open_profile', 1);
   }, [isLoggedIn, isSpectator, journeyStarted, extendedView, unlockAchievement]);
 
@@ -253,6 +257,9 @@ const MainAppContent: React.FC = () => {
 
       {/* Floating Couple Chat (hidden when already in full ChatView) */}
       {extendedView !== 'conversas' && <FloatingCoupleChat />}
+
+      {/* Tiny collapsible Floating Missions Menu (opposite side of chat button) */}
+      <FloatingMissionsMenu />
 
       {/* WebRTC Voice & Video Call Overlay (only when chat lock is unlocked) */}
       {(!chatLockConfig.enabled || isChatUnlocked) && <ChatCallModal />}

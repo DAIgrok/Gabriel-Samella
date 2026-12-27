@@ -7,6 +7,7 @@ import { DailyMessageCard } from './DailyMessageCard';
 import { MemoriesHomeCard } from './MemoriesHomeCard';
 import { HomePhotoLoopCard } from './HomePhotoLoopCard';
 import { HomeScrollytelling } from './home/HomeScrollytelling';
+import { RotatableAsciiArtBox } from './home/RotatableAsciiArtBox';
 import { CoupleLivePulseBar } from './home/CoupleLivePulseBar';
 import { LevelBadge } from './LevelBadge';
 import { usePlayerLevel } from '../hooks/usePlayerLevel';
@@ -763,6 +764,9 @@ export const HomeView: React.FC = () => {
 
       {/* 8b. Cinematic Minimalist Scrollytelling (integrated inside Home — no extra tab) */}
       <HomeScrollytelling />
+
+      {/* 8c. Interactive 360° Rotatable ASCII Heart & Digital Bouquet at the bottom of Home */}
+      <RotatableAsciiArtBox />
 
       {/* Footer */}
       <footer className="pt-8 pb-2 text-center select-none relative">

@@ -97,13 +97,6 @@ export const ProfileProgressionPanel: React.FC = () => {
 
     const updated = loadProgressionState();
     if (updated.totalDailyClaimed >= 1) unlockAchievement('ach-daily-first');
-    if (updated.totalDailyClaimed >= 5) unlockAchievement('ach-daily-5');
-    if (updated.totalDailyClaimed >= 15) unlockAchievement('ach-daily-15');
-    if (res.streakDays >= 3) unlockAchievement('ach-streak-3');
-    if (res.streakDays >= 7) unlockAchievement('ach-streak-7');
-    if (res.newLevel >= 3) unlockAchievement('ach-level-3');
-    if (res.newLevel >= 5) unlockAchievement('ach-level-5');
-    if (res.newLevel >= 10) unlockAchievement('ach-level-10');
 
     if (res.leveledUp) {
       logActivityEvent(
