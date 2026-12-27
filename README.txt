@@ -2787,6 +2787,7 @@ Correções aplicadas nesta etapa:
 - src/App.tsx não contabiliza mais a visita ao Aquário como missão diária enquanto o módulo estiver bloqueado por nível.
 - src/context/AppContext.tsx valida valores de diamantes para impedir entradas negativas/NaN, impede gastos negativos e usa a data local do aparelho para o limite diário de recompensas dos jogos.
 - Chat sazonal alinhado para gemini-helium no servidor local e na função Vercel; o Google AI Developers Forum informou que Helium é a opção recomendada para chamadas por API key no Free Tier após Hydrogen apresentar indisponibilidade nesse cenário.
+- src/App.tsx agora carrega as telas de recursos sob demanda (React.lazy/Suspense); o módulo 3D sazonal também é carregado somente quando necessário. Isso reduz o JavaScript inicial e posterga o chunk Three.js até uma tela/mascote 3D ser realmente solicitado.
 
 Pendências de integração identificadas (não preencher com valores inventados):
 - O projeto Vercel não possui variáveis de ambiente cadastradas. Portanto GEMINI_API_KEY está ausente na Vercel; as duas funções de IA responderão com 503 configurado=false até que a chave seja adicionada como segredo no ambiente Production (e Preview/Development se desejado). Nunca colocar essa chave em VITE_ ou NEXT_PUBLIC_.
