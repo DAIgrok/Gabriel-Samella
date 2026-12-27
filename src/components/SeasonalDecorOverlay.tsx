@@ -48,9 +48,19 @@ export const SeasonalDecorOverlay: React.FC = () => {
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   );
+  const [canLoadMascot3D, setCanLoadMascot3D] = useState(false);
 
   const speechTimerRef = useRef<number | null>(null);
   const chatHistoryRef = useRef<{ role: 'user' | 'assistant'; text: string }[]>([]);
+
+  useEffect(() => {
+    if (!activeSeasonalEvent) {
+      setCanLoadMascot3D(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setCanLoadMascot3D(true), 900);
+    return () => window.clearTimeout(timer);
+  }, [activeSeasonalEvent]);
 
   useEffect(() => {
     const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -279,16 +289,18 @@ export const SeasonalDecorOverlay: React.FC = () => {
               <MessageCircle className="w-3.5 h-3.5" />
             </button>
 
-            <React.Suspense fallback={null}>
-              <SeasonalMascot3D
-                kind={activeMascot}
-                pose={pose}
-                boostToken={boostToken}
-                reducedMotion={reducedMotion}
-                onTap={handleMascotTap}
-                className="w-[96px] h-[112px] sm:w-[116px] sm:h-[136px]"
-              />
-            </React.Suspense>
+            {canLoadMascot3D && (
+              <React.Suspense fallback={null}>
+                <SeasonalMascot3D
+                  kind={activeMascot}
+                  pose={pose}
+                  boostToken={boostToken}
+                  reducedMotion={reducedMotion}
+                  onTap={handleMascotTap}
+                  className="w-[96px] h-[112px] sm:w-[116px] sm:h-[136px]"
+                />
+              </React.Suspense>
+            )}
           </div>
         </div>
       )}
