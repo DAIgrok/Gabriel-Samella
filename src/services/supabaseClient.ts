@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 export function normalizeSupabaseUrl(rawUrl?: string): string {
   const cleaned = (rawUrl || '').trim().replace(/\/+$/, '');
@@ -20,9 +20,8 @@ export const SUPABASE_ANON_KEY = rawEnvKey.trim();
 
 export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
-// Do not load the Supabase SDK in production builds where the integration is not configured.
 export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? (await import('@supabase/supabase-js')).createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       realtime: {
         params: {
           eventsPerSecond: 10,
