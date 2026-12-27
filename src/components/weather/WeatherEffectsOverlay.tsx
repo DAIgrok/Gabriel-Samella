@@ -863,8 +863,6 @@ export const WeatherEffectsOverlay: React.FC = () => {
             <feComposite in="spec" in2="goo" operator="in" result="specClipped" />
             <feComposite in="specClipped" in2="goo" operator="over" />
           </filter>
-
-         </filter>
         </defs>
       </svg>
 
