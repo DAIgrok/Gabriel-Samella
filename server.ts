@@ -365,7 +365,7 @@ async function startServer() {
         'Responda sempre em português brasileiro com uma frase curta e clara no campo reason.';
 
       const timeoutController = new AbortController();
-      const timeoutHandle = setTimeout(() => timeoutController.abort(), 25_000);
+      const timeoutHandle = setTimeout(() => timeoutController.abort(), 18_000);
 
       try {
         const interaction = await Promise.race([
