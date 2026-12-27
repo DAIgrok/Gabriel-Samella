@@ -2758,3 +2758,10 @@ PENDÊNCIAS DE EVOLUÇÃO:
 - Fazer teste visual em Android/iOS e desktop, incluindo rolagem, navegação, safe areas e modo de economia de bateria.
 - Confirmar a frequência de atualização e o fallback meteorológico quando a API estiver indisponível.
 - Manter neve como efeito visual raro no contexto de Parelheiros; não simular neve como previsão comum.
+
+
+COMPLEMENTO — ATALHOS DA HOME E CICLO DIA/NOITE:
+- Os quatro atalhos principais da Home (Cartas, Jogos, Vales do casal e Árvore) agora usam MeltButtonWrapper com paletas dourada, cromada e rosa.
+- Os destaques de Roleta, Planos, Calendário e expansão da Home já utilizam o wrapper existente.
+- O derretimento e o brilho de borda agora exigem simultaneamente clima clear e is_day=true. Em noite limpa, o efeito de calor é desligado e permanece apenas a atmosfera noturna.
+- Arquivos adicionais alterados: src/components/HomeView.tsx, src/components/weather/MeltButtonWrapper.tsx.
