@@ -319,9 +319,14 @@ export async function testFirestoreConnection(): Promise<boolean> {
   }
 }
 
-export async function loadCloudWorld(): Promise<CloudWorldPayload | null> {
+export type CloudWorldLoadResult =
+  | { status: 'loaded'; data: CloudWorldPayload }
+  | { status: 'missing'; data: null }
+  | { status: 'unavailable'; data: null };
+
+export async function loadCloudWorldWithStatus(): Promise<CloudWorldLoadResult> {
   if (isBrowserOffline() || isFirestoreQuotaPaused()) {
-    return null;
+    return { status: 'unavailable', data: null };
   }
   try {
     const snap = await withFirestoreTimeout(
@@ -329,7 +334,7 @@ export async function loadCloudWorld(): Promise<CloudWorldPayload | null> {
       FIRESTORE_REQUEST_TIMEOUT_MS,
       'loadCloudWorld'
     );
-    if (!snap.exists()) return null;
+    if (!snap.exists()) return { status: 'missing', data: null };
     const raw = snap.data() as CloudWorldPayload;
     const tsMs =
       typeof raw.updatedAtMs === 'number' && Number.isFinite(raw.updatedAtMs)
@@ -337,19 +342,24 @@ export async function loadCloudWorld(): Promise<CloudWorldPayload | null> {
         : raw.updatedAt && typeof (raw.updatedAt as { toMillis?: () => number }).toMillis === 'function'
         ? (raw.updatedAt as { toMillis: () => number }).toMillis()
         : 0;
-    return { ...raw, updatedAtMs: tsMs };
+    return { status: 'loaded', data: { ...raw, updatedAtMs: tsMs } };
   } catch (error) {
     if (isFirestoreQuotaError(error)) {
       pauseFirestoreForQuota('loadCloudWorld');
-      return null;
+      return { status: 'unavailable', data: null };
     }
     if (isFirestoreUnavailableError(error)) {
       warnFirestoreOfflineOnce('loadCloudWorld');
-      return null;
+      return { status: 'unavailable', data: null };
     }
     console.warn('Firestore loadCloudWorld notice:', error);
-    return null;
+    return { status: 'unavailable', data: null };
   }
+}
+
+export async function loadCloudWorld(): Promise<CloudWorldPayload | null> {
+  const result = await loadCloudWorldWithStatus();
+  return result.data;
 }
 
 export function subscribeCloudWorld(onUpdate: (data: CloudWorldPayload) => void): () => void {
