@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
+import { useWeather } from '../hooks/useWeatherState';
 
 interface Particle {
   x: number;
@@ -19,14 +20,22 @@ interface Particle {
 
 export const AmbientParticlesCanvas: React.FC = () => {
   const { activeSeasonalMeta } = useApp();
+  const { weather } = useWeather();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const mode = activeSeasonalMeta.particleMode;
+  // Weather canvas owns particles during rain, storm, and snow so we never duplicate particles on Android
+  const yieldedToWeather = weather === 'rain' || weather === 'storm' || weather === 'snow';
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    if (yieldedToWeather) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
 
     const prefersReduced =
       typeof window !== 'undefined' &&
@@ -193,7 +202,19 @@ export const AmbientParticlesCanvas: React.FC = () => {
     let rafId = 0;
     let time = 0;
 
+    let isHidden = document.visibilityState === 'hidden';
+    const onVisibility = () => {
+      isHidden = document.visibilityState === 'hidden';
+      if (!isHidden && !rafId) {
+        rafId = window.requestAnimationFrame(renderFrame);
+      }
+    };
+
     const renderFrame = () => {
+      if (isHidden) {
+        rafId = 0;
+        return;
+      }
       time += 0.016;
       ctx.clearRect(0, 0, width, height);
 
@@ -306,13 +327,17 @@ export const AmbientParticlesCanvas: React.FC = () => {
       rafId = window.requestAnimationFrame(renderFrame);
     };
 
-    rafId = window.requestAnimationFrame(renderFrame);
+    if (!isHidden) {
+      rafId = window.requestAnimationFrame(renderFrame);
+    }
     window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [mode]);
+  }, [mode, yieldedToWeather]);
 
   return (
     <canvas

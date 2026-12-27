@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 
 type FlowerMode = 'buque' | 'rosa';
-type RosePalette = 'crimson' | 'magenta' | 'blush' | 'pearl';
+type RosePalette = 'crimson' | 'magenta' | 'blush' | 'pearl' | 'mauve';
 
 interface Vec3 {
   x: number;
@@ -11,85 +11,95 @@ interface Vec3 {
   z: number;
 }
 
-interface RosePetalPoint {
-  // Local rose space (stem attaches at y=0, facing +Y)
+// Each petal strip renders a curved, shaded ribbon + dense rotated text string along it
+interface RosePetalStrip {
   x: number;
   y: number;
   z: number;
   nx: number;
   ny: number;
   nz: number;
-  s: number; // 0 (deep fold) → 1 (luminous outer rim)
-  kNorm: number; // 0 (center swirl) → 1 (outermost petal)
-  ch: string;
+  // Tangent direction along the petal curve so text hugs the surface naturally
+  tx: number;
+  ty: number;
+  tz: number;
+  s: number; // 0 deep shadow fold → 1 bright outer petal rim
+  kNorm: number; // 0 inner whorl → 1 outer sweeping petal
+  text: string;
 }
 
 interface BouquetRoseSpec {
-  // Dome target center (in bouquet world space)
+  // Exact dome coordinates matching the reference bouquet photo layout
   bxTip: number;
   byTip: number;
   bzTip: number;
-  // Base position on gathered stem cluster
   bxBase: number;
   bzBase: number;
-  // Soil sprout start position
   gx: number;
   gz: number;
   gh: number;
-  // Orientation normal of rose face in bouquet dome
   tiltX: number;
   tiltZ: number;
-  // Appearance & timing
   scale: number;
   palette: RosePalette;
   startDelay: number;
   isBud?: boolean;
 }
 
-interface StemPoint {
-  roseIdx: number;
-  u: number;
-  ang: number;
-  rad: number;
-  ch: string;
+interface BouquetRosetteRing {
+  ringNorm: number; // 0 deep center → 1 outer ruffled rim
+  angle: number;
+  radius: number;
+  y: number;
+  text: string;
+  shadeBias: number;
 }
 
-interface LeafSample {
+interface LeafStrip {
   x: number;
   y: number;
   z: number;
   nx: number;
   ny: number;
   nz: number;
-  edge: number; // 0 center → 1 edge
-  ch: string;
+  tx: number;
+  ty: number;
+  tz: number;
+  edge: number; // 0 midrib → 1 outer edge
+  text: string;
 }
 
-interface PaperPoint {
+interface PaperStrip {
   x: number;
   y: number;
   z: number;
   nx: number;
   ny: number;
   nz: number;
-  pleat: number; // 0 valley → 1 ridge
-  v: number; // 0 waist → 1 top flared rim
-  ch: string;
+  tx: number;
+  ty: number;
+  tz: number;
+  pleat: number;
+  v: number;
+  text: string;
 }
 
-interface RibbonPoint {
+interface RibbonStrip {
   x: number;
   y: number;
   z: number;
   nx: number;
   ny: number;
   nz: number;
+  tx: number;
+  ty: number;
+  tz: number;
   role: 'band' | 'knot' | 'bow' | 'tail';
-  v: number; // 0 near knot → 1 tip of tail
-  ch: string;
+  v: number;
+  text: string;
 }
 
-interface SoilPoint {
+interface SoilStrip {
   x: number;
   y: number;
   z: number;
@@ -97,7 +107,7 @@ interface SoilPoint {
   ny: number;
   nz: number;
   heightRatio: number;
-  ch: string;
+  text: string;
 }
 
 interface HeartPoint {
@@ -131,21 +141,78 @@ interface PhraseNode {
   scale: number;
 }
 
-interface DrawSlot {
+interface DrawItem {
   sx: number;
   sy: number;
   sz: number;
   color: string;
-  ch: string;
+  bgColor?: string;
+  text: string;
   size: number;
   alpha: number;
+  angle: number;
+  glow?: number;
+  kind: 'text' | 'disc' | 'stem';
+  radius?: number;
+  ex?: number;
+  ey?: number;
 }
 
-const PETAL_GLYPHS = '.:-=+*#%@&8';
+interface BouquetPetalFloat {
+  baseX: number;
+  baseY: number;
+  baseZ: number;
+  phase: number;
+  speed: number;
+  sway: number;
+  size: number;
+  rotSpeed: number;
+  color: string;
+}
+
+// Flowing romantic & code-texture character chunks matching OBJECT_001 // DIGITAL ROSE
+const ROSE_TEXT_CHUNKS = [
+  'self.petal(t)',
+  'amor.rosa(a)',
+  'glow=bloom()',
+  'pose(s,u,v)',
+  'te.amo.sempre',
+  'nossomundo()',
+  'draw_sheet()',
+  'light.rim(k)',
+  'rose(x,y,z)',
+  'frame.love()',
+  '0(pr1e*k,s)',
+  'h.i+m:a_r.e',
+  'nosso.amor()',
+  'velvet(r,g)',
+];
+
+// Dense spiral ASCII texture strings matching OBJECT_006 // THE DIGITAL BOUQUET
+const BOUQUET_SPIRAL_CHUNKS = [
+  '@@@###',
+  '###%%%',
+  '%%%&&&',
+  '@@@***',
+  '###===',
+  '***+++',
+  '%%@@@#',
+  ':::===',
+];
+
+const LEAF_TEXT_CHUNKS = [
+  'leaf(u,v)',
+  'folha(t)',
+  'verde.a()',
+  'stem.grow',
+  '01+=#;:.',
+  'grow(t,s)',
+];
+
+const PAPER_TEXT_CHUNKS = ['////////', '||||||||', '========', '\\\\\\\\', '::::::::'];
+const RIBBON_TEXT_CHUNKS = ['@@@@@@@@', '########', '========', '%%%%%%%%'];
+const SOIL_TEXT_CHUNKS = ['@@@###', '###***', '+++===', '---:::'];
 const HEART_RAMP = '.:-=+*?/%#@';
-const SOIL_RAMP = '.-=+*#@&';
-const STEM_RAMP = ':;=+*#@|';
-const PAPER_RAMP = ':;+=x/|\\';
 const RAIN_CHARS = ':+*/-=~?%';
 
 const LOVE_PHRASES: PhraseNode[] = [
@@ -190,7 +257,6 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-// Rotate a local vector so +Y tilts toward (tiltX, 1, tiltZ)
 function orientByTilt(x: number, y: number, z: number, tiltX: number, tiltZ: number): Vec3 {
   const len = Math.hypot(tiltX, 1, tiltZ) || 1;
   const ax = tiltX / len;
@@ -201,348 +267,367 @@ function orientByTilt(x: number, y: number, z: number, tiltX: number, tiltZ: num
   const sx = Math.sin(angX);
   const cz = Math.cos(angZ);
   const sz = Math.sin(angZ);
-  // Rotate around Z then X
   const x1 = x * cz - y * sz;
   const y1 = x * sz + y * cz;
-  const z1 = z;
   return {
     x: x1,
-    y: y1 * cx - z1 * sx,
-    z: y1 * sx + z1 * cx,
+    y: y1 * cx - z * sx,
+    z: y1 * sx + z * cx,
   };
 }
 
-// True 3D spiral sculpted rose petal cloud (used in high density for single rose, sleek density for bouquet)
-function buildSpiralRoseTemplate(petalCount: number, sSteps: number, uSteps: number, radiusMax: number): RosePetalPoint[] {
-  const pts: RosePetalPoint[] = [];
-  const goldenAngle = 2.399963229728653;
+// High-fidelity flowing-code DIGITAL ROSE (OBJECT_001) — dense curved rotated text ribbons
+function buildHeroDigitalRose(): RosePetalStrip[] {
+  const strips: RosePetalStrip[] = [];
+  const golden = 2.399963229728653;
+  const petalCount = 30;
+  const sSteps = 6; // radial rows per petal
+  const uSteps = 2; // side-by-side text ribbons along petal width
 
   for (let k = 0; k < petalCount; k++) {
-    const kNorm = k / Math.max(1, petalCount - 1);
-    const centerAng = k * goldenAngle;
-    const baseR = 0.03 + Math.pow(kNorm, 1.08) * (radiusMax * 0.42);
-    const reach = (0.11 + kNorm * (radiusMax * 0.62));
-    const halfWidth = lerp(0.92, 0.72, kNorm);
-    const cupTilt = lerp(0.28, 1.02, Math.pow(kNorm, 0.85)); // inner petals upright, outer petals open wide
-    const petalHeight = lerp(0.32, 0.24, kNorm) * (radiusMax / 0.85);
+    const kNorm = k / (petalCount - 1);
+    const centerAng = k * golden;
+    const baseR = 0.025 + Math.pow(kNorm, 1.05) * 0.44;
+    const reach = 0.14 + kNorm * 0.68;
+    const halfW = lerp(1.0, 0.72, kNorm);
+    const cupTilt = lerp(0.26, 1.04, Math.pow(kNorm, 0.85));
+    const petalH = lerp(0.35, 0.25, kNorm);
 
     for (let is = 0; is < sSteps; is++) {
-      const s = (is + 0.3) / sSteps;
-      // Outer rim flares gently back like a velvety rose petal
-      const lipCurl = s > 0.62 ? Math.pow((s - 0.62) / 0.38, 1.8) * lerp(0.04, 0.16, kNorm) : 0;
-      const rLocal = baseR + Math.pow(s, 0.88) * reach * cupTilt;
-      const yLocal =
-        Math.sin(s * Math.PI * 0.68) * petalHeight -
-        lipCurl * (0.65 + kNorm * 0.55) +
-        (1 - kNorm) * 0.05;
+      const s = (is + 0.35) / sSteps;
+      const lipCurl = s > 0.58 ? Math.pow((s - 0.58) / 0.42, 1.75) * lerp(0.05, 0.18, kNorm) : 0;
+      const rLocal = baseR + Math.pow(s, 0.86) * reach * cupTilt;
+      const yLocal = Math.sin(s * Math.PI * 0.68) * petalH - lipCurl * (0.65 + kNorm * 0.55) + (1 - kNorm) * 0.06;
+      const wProfile = Math.sin(Math.pow(s, 0.66) * Math.PI * 0.94);
 
-      // Narrow base, lush rounded upper petal width
-      const wProfile = Math.sin(Math.pow(s, 0.68) * Math.PI * 0.92);
       for (let iu = 0; iu < uSteps; iu++) {
-        const u = uSteps === 1 ? 0 : (iu / (uSteps - 1)) * 2 - 1;
-        const a = centerAng + u * halfWidth * (0.55 + 0.55 * wProfile);
-        const ripple = Math.sin(u * Math.PI * 1.5 + k * 0.7) * 0.015 * s * kNorm;
-        const edgeDip = u * u * 0.025 * (1 - s * 0.4);
-        const r = rLocal * (1 - u * u * 0.06);
+        const u = (iu === 0 ? -0.45 : 0.45);
+        const a = centerAng + u * halfW * (0.55 + 0.55 * wProfile);
+        const ripple = Math.sin(u * Math.PI * 1.6 + k * 0.8) * 0.014 * s * kNorm;
+        const r = rLocal * (1 - u * u * 0.05);
         const x = Math.cos(a) * r;
         const z = Math.sin(a) * r;
-        const y = yLocal + ripple - edgeDip;
+        const y = yLocal + ripple;
 
-        // Approximate outward-upward normal for crisp specular rim shading
-        const nx = Math.cos(a) * (0.45 + 0.5 * s);
-        const ny = 0.72 - 0.3 * s;
-        const nz = Math.sin(a) * (0.45 + 0.5 * s);
+        // Tangent runs circumferentially around the petal rim so code text curls like a velvet petal
+        const tx = -Math.sin(a);
+        const ty = Math.cos(u * 1.4) * 0.18 * (0.5 - s);
+        const tz = Math.cos(a);
+        const tl = Math.hypot(tx, ty, tz) || 1;
+
+        const nx = Math.cos(a) * (0.42 + 0.5 * s);
+        const ny = 0.74 - 0.28 * s;
+        const nz = Math.sin(a) * (0.42 + 0.5 * s);
         const nl = Math.hypot(nx, ny, nz) || 1;
 
-        const gIdx = Math.min(
-          PETAL_GLYPHS.length - 1,
-          Math.max(1, Math.floor((0.2 + s * 0.75) * (PETAL_GLYPHS.length - 1)))
-        );
-
-        pts.push({
+        strips.push({
           x,
           y,
           z,
           nx: nx / nl,
           ny: ny / nl,
           nz: nz / nl,
+          tx: tx / tl,
+          ty: ty / tl,
+          tz: tz / tl,
           s,
           kNorm,
-          ch: PETAL_GLYPHS[gIdx],
+          text: ROSE_TEXT_CHUNKS[(k * 7 + is * 3 + iu) % ROSE_TEXT_CHUNKS.length],
         });
       }
     }
   }
-  return pts;
+  return strips;
 }
 
-function buildArchedLeaf(side: number, baseY: number, length: number, widthMax: number, archAngle: number): LeafSample[] {
-  const pts: LeafSample[] = [];
-  const lSteps = 15;
-  const wSteps = 6;
+// High-fidelity dense arched serrated leaf with flowing green code text
+function buildDigitalLeaf(side: number, baseY: number, length: number, widthMax: number, archAngle: number): LeafStrip[] {
+  const strips: LeafStrip[] = [];
+  const lSteps = 12;
+  const wSteps = 3;
   for (let il = 0; il < lSteps; il++) {
     const t = il / (lSteps - 1);
-    // Natural leaf profile: tapered stem end, lush rounded middle, sharp tip
     const wProfile = Math.sin(Math.pow(t, 0.72) * Math.PI);
-    const serrate = 1 + 0.06 * Math.sin(t * Math.PI * 10);
+    const serrate = 1 + 0.08 * Math.sin(t * Math.PI * 10);
     const localW = widthMax * wProfile * serrate;
 
-    // Graceful outward & downward arch
     const radial = t * length;
-    const archY = baseY + Math.sin(t * Math.PI * 0.85) * 0.16 - t * t * 0.36;
+    const archY = baseY + Math.sin(t * Math.PI * 0.85) * 0.19 - t * t * 0.42;
     const cx = side * (0.04 + Math.cos(archAngle) * radial);
-    const cz = Math.sin(archAngle) * radial * 0.45 + Math.sin(t * Math.PI) * 0.04;
+    const cz = Math.sin(archAngle) * radial * 0.42 + Math.sin(t * Math.PI) * 0.04;
+
+    // Leaf tangent points outward down the blade
+    const tx = side * Math.cos(archAngle);
+    const ty = Math.cos(t * Math.PI * 0.85) * 0.45 - t * 0.7;
+    const tz = Math.sin(archAngle) * 0.4;
+    const tl = Math.hypot(tx, ty, tz) || 1;
 
     for (let iw = 0; iw < wSteps; iw++) {
       const u = (iw / (wSteps - 1)) * 2 - 1;
-      const offset = u * localW;
-      const vCurl = -Math.abs(u) * 0.032 * wProfile;
-      pts.push({
-        x: cx + side * offset * 0.15,
-        y: archY + offset * 0.55 + vCurl,
-        z: cz + offset * 0.82,
-        nx: side * 0.25,
-        ny: 0.82,
+      const offset = u * localW * 0.82;
+      strips.push({
+        x: cx + side * offset * 0.16,
+        y: archY + offset * 0.52 - Math.abs(u) * 0.025 * wProfile,
+        z: cz + offset * 0.78,
+        nx: side * 0.2,
+        ny: 0.85,
         nz: u * 0.35 + 0.3,
+        tx: tx / tl,
+        ty: ty / tl,
+        tz: tz / tl,
         edge: Math.abs(u),
-        ch: Math.abs(u) > 0.7 ? '*' : il % 2 === 0 ? '#' : '=',
+        text: LEAF_TEXT_CHUNKS[(il * 3 + iw) % LEAF_TEXT_CHUNKS.length],
       });
     }
   }
-  return pts;
+  return strips;
 }
 
-// High-density hero single rose (OBJECT_001 // DIGITAL ROSE)
-const HERO_ROSE_PETALS = buildSpiralRoseTemplate(26, 7, 5, 0.96);
-const HERO_ROSE_LEAVES: LeafSample[] = [
-  ...buildArchedLeaf(-1, -0.34, 0.82, 0.22, 0.18),
-  ...buildArchedLeaf(1, -0.44, 0.78, 0.21, -0.22),
-  ...buildArchedLeaf(-1, -0.78, 0.34, 0.11, -0.35),
+// Dense concentric spiral ASCII rosette rings (matches OBJECT_006 bouquet photo!)
+function buildBouquetRosetteRings(isBud: boolean): BouquetRosetteRing[] {
+  const rings: BouquetRosetteRing[] = [];
+  const tierCount = isBud ? 4 : 6;
+  const maxR = isBud ? 0.16 : 0.285;
+  for (let ir = 0; ir < tierCount; ir++) {
+    const ringNorm = ir / Math.max(1, tierCount - 1);
+    const radius = lerp(0.032, maxR, Math.pow(ringNorm, 0.92));
+    // Deep cupped dark spiral center rising toward rounded outer rim
+    const y = lerp(-0.015, 0.075, Math.sin(ringNorm * Math.PI * 0.78)) + (isBud ? (1 - ringNorm) * 0.045 : 0);
+    const segs = isBud ? Math.max(4, Math.round(4 + ir * 1.4)) : Math.max(5, Math.round(5 + ir * 2.1));
+    for (let ic = 0; ic < segs; ic++) {
+      const a = (ic / segs) * Math.PI * 2 + ir * 0.65;
+      // Authentic spiral rosette shading waves (distinct curved overlapping petal edges!)
+      const shadeBias = 0.5 + 0.5 * Math.sin(a * (3 + (ir % 2)) + ir * 1.45);
+      rings.push({
+        ringNorm,
+        angle: a,
+        radius: radius + Math.sin(a * 4 + ir) * 0.012 * ringNorm,
+        y,
+        text: BOUQUET_SPIRAL_CHUNKS[(ir * 5 + ic) % BOUQUET_SPIRAL_CHUNKS.length],
+        shadeBias,
+      });
+    }
+  }
+  return rings;
+}
+
+const HERO_ROSE_STRIPS = buildHeroDigitalRose();
+const HERO_ROSE_LEAVES: LeafStrip[] = [
+  ...buildDigitalLeaf(-1, -0.32, 0.88, 0.24, 0.16),
+  ...buildDigitalLeaf(1, -0.42, 0.84, 0.23, -0.2),
 ];
+const ROSETTE_RINGS = buildBouquetRosetteRings(false);
+const BUD_RINGS = buildBouquetRosetteRings(true);
 
-// Bouquet rose template (sleek point count for silky 60fps Android rendering across 13 roses)
-const BOUQUET_ROSE_SMALL = buildSpiralRoseTemplate(13, 4, 3, 0.54);
-const BOUQUET_BUD_SMALL = buildSpiralRoseTemplate(7, 3, 2, 0.28);
-
-// 13 lush roses arranged in an overflowing dome + 4 cute peeking buds
+// Exact placement and color mapping from Screenshot_20261227_041823_Instagram_631d6c84.jpg!
 const BOUQUET_ROSES: BouquetRoseSpec[] = [
-  // Center focal hero pearl & crimson roses
-  { bxTip: 0.0, byTip: 0.66, bzTip: 0.1, bxBase: 0.0, bzBase: 0.01, gx: 0.0, gz: 0.04, gh: 1.48, tiltX: 0.0, tiltZ: 0.25, scale: 1.02, palette: 'pearl', startDelay: 0.02 },
-  { bxTip: -0.02, byTip: 0.98, bzTip: -0.14, bxBase: 0.0, bzBase: -0.02, gx: -0.04, gz: -0.1, gh: 1.72, tiltX: -0.05, tiltZ: -0.15, scale: 0.96, palette: 'crimson', startDelay: 0.0 },
-  // Inner vibrant ring (5 roses)
-  { bxTip: -0.34, byTip: 0.78, bzTip: 0.22, bxBase: -0.03, bzBase: 0.02, gx: -0.3, gz: 0.2, gh: 1.54, tiltX: -0.42, tiltZ: 0.38, scale: 0.96, palette: 'magenta', startDelay: 0.05 },
-  { bxTip: 0.34, byTip: 0.76, bzTip: 0.2, bxBase: 0.03, bzBase: 0.02, gx: 0.32, gz: 0.18, gh: 1.52, tiltX: 0.42, tiltZ: 0.36, scale: 0.95, palette: 'blush', startDelay: 0.07 },
-  { bxTip: -0.42, byTip: 0.48, bzTip: 0.34, bxBase: -0.04, bzBase: 0.03, gx: -0.42, gz: 0.32, gh: 1.28, tiltX: -0.58, tiltZ: 0.56, scale: 0.9, palette: 'crimson', startDelay: 0.09 },
-  { bxTip: 0.42, byTip: 0.46, bzTip: 0.34, bxBase: 0.04, bzBase: 0.03, gx: 0.4, gz: 0.3, gh: 1.26, tiltX: 0.58, tiltZ: 0.56, scale: 0.9, palette: 'crimson', startDelay: 0.11 },
-  { bxTip: 0.0, byTip: 0.34, bzTip: 0.48, bxBase: 0.0, bzBase: 0.05, gx: 0.02, gz: 0.48, gh: 1.16, tiltX: 0.0, tiltZ: 0.72, scale: 0.92, palette: 'blush', startDelay: 0.13 },
-  // Side & rear lush dome roses (6 roses for 360°-round fullness)
-  { bxTip: -0.68, byTip: 0.62, bzTip: 0.02, bxBase: -0.06, bzBase: 0.0, gx: -0.62, gz: 0.04, gh: 1.38, tiltX: -0.82, tiltZ: 0.2, scale: 0.88, palette: 'blush', startDelay: 0.15 },
-  { bxTip: 0.68, byTip: 0.6, bzTip: 0.02, bxBase: 0.06, bzBase: 0.0, gx: 0.62, gz: 0.04, gh: 1.36, tiltX: 0.82, tiltZ: 0.2, scale: 0.88, palette: 'pearl', startDelay: 0.17 },
-  { bxTip: -0.6, byTip: 0.34, bzTip: -0.22, bxBase: -0.05, bzBase: -0.02, gx: -0.56, gz: -0.2, gh: 1.16, tiltX: -0.78, tiltZ: -0.3, scale: 0.86, palette: 'pearl', startDelay: 0.19 },
-  { bxTip: 0.6, byTip: 0.34, bzTip: -0.22, bxBase: 0.05, bzBase: -0.02, gx: 0.56, gz: -0.2, gh: 1.16, tiltX: 0.78, tiltZ: -0.3, scale: 0.86, palette: 'magenta', startDelay: 0.21 },
-  { bxTip: -0.28, byTip: 0.72, bzTip: -0.38, bxBase: -0.02, bzBase: -0.04, gx: -0.26, gz: -0.38, gh: 1.48, tiltX: -0.38, tiltZ: -0.52, scale: 0.9, palette: 'magenta', startDelay: 0.23 },
-  { bxTip: 0.3, byTip: 0.7, bzTip: -0.38, bxBase: 0.02, bzBase: -0.04, gx: 0.28, gz: -0.38, gh: 1.46, tiltX: 0.4, tiltZ: -0.52, scale: 0.9, palette: 'blush', startDelay: 0.25 },
-  // 4 cute peeking buds rising playfully above the dome
-  { bxTip: -0.46, byTip: 1.06, bzTip: -0.06, bxBase: -0.04, bzBase: -0.01, gx: -0.44, gz: -0.08, gh: 1.78, tiltX: -0.3, tiltZ: 0.1, scale: 0.88, palette: 'pearl', startDelay: 0.26, isBud: true },
-  { bxTip: 0.44, byTip: 1.08, bzTip: -0.04, bxBase: 0.04, bzBase: -0.01, gx: 0.42, gz: -0.06, gh: 1.8, tiltX: 0.28, tiltZ: 0.12, scale: 0.9, palette: 'magenta', startDelay: 0.28, isBud: true },
-  { bxTip: -0.78, byTip: 0.92, bzTip: 0.12, bxBase: -0.05, bzBase: 0.01, gx: -0.7, gz: 0.12, gh: 1.62, tiltX: -0.55, tiltZ: 0.18, scale: 0.82, palette: 'crimson', startDelay: 0.3, isBud: true },
-  { bxTip: 0.74, byTip: 0.88, bzTip: 0.14, bxBase: 0.05, bzBase: 0.01, gx: 0.68, gz: 0.14, gh: 1.58, tiltX: 0.55, tiltZ: 0.18, scale: 0.82, palette: 'crimson', startDelay: 0.32, isBud: true },
+  // Top-center deep crimson rose
+  { bxTip: -0.02, byTip: 0.96, bzTip: -0.06, bxBase: 0.0, bzBase: -0.01, gx: -0.02, gz: -0.06, gh: 1.72, tiltX: -0.05, tiltZ: 0.25, scale: 1.0, palette: 'crimson', startDelay: 0.0 },
+  // Center-left vibrant hot-pink magenta rose
+  { bxTip: -0.32, byTip: 0.72, bzTip: 0.24, bxBase: -0.03, bzBase: 0.02, gx: -0.3, gz: 0.22, gh: 1.5, tiltX: -0.35, tiltZ: 0.52, scale: 1.04, palette: 'magenta', startDelay: 0.03 },
+  // Center-right soft blush pink rose
+  { bxTip: 0.3, byTip: 0.72, bzTip: 0.22, bxBase: 0.03, bzBase: 0.02, gx: 0.28, gz: 0.2, gh: 1.5, tiltX: 0.35, tiltZ: 0.5, scale: 1.06, palette: 'blush', startDelay: 0.05 },
+  // Center focal hero pearl white rose (dark inner spiral!)
+  { bxTip: 0.02, byTip: 0.48, bzTip: 0.36, bxBase: 0.0, bzBase: 0.04, gx: 0.02, gz: 0.36, gh: 1.28, tiltX: 0.0, tiltZ: 0.78, scale: 1.1, palette: 'pearl', startDelay: 0.07 },
+  // Far-left middle soft blush pink rose
+  { bxTip: -0.68, byTip: 0.54, bzTip: 0.16, bxBase: -0.05, bzBase: 0.02, gx: -0.64, gz: 0.16, gh: 1.34, tiltX: -0.68, tiltZ: 0.52, scale: 0.96, palette: 'blush', startDelay: 0.09 },
+  // Far-right upper pearl white rose
+  { bxTip: 0.68, byTip: 0.6, bzTip: 0.1, bxBase: 0.05, bzBase: 0.01, gx: 0.64, gz: 0.1, gh: 1.4, tiltX: 0.72, tiltZ: 0.48, scale: 0.96, palette: 'pearl', startDelay: 0.11 },
+  // Mid-left lower deep crimson red rose
+  { bxTip: -0.44, byTip: 0.26, bzTip: 0.38, bxBase: -0.04, bzBase: 0.04, gx: -0.42, gz: 0.38, gh: 1.06, tiltX: -0.48, tiltZ: 0.72, scale: 0.98, palette: 'crimson', startDelay: 0.13 },
+  // Mid-right lower hot pink magenta rose
+  { bxTip: 0.48, byTip: 0.32, bzTip: 0.34, bxBase: 0.04, bzBase: 0.03, gx: 0.46, gz: 0.34, gh: 1.12, tiltX: 0.52, tiltZ: 0.68, scale: 1.0, palette: 'magenta', startDelay: 0.15 },
+  // Lower-left outer pearl white rose
+  { bxTip: -0.68, byTip: 0.16, bzTip: 0.16, bxBase: -0.06, bzBase: 0.01, gx: -0.64, gz: 0.16, gh: 0.98, tiltX: -0.78, tiltZ: 0.55, scale: 0.9, palette: 'pearl', startDelay: 0.17 },
+  // Lower-center soft blush pink rose
+  { bxTip: -0.08, byTip: 0.1, bzTip: 0.42, bxBase: -0.01, bzBase: 0.05, gx: -0.06, gz: 0.4, gh: 0.92, tiltX: -0.1, tiltZ: 0.85, scale: 0.92, palette: 'blush', startDelay: 0.19 },
+  // Lower-right deep crimson red rose
+  { bxTip: 0.26, byTip: 0.06, bzTip: 0.4, bxBase: 0.03, bzBase: 0.04, gx: 0.26, gz: 0.38, gh: 0.88, tiltX: 0.3, tiltZ: 0.82, scale: 0.92, palette: 'crimson', startDelay: 0.21 },
+  // Far-right lower mauve-blush rose
+  { bxTip: 0.72, byTip: 0.18, bzTip: 0.12, bxBase: 0.06, bzBase: 0.01, gx: 0.68, gz: 0.12, gh: 1.0, tiltX: 0.78, tiltZ: 0.52, scale: 0.86, palette: 'mauve', startDelay: 0.22 },
+  // Rear dome filler roses (so rotating to the back looks equally lush & complete!)
+  { bxTip: -0.26, byTip: 0.74, bzTip: -0.34, bxBase: -0.02, bzBase: -0.03, gx: -0.26, gz: -0.34, gh: 1.52, tiltX: -0.32, tiltZ: -0.62, scale: 0.96, palette: 'blush', startDelay: 0.16 },
+  { bxTip: 0.28, byTip: 0.7, bzTip: -0.34, bxBase: 0.02, bzBase: -0.03, gx: 0.28, gz: -0.34, gh: 1.48, tiltX: 0.35, tiltZ: -0.62, scale: 0.96, palette: 'magenta', startDelay: 0.18 },
+  { bxTip: 0.0, byTip: 0.44, bzTip: -0.4, bxBase: 0.0, bzBase: -0.04, gx: 0.0, gz: -0.38, gh: 1.24, tiltX: 0.0, tiltZ: -0.78, scale: 0.98, palette: 'crimson', startDelay: 0.2 },
+  { bxTip: -0.56, byTip: 0.42, bzTip: -0.26, bxBase: -0.05, bzBase: -0.02, gx: -0.52, gz: -0.24, gh: 1.22, tiltX: -0.68, tiltZ: -0.48, scale: 0.9, palette: 'pearl', startDelay: 0.22 },
+  { bxTip: 0.56, byTip: 0.4, bzTip: -0.26, bxBase: 0.05, bzBase: -0.02, gx: 0.52, gz: -0.24, gh: 1.2, tiltX: 0.68, tiltZ: -0.48, scale: 0.9, palette: 'blush', startDelay: 0.23 },
+  // 3 exact top peeking buds matching the photo!
+  { bxTip: -0.5, byTip: 1.04, bzTip: -0.04, bxBase: -0.04, bzBase: -0.01, gx: -0.48, gz: -0.06, gh: 1.82, tiltX: -0.3, tiltZ: 0.2, scale: 0.85, palette: 'pearl', startDelay: 0.25, isBud: true },
+  { bxTip: 0.48, byTip: 1.0, bzTip: -0.02, bxBase: 0.04, bzBase: -0.01, gx: 0.46, gz: -0.04, gh: 1.78, tiltX: 0.35, tiltZ: 0.22, scale: 0.95, palette: 'magenta', startDelay: 0.27, isBud: true },
+  { bxTip: -0.82, byTip: 0.8, bzTip: 0.06, bxBase: -0.05, bzBase: 0.01, gx: -0.76, gz: 0.06, gh: 1.56, tiltX: -0.6, tiltZ: 0.28, scale: 0.82, palette: 'crimson', startDelay: 0.29, isBud: true },
 ];
 
 function soilHeightAt(x: number, z: number): number {
-  return (
-    0.14 * Math.sin(x * 2.1 + 0.35) * Math.cos(z * 1.6 - 0.3) +
-    0.09 * Math.cos((x + z) * 1.9 - 0.65) -
-    0.92
-  );
+  return 0.14 * Math.sin(x * 2.1 + 0.35) * Math.cos(z * 1.6 - 0.3) + 0.09 * Math.cos((x + z) * 1.9 - 0.65) - 0.92;
 }
 
-function buildSoilPoints(): SoilPoint[] {
-  const pts: SoilPoint[] = [];
-  const grid = 18;
-  const span = 1.24;
-  for (let iz = 0; iz < grid; iz++) {
-    for (let ix = 0; ix < grid; ix++) {
-      const fx = (ix / (grid - 1)) * 2 - 1;
-      const fz = (iz / (grid - 1)) * 2 - 1;
+function buildSoilStrips(): SoilStrip[] {
+  const strips: SoilStrip[] = [];
+  const rows = 8;
+  const cols = 10;
+  for (let ir = 0; ir < rows; ir++) {
+    const fz = (ir / (rows - 1)) * 2 - 1;
+    for (let ic = 0; ic < cols; ic++) {
+      const fx = (ic / (cols - 1)) * 2 - 1;
       const dist = Math.hypot(fx, fz);
-      if (dist > 1.04) continue;
-      const x = fx * span;
-      const z = fz * span;
+      if (dist > 1.06) continue;
+      const x = fx * 1.08;
+      const z = fz * 0.92;
       const y = soilHeightAt(x, z);
-      const hL = soilHeightAt(x - 0.08, z);
-      const hR = soilHeightAt(x + 0.08, z);
-      const hD = soilHeightAt(x, z - 0.08);
-      const hU = soilHeightAt(x, z + 0.08);
-      const nx = hL - hR;
-      const ny = 0.16;
-      const nz = hD - hU;
-      const nl = Math.hypot(nx, ny, nz) || 1;
-      const idx = Math.min(SOIL_RAMP.length - 1, Math.max(0, Math.floor(((y + 1.12) / 0.5) * (SOIL_RAMP.length - 1))));
-      pts.push({
+      const nx = soilHeightAt(x - 0.08, z) - soilHeightAt(x + 0.08, z);
+      const nz = soilHeightAt(x, z - 0.08) - soilHeightAt(x, z + 0.08);
+      const nl = Math.hypot(nx, 0.16, nz) || 1;
+      strips.push({
         x,
         y,
         z,
         nx: nx / nl,
-        ny: ny / nl,
+        ny: 0.16 / nl,
         nz: nz / nl,
         heightRatio: clamp01(1 - dist),
-        ch: SOIL_RAMP[idx],
+        text: SOIL_TEXT_CHUNKS[(ir + ic) % SOIL_TEXT_CHUNKS.length],
       });
     }
   }
-  return pts;
+  return strips;
 }
 
-// Structured pleated white-blush wrapping paper cone hugging the roses
-function buildPaperCone(): PaperPoint[] {
-  const pts: PaperPoint[] = [];
-  const rows = 14;
-  const cols = 42;
-  for (let ir = 0; ir < rows; ir++) {
-    const v = ir / (rows - 1);
-    const y = lerp(BOUQUET_TIE_Y + 0.02, 0.36, v);
-    const baseR = lerp(0.18, 0.82, Math.pow(v, 0.92));
-    for (let ic = 0; ic < cols; ic++) {
-      const a = (ic / cols) * Math.PI * 2;
-      // Crisp pleated accordion folds
-      const wave = Math.sin(a * 7);
+// Crisp pleated white-pink V-collar wrapping paper cone matching the bouquet photo
+function buildPleatedPaperStrips(): PaperStrip[] {
+  const strips: PaperStrip[] = [];
+  const tiers = 7;
+  const around = 26;
+  for (let ir = 0; ir < tiers; ir++) {
+    const v = ir / (tiers - 1);
+    const y = lerp(BOUQUET_TIE_Y + 0.05, 0.24, v);
+    const baseR = lerp(0.19, 0.72, Math.pow(v, 0.9));
+    for (let ic = 0; ic < around; ic++) {
+      const a = (ic / around) * Math.PI * 2;
+      const wave = Math.sin(a * 8);
       const pleat = 0.5 + 0.5 * wave;
-      const r = baseR + wave * lerp(0.015, 0.068, v);
-      // Slight romantic higher back collar framing the roses
-      const backLift = Math.max(0, -Math.sin(a)) * 0.22 * v;
+      const r = baseR + wave * lerp(0.012, 0.058, v);
+      // Slight triangular flair higher on the left/right edges matching photo silhouette
+      const wingLift = Math.pow(Math.abs(Math.cos(a)), 1.6) * 0.14 * v;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
-      const ny = 0.32;
-      const nx = Math.cos(a) + Math.cos(a + Math.PI * 0.5) * wave * 0.45;
-      const nz = Math.sin(a) + Math.sin(a + Math.PI * 0.5) * wave * 0.45;
-      const nl = Math.hypot(nx, ny, nz) || 1;
-      pts.push({
+      // Tangent angled along crisp pleated hatch creases
+      const tx = -Math.sin(a) * 0.7 + Math.cos(a) * 0.35;
+      const ty = 0.72;
+      const tz = Math.cos(a) * 0.7;
+      const tl = Math.hypot(tx, ty, tz) || 1;
+      const nl = Math.hypot(Math.cos(a), 0.35, Math.sin(a)) || 1;
+      strips.push({
         x,
-        y: y + backLift,
+        y: y + wingLift,
         z,
-        nx: nx / nl,
-        ny: ny / nl,
-        nz: nz / nl,
+        nx: Math.cos(a) / nl,
+        ny: 0.35 / nl,
+        nz: Math.sin(a) / nl,
+        tx: tx / tl,
+        ty: ty / tl,
+        tz: tz / tl,
         pleat,
         v,
-        ch: PAPER_RAMP[(ir + ic) % PAPER_RAMP.length],
+        text: PAPER_TEXT_CHUNKS[(ir + ic) % PAPER_TEXT_CHUNKS.length],
       });
     }
   }
-  return pts;
+  return strips;
 }
 
-// Wide velvety crimson red satin bow & flowing forked ribbon tails (matches screenshot 2)
-function buildCrimsonRibbon(): RibbonPoint[] {
-  const pts: RibbonPoint[] = [];
-  // Waist wrap band
-  for (let row = 0; row < 4; row++) {
-    const ry = BOUQUET_TIE_Y + (row - 1.5) * 0.036;
-    const rr = 0.19 + Math.abs(row - 1.5) * 0.012;
-    const count = 26;
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2;
-      pts.push({
+// Wide velvety crimson red satin bow & flowing forked ribbon tails (exact photo style)
+function buildCrimsonBowStrips(): RibbonStrip[] {
+  const strips: RibbonStrip[] = [];
+  // Thick waist band
+  for (let row = 0; row < 3; row++) {
+    const ry = BOUQUET_TIE_Y + (row - 1) * 0.042;
+    const rr = 0.195;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      strips.push({
         x: Math.cos(a) * rr,
         y: ry,
         z: Math.sin(a) * rr,
         nx: Math.cos(a),
         ny: 0.15,
         nz: Math.sin(a),
+        tx: -Math.sin(a),
+        ty: 0,
+        tz: Math.cos(a),
         role: 'band',
         v: 0,
-        ch: row === 1 || row === 2 ? '=' : '-',
+        text: RIBBON_TEXT_CHUNKS[row % RIBBON_TEXT_CHUNKS.length],
       });
     }
   }
 
   // Center velvet knot
-  for (let ky = -1; ky <= 1; ky++) {
-    for (let kx = -1; kx <= 1; kx++) {
-      pts.push({
-        x: kx * 0.036,
-        y: BOUQUET_TIE_Y + ky * 0.034,
-        z: 0.225,
-        nx: kx * 0.2,
-        ny: ky * 0.2,
-        nz: 0.96,
-        role: 'knot',
-        v: 0.05,
-        ch: '@',
-      });
-    }
-  }
+  strips.push({
+    x: 0,
+    y: BOUQUET_TIE_Y + 0.01,
+    z: 0.24,
+    nx: 0,
+    ny: 0.2,
+    nz: 0.98,
+    tx: 1,
+    ty: 0,
+    tz: 0,
+    role: 'knot',
+    v: 0.05,
+    text: '@@@@',
+  });
 
-  // Lush wide flared bow loops (multiple horizontal thickness stripes for velvety satin look)
+  // Two wide rounded velvety bow loops
   for (let side = -1; side <= 1; side += 2) {
-    for (let strand = -2; strand <= 2; strand++) {
-      const sOff = strand * 0.022;
-      for (let i = 0; i < 16; i++) {
-        const t = (i / 15) * Math.PI * 2;
+    for (let row = -1; row <= 1; row++) {
+      for (let i = 0; i < 8; i++) {
+        const t = (i / 7) * Math.PI * 1.85;
         const flare = 0.5 - 0.5 * Math.cos(t);
-        const bx = side * (0.045 + flare * 0.3);
-        const by = BOUQUET_TIE_Y + 0.03 + Math.sin(t) * (0.1 + flare * 0.055) + sOff;
-        const bz = 0.22 + Math.sin(t * 0.5) * 0.055 + (1 - Math.abs(strand) * 0.2) * 0.02;
-        pts.push({
+        const bx = side * (0.05 + flare * 0.31);
+        const by = BOUQUET_TIE_Y + 0.04 + Math.sin(t) * (0.1 + flare * 0.04) + row * 0.032;
+        const bz = 0.23 + Math.sin(t * 0.5) * 0.04;
+        strips.push({
           x: bx,
           y: by,
           z: bz,
-          nx: side * 0.25,
-          ny: strand * 0.18 + Math.sin(t) * 0.35,
-          nz: 0.88,
+          nx: side * 0.2,
+          ny: row * 0.25 + 0.2,
+          nz: 0.9,
+          tx: side * Math.sin(t) * 0.6,
+          ty: Math.cos(t) * 0.6,
+          tz: 0,
           role: 'bow',
           v: 0.15 + flare * 0.25,
-          ch: Math.abs(strand) === 2 ? '*' : '=',
+          text: '#####',
         });
       }
     }
   }
 
-  // Flowing tapered red ribbon tails draping cleanly over the green stems
+  // Two long tapering diagonal red ribbon tails draping cleanly past the stems
   for (let side = -1; side <= 1; side += 2) {
-    for (let row = 0; row < 15; row++) {
-      const v = row / 14;
-      const cx = side * (0.055 + v * 0.26 + Math.sin(v * Math.PI) * 0.03);
-      const cy = BOUQUET_TIE_Y - 0.03 - v * 0.48;
-      const cz = 0.22 + Math.sin(v * Math.PI * 0.85) * 0.065;
-      const wCount = 3;
-      for (let iw = 0; iw < wCount; iw++) {
-        const wOff = (iw - 1) * lerp(0.028, 0.038, v);
-        // Subtle notched swallowtail edge at tip
-        if (row === 14 && iw === 1) continue;
-        pts.push({
-          x: cx + wOff,
-          y: cy,
-          z: cz,
-          nx: side * 0.2,
-          ny: 0.1,
-          nz: 0.96,
-          role: 'tail',
-          v,
-          ch: iw === 1 ? '=' : ':',
-        });
-      }
+    for (let i = 0; i < 9; i++) {
+      const v = i / 8;
+      const tx = side * (0.075 + v * 0.3);
+      const ty = BOUQUET_TIE_Y - 0.04 - v * 0.5;
+      const tz = 0.23 + Math.sin(v * Math.PI * 0.8) * 0.06;
+      strips.push({
+        x: tx,
+        y: ty,
+        z: tz,
+        nx: side * 0.2,
+        ny: 0.1,
+        nz: 0.96,
+        tx: side * 0.5,
+        ty: -0.86,
+        tz: 0,
+        role: 'tail',
+        v,
+        text: i === 8 ? '###' : '#####',
+      });
     }
   }
-  return pts;
-}
-
-function buildBouquetStems(): StemPoint[] {
-  const pts: StemPoint[] = [];
-  BOUQUET_ROSES.forEach((r, roseIdx) => {
-    const rings = 11;
-    for (let ir = 0; ir <= rings; ir++) {
-      const u = ir / rings;
-      const around = 2;
-      for (let ia = 0; ia < around; ia++) {
-        const ang = (ia / around) * Math.PI * 2 + ir * 1.15;
-        const cIdx = Math.min(STEM_RAMP.length - 1, Math.floor((0.28 + u * 0.72) * STEM_RAMP.length));
-        pts.push({ roseIdx, u, ang, rad: r.isBud ? 0.018 : 0.026, ch: STEM_RAMP[cIdx] });
-      }
-    }
-  });
-  return pts;
+  return strips;
 }
 
 function buildHeartCloud(): HeartPoint[] {
@@ -614,55 +699,400 @@ function buildSparks(seed: number, count: number): SparkPoint[] {
   const colors = ['rgba(255, 224, 240, 1)', 'rgba(244, 63, 94, 1)', 'rgba(244, 114, 182, 1)', 'rgba(255, 245, 248, 1)'];
   return Array.from({ length: count }, (_, i) => {
     const a = rand() * Math.PI * 2;
-    const r = 0.68 + rand() * 0.72;
+    const r = 0.65 + rand() * 0.72;
     return {
       baseX: Math.cos(a) * r,
-      baseY: -0.25 + rand() * 1.45,
+      baseY: -0.2 + rand() * 1.4,
       baseZ: Math.sin(a) * r,
       phase: rand() * Math.PI * 2,
       speed: 0.16 + rand() * 0.24,
       drift: 0.05 + rand() * 0.08,
-      ch: rand() > 0.58 ? '✦' : rand() > 0.28 ? '+' : '.',
+      ch: rand() > 0.55 ? '✦' : rand() > 0.25 ? '+' : '.',
       color: colors[i % colors.length],
     };
   });
 }
 
-// Rich layered rose shading: dark velvety shadows inside fold, bright luminous rims on outer edges
-function colorForRose(palette: RosePalette, s: number, light: number): string {
-  const lum = clamp01(light * 0.52 + s * 0.62);
-  if (palette === 'crimson') {
-    if (lum > 0.84) return 'rgba(255, 196, 208, 1)';
-    if (lum > 0.62) return 'rgba(244, 63, 94, 1)';
-    if (lum > 0.4) return 'rgba(190, 18, 60, 1)';
-    return 'rgba(105, 8, 36, 1)';
-  }
-  if (palette === 'magenta') {
-    if (lum > 0.84) return 'rgba(255, 224, 242, 1)';
-    if (lum > 0.62) return 'rgba(244, 114, 182, 1)';
-    if (lum > 0.4) return 'rgba(219, 39, 119, 1)';
-    return 'rgba(112, 18, 68, 1)';
-  }
-  if (palette === 'blush') {
-    if (lum > 0.8) return 'rgba(255, 244, 248, 1)';
-    if (lum > 0.56) return 'rgba(249, 168, 212, 1)';
-    if (lum > 0.36) return 'rgba(219, 112, 152, 1)';
-    return 'rgba(128, 48, 82, 1)';
-  }
-  // pearl white with sculptural cool-charcoal inner shadows
-  if (lum > 0.78) return 'rgba(255, 252, 254, 1)';
-  if (lum > 0.56) return 'rgba(236, 226, 232, 1)';
-  if (lum > 0.38) return 'rgba(176, 160, 172, 1)';
-  return 'rgba(92, 80, 92, 1)';
+// Velvety solid base color for bouquet rosettes (eliminates dark empty gaps!)
+function baseColorForRose(palette: RosePalette): string {
+  if (palette === 'crimson') return '#450516';
+  if (palette === 'magenta') return '#4c0a2a';
+  if (palette === 'blush') return '#5c2640';
+  if (palette === 'mauve') return '#442636';
+  return '#2d242a'; // pearl white dark charcoal velvet core
 }
 
-const SOIL_POINTS = buildSoilPoints();
-const PAPER_POINTS = buildPaperCone();
-const RIBBON_POINTS = buildCrimsonRibbon();
-const BOUQUET_STEM_POINTS = buildBouquetStems();
+// Authentic petal rim shading matching both Instagram reference screenshots
+function textColorForRose(palette: RosePalette, s: number, light: number): string {
+  const lum = clamp01(light * 0.48 + s * 0.66);
+  if (palette === 'crimson') {
+    if (lum > 0.82) return '#ffb4c4';
+    if (lum > 0.58) return '#e11d48';
+    if (lum > 0.36) return '#9f1239';
+    return '#4c0519';
+  }
+  if (palette === 'magenta') {
+    if (lum > 0.82) return '#ffe4f2';
+    if (lum > 0.6) return '#f472b6';
+    if (lum > 0.38) return '#db2777';
+    return '#6b0f3e';
+  }
+  if (palette === 'blush') {
+    if (lum > 0.78) return '#fff1f5';
+    if (lum > 0.52) return '#f9a8d4';
+    if (lum > 0.32) return '#c46c92';
+    return '#5e243e';
+  }
+  if (palette === 'mauve') {
+    if (lum > 0.76) return '#f5d0dc';
+    if (lum > 0.48) return '#b8768e';
+    return '#4e2636';
+  }
+  // Pearl white with dramatic charcoal-black spiral center folds (exact match to photo!)
+  if (lum > 0.74) return '#ffffff';
+  if (lum > 0.5) return '#e8dce2';
+  if (lum > 0.3) return '#9c8c98';
+  return '#2a2228';
+}
+
+const SOIL_STRIPS = buildSoilStrips();
+const PAPER_STRIPS = buildPleatedPaperStrips();
+const RIBBON_STRIPS = buildCrimsonBowStrips();
 const HEART_CLOUD = buildHeartCloud();
-const FLORAL_SPARKS = buildSparks(201023, 44);
-const ROSE_SPARKS = buildSparks(99123, 36);
+const FLORAL_SPARKS = buildSparks(201023, 28);
+const ROSE_SPARKS = buildSparks(99123, 30);
+
+// ---------- PRE-BAKED LUSH BOTANICAL SPRITES (built once, GPU-blitted at 60 FPS on Android!) ----------
+interface RosePaletteRamp {
+  halo: string;
+  core: string;
+  deep: string;
+  mid: string;
+  bright: string;
+  rim: string;
+  ascii: string;
+}
+
+const ROSE_PALETTE_RAMPS: Record<RosePalette, RosePaletteRamp> = {
+  crimson: {
+    halo: 'rgba(225, 29, 72, 0.34)',
+    core: '#24020b',
+    deep: '#5c071e',
+    mid: '#b9123c',
+    bright: '#f43f5e',
+    rim: '#fecdd3',
+    ascii: 'rgba(255, 218, 228, 0.24)',
+  },
+  magenta: {
+    halo: 'rgba(244, 114, 182, 0.36)',
+    core: '#2d0419',
+    deep: '#7c0f45',
+    mid: '#db2777',
+    bright: '#f472b6',
+    rim: '#fce7f3',
+    ascii: 'rgba(255, 232, 245, 0.24)',
+  },
+  blush: {
+    halo: 'rgba(249, 168, 212, 0.32)',
+    core: '#3a1426',
+    deep: '#873d5e',
+    mid: '#d97fa5',
+    bright: '#fbcfe8',
+    rim: '#fff5f8',
+    ascii: 'rgba(255, 246, 250, 0.26)',
+  },
+  mauve: {
+    halo: 'rgba(196, 132, 164, 0.30)',
+    core: '#2c1421',
+    deep: '#69344c',
+    mid: '#a86481',
+    bright: '#dfb0c4',
+    rim: '#f9e6ee',
+    ascii: 'rgba(252, 236, 244, 0.24)',
+  },
+  pearl: {
+    halo: 'rgba(255, 245, 250, 0.32)',
+    core: '#1d171c',
+    deep: '#4c4048',
+    mid: '#b8aab4',
+    bright: '#f3ecef',
+    rim: '#ffffff',
+    ascii: 'rgba(72, 58, 68, 0.26)',
+  },
+};
+
+const ROSE_SPRITE_CACHE = new Map<string, HTMLCanvasElement>();
+const LEAF_SPRITE_CACHE = new Map<number, HTMLCanvasElement>();
+
+function getRoseSprite(palette: RosePalette, isBud: boolean): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const key = `${palette}-${isBud ? 'bud' : 'full'}`;
+  const existing = ROSE_SPRITE_CACHE.get(key);
+  if (existing) return existing;
+
+  const size = isBud ? 112 : 168;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const g = c.getContext('2d');
+  if (!g) return null;
+
+  const ramp = ROSE_PALETTE_RAMPS[palette];
+  const cx = size * 0.5;
+  const cy = size * 0.5;
+  const maxR = size * (isBud ? 0.36 : 0.44);
+
+  // Soft living petal glow halo
+  const halo = g.createRadialGradient(cx, cy, maxR * 0.15, cx, cy, size * 0.49);
+  halo.addColorStop(0, ramp.halo);
+  halo.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = halo;
+  g.beginPath();
+  g.arc(cx, cy, size * 0.49, 0, Math.PI * 2);
+  g.fill();
+
+  // Bud emerald sepals cradling base
+  if (isBud) {
+    g.save();
+    g.translate(cx, cy + maxR * 0.56);
+    for (let s = -1; s <= 1; s++) {
+      g.save();
+      g.rotate(s * 0.55);
+      const sg = g.createLinearGradient(0, 0, 0, -maxR * 0.9);
+      sg.addColorStop(0, '#064e3b');
+      sg.addColorStop(0.6, '#15803d');
+      sg.addColorStop(1, '#4ade80');
+      g.fillStyle = sg;
+      g.beginPath();
+      g.moveTo(0, maxR * 0.36);
+      g.quadraticCurveTo(maxR * 0.24, 0, 0, -maxR * 0.65);
+      g.quadraticCurveTo(-maxR * 0.24, 0, 0, maxR * 0.36);
+      g.closePath();
+      g.fill();
+      g.restore();
+    }
+    g.restore();
+  }
+
+  // Deep velvety base shadow circle (prevents hollow gaps)
+  const baseGrad = g.createRadialGradient(cx, cy, maxR * 0.05, cx, cy, maxR * 0.96);
+  baseGrad.addColorStop(0, ramp.core);
+  baseGrad.addColorStop(0.42, ramp.deep);
+  baseGrad.addColorStop(1, ramp.mid);
+  g.fillStyle = baseGrad;
+  g.beginPath();
+  g.arc(cx, cy, maxR * 0.92, 0, Math.PI * 2);
+  g.fill();
+
+  // Sculpted overlapping spiral petals drawn OUTER → INNER for true layered depth
+  const petalCount = isBud ? 14 : 34;
+  const golden = 2.399963229728653;
+  const rand = mulberry32(palette.length * 919 + (isBud ? 13 : 97));
+
+  for (let i = petalCount - 1; i >= 0; i--) {
+    const t = i / Math.max(1, petalCount - 1); // 1 = outer wide petal, 0 = tight center whorl
+    const ang = i * golden + (rand() - 0.5) * 0.08;
+    const dist = maxR * (0.06 + Math.pow(t, 0.88) * 0.52);
+    const px = cx + Math.cos(ang) * dist;
+    const py = cy + Math.sin(ang) * dist;
+    const pw = maxR * lerp(0.18, isBud ? 0.42 : 0.48, Math.pow(t, 0.72));
+    const ph = maxR * lerp(0.14, isBud ? 0.30 : 0.34, Math.pow(t, 0.8));
+
+    g.save();
+    g.translate(px, py);
+    g.rotate(ang + Math.PI * 0.5);
+
+    // Subtle dark drop shadow behind each overlapping petal lip
+    g.shadowColor = 'rgba(10, 0, 8, 0.55)';
+    g.shadowBlur = lerp(2.5, 6.5, t);
+    g.shadowOffsetY = 1.6;
+
+    // Curved heart-notched rose petal shape
+    g.beginPath();
+    g.moveTo(0, ph * 0.58);
+    g.bezierCurveTo(-pw * 0.96, ph * 0.42, -pw * 1.04, -ph * 0.54, -pw * 0.24, -ph * 0.68);
+    g.quadraticCurveTo(0, -ph * 0.82, pw * 0.24, -ph * 0.68);
+    g.bezierCurveTo(pw * 1.04, -ph * 0.54, pw * 0.96, ph * 0.42, 0, ph * 0.58);
+    g.closePath();
+
+    const pg = g.createLinearGradient(0, ph * 0.58, 0, -ph * 0.78);
+    pg.addColorStop(0, ramp.core);
+    pg.addColorStop(0.32, ramp.deep);
+    pg.addColorStop(0.7, t > 0.35 ? ramp.mid : ramp.deep);
+    pg.addColorStop(0.92, t > 0.2 ? ramp.bright : ramp.mid);
+    pg.addColorStop(1, t > 0.32 ? ramp.rim : ramp.bright);
+    g.fillStyle = pg;
+    g.fill();
+
+    // Crisp illuminated petal outer edge highlight
+    g.shadowColor = 'transparent';
+    g.shadowBlur = 0;
+    g.strokeStyle = t > 0.28 ? ramp.rim : ramp.bright;
+    g.globalAlpha = lerp(0.28, 0.82, t);
+    g.lineWidth = lerp(0.7, 1.5, t);
+    g.beginPath();
+    g.moveTo(-pw * 0.64, -ph * 0.34);
+    g.quadraticCurveTo(0, -ph * 0.82, pw * 0.64, -ph * 0.34);
+    g.stroke();
+
+    // Delicate digital ASCII grain etched subtly onto outer petals (keeps signature reference vibe!)
+    if (t > 0.42 && i % 2 === 0) {
+      g.globalAlpha = 1;
+      g.fillStyle = ramp.ascii;
+      g.font = `700 ${isBud ? 6 : 7}px "JetBrains Mono", ui-monospace, monospace`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(i % 4 === 0 ? '####' : '@@@@', 0, -ph * 0.28);
+    }
+
+    g.restore();
+  }
+
+  // Deep romantic center swirl shadow
+  const swirl = g.createRadialGradient(cx, cy, 0, cx, cy, maxR * 0.28);
+  swirl.addColorStop(0, ramp.core);
+  swirl.addColorStop(0.65, ramp.deep);
+  swirl.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = swirl;
+  g.beginPath();
+  g.arc(cx, cy, maxR * 0.28, 0, Math.PI * 2);
+  g.fill();
+
+  // Tiny fresh dewdrop specular highlight on sunlit outer rim (for full roses)
+  if (!isBud) {
+    const dx = cx - maxR * 0.36;
+    const dy = cy - maxR * 0.4;
+    const dew = g.createRadialGradient(dx, dy, 0.4, dx, dy, 4.5);
+    dew.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+    dew.addColorStop(0.45, 'rgba(255, 240, 248, 0.45)');
+    dew.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    g.fillStyle = dew;
+    g.beginPath();
+    g.arc(dx, dy, 4.5, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  ROSE_SPRITE_CACHE.set(key, c);
+  return c;
+}
+
+function getLeafSprite(variant: number): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const v = variant % 3;
+  const existing = LEAF_SPRITE_CACHE.get(v);
+  if (existing) return existing;
+
+  const w = 78;
+  const h = 42;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  if (!g) return null;
+
+  const palettes = [
+    ['#052e1c', '#0f5c35', '#22c55e', '#86efac'], // deep lush emerald
+    ['#063b24', '#15803d', '#34d399', '#a7f3d0'], // vibrant jade
+    ['#0d3b20', '#1e7a34', '#4ade80', '#bbf7d0'], // sunlit fresh green
+  ];
+  const [dark, mid, bright, vein] = palettes[v];
+
+  g.save();
+  g.translate(6, h * 0.5);
+
+  // Realistic pointed rose leaf silhouette
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.bezierCurveTo(18, -19, 44, -18, 66, 0);
+  g.bezierCurveTo(44, 18, 18, 19, 0, 0);
+  g.closePath();
+
+  const lg = g.createLinearGradient(0, -16, 60, 14);
+  lg.addColorStop(0, dark);
+  lg.addColorStop(0.42, mid);
+  lg.addColorStop(0.84, bright);
+  lg.addColorStop(1, vein);
+  g.fillStyle = lg;
+  g.fill();
+
+  // Soft sunlit edge rim
+  g.strokeStyle = 'rgba(187, 247, 208, 0.55)';
+  g.lineWidth = 1;
+  g.stroke();
+
+  // Central midrib & delicate side veins
+  g.strokeStyle = 'rgba(209, 250, 229, 0.58)';
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(2, 0);
+  g.quadraticCurveTo(32, -1.5, 62, 0);
+  g.stroke();
+
+  g.strokeStyle = 'rgba(167, 243, 208, 0.34)';
+  g.lineWidth = 0.85;
+  for (let i = 1; i <= 4; i++) {
+    const vx = i * 11 + 4;
+    const span = i === 4 ? 5 : 9;
+    g.beginPath();
+    g.moveTo(vx, 0);
+    g.lineTo(vx + 7, -span);
+    g.moveTo(vx, 0);
+    g.lineTo(vx + 7, span);
+    g.stroke();
+  }
+  g.restore();
+
+  LEAF_SPRITE_CACHE.set(v, c);
+  return c;
+}
+
+// Foliage collar leaves tucked around the roses, paper wrap & bow (eliminates dry bare look!)
+const BOUQUET_COLLAR_LEAVES: Array<{
+  x: number;
+  y: number;
+  z: number;
+  angle: number;
+  scale: number;
+  variant: number;
+  roseIdx: number;
+}> = [
+  // Lush green leaves peeking behind/around the outer rose dome
+  { x: -0.78, y: 0.44, z: 0.04, angle: -2.65, scale: 1.05, variant: 0, roseIdx: 4 },
+  { x: -0.74, y: 0.72, z: -0.02, angle: -2.25, scale: 0.92, variant: 2, roseIdx: 1 },
+  { x: -0.34, y: 0.96, z: -0.1, angle: -1.9, scale: 0.88, variant: 1, roseIdx: 0 },
+  { x: 0.3, y: 0.94, z: -0.08, angle: -1.25, scale: 0.9, variant: 0, roseIdx: 0 },
+  { x: 0.76, y: 0.72, z: -0.04, angle: -0.82, scale: 0.96, variant: 2, roseIdx: 5 },
+  { x: 0.82, y: 0.42, z: 0.04, angle: -0.45, scale: 1.05, variant: 1, roseIdx: 5 },
+  { x: -0.78, y: 0.14, z: 0.14, angle: 2.85, scale: 0.86, variant: 1, roseIdx: 8 },
+  { x: 0.78, y: 0.14, z: 0.12, angle: 0.3, scale: 0.88, variant: 0, roseIdx: 11 },
+  // Fresh collar leaves flaring gracefully beneath the pleated paper & bow!
+  { x: -0.22, y: -0.4, z: 0.14, angle: 2.6, scale: 0.96, variant: 2, roseIdx: 6 },
+  { x: 0.22, y: -0.4, z: 0.14, angle: 0.54, scale: 0.96, variant: 1, roseIdx: 7 },
+  { x: -0.16, y: -0.58, z: 0.08, angle: 2.38, scale: 0.82, variant: 0, roseIdx: 8 },
+  { x: 0.16, y: -0.58, z: 0.08, angle: 0.76, scale: 0.82, variant: 2, roseIdx: 11 },
+];
+
+function buildFloatingPetals(seed: number, count: number): BouquetPetalFloat[] {
+  const rand = mulberry32(seed);
+  const colors = ['#fda4af', '#f9a8d4', '#fff1f5', '#f472b6', '#fecdd3'];
+  return Array.from({ length: count }, (_, i) => {
+    const a = rand() * Math.PI * 2;
+    const r = 0.72 + rand() * 0.56;
+    return {
+      baseX: Math.cos(a) * r,
+      baseY: -0.15 + rand() * 1.25,
+      baseZ: Math.sin(a) * r * 0.6,
+      phase: rand() * Math.PI * 2,
+      speed: 0.12 + rand() * 0.16,
+      sway: 0.07 + rand() * 0.1,
+      size: 4.5 + rand() * 4.5,
+      rotSpeed: (rand() > 0.5 ? 1 : -1) * (0.9 + rand() * 1.4),
+      color: colors[i % colors.length],
+    };
+  });
+}
+
+const BOUQUET_FLOATING_PETALS = buildFloatingPetals(55219, 11);
 
 function evalBouquetStem(
   spec: BouquetRoseSpec,
@@ -675,18 +1105,15 @@ function evalBouquetStem(
 ): Vec3 {
   const uu = u * growFrac;
   const soilY = soilHeightAt(spec.gx, spec.gz);
-  const gx = spec.gx;
-  const gz = spec.gz;
   const gy = soilY + uu * spec.gh;
-
   const yB = lerp(BOUQUET_STEM_BOTTOM_Y, spec.byTip, uu);
   const tieU = (BOUQUET_TIE_Y - BOUQUET_STEM_BOTTOM_Y) / Math.max(0.2, spec.byTip - BOUQUET_STEM_BOTTOM_Y);
   let bx = 0;
   let bz = 0;
   if (uu <= tieU) {
     const k = clamp01(uu / Math.max(0.05, tieU));
-    bx = lerp(-spec.bxTip * 0.2, spec.bxBase, k);
-    bz = lerp(-spec.bzTip * 0.2, spec.bzBase, k);
+    bx = lerp(-spec.bxTip * 0.22, spec.bxBase, k);
+    bz = lerp(-spec.bzTip * 0.22, spec.bzBase, k);
   } else {
     const k = clamp01((uu - tieU) / Math.max(0.05, 1 - tieU));
     const ek = k * (0.68 + 0.32 * k);
@@ -700,15 +1127,15 @@ function evalBouquetStem(
         ? -0.1 * Math.pow(Math.max(0, 1 - uu / Math.max(0.05, tieU)), 1.3)
         : Math.pow((uu - tieU) / Math.max(0.05, 1 - tieU), 1.6)
       : uu * uu;
-  const arcDip = Math.min(0.12, (springX * springX + springZ * springZ) * 0.32) * Math.max(0, flex);
+  const arcDip = Math.min(0.11, (springX * springX + springZ * springZ) * 0.3) * Math.max(0, flex);
   return {
-    x: lerp(gx, bx, gatherT) + (springX + breeze) * flex,
+    x: lerp(spec.gx, bx, gatherT) + (springX + breeze) * flex,
     y: lerp(gy, yB, gatherT) - arcDip,
-    z: lerp(gz, bz, gatherT) + (springZ + breeze * 0.4) * flex,
+    z: lerp(spec.gz, bz, gatherT) + (springZ + breeze * 0.4) * flex,
   };
 }
 
-// Tiny crisp real-canvas preview thumbnail (draws the actual sculpted Buquê or Rosa!)
+// Cute mini thumbnail preview matching the exact dense look of the big squares
 const MiniSculpturePreview: React.FC<{ kind: FlowerMode }> = ({ kind }) => {
   const ref = useRef<HTMLCanvasElement | null>(null);
 
@@ -718,95 +1145,146 @@ const MiniSculpturePreview: React.FC<{ kind: FlowerMode }> = ({ kind }) => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const size = 68;
+    const size = 70;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = size * dpr;
     canvas.height = size * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    ctx.fillStyle = '#070112';
+    ctx.fillStyle = '#040008';
     ctx.fillRect(0, 0, size, size);
 
-    const glow = ctx.createRadialGradient(size * 0.5, size * 0.44, 2, size * 0.5, size * 0.5, size * 0.58);
-    glow.addColorStop(0, kind === 'buque' ? 'rgba(244, 114, 182, 0.35)' : 'rgba(225, 29, 72, 0.42)');
-    glow.addColorStop(1, 'rgba(7, 1, 18, 0)');
+    const glow = ctx.createRadialGradient(size * 0.5, size * 0.42, 2, size * 0.5, size * 0.5, size * 0.58);
+    glow.addColorStop(0, kind === 'buque' ? 'rgba(244, 114, 182, 0.38)' : 'rgba(236, 72, 153, 0.45)');
+    glow.addColorStop(1, 'rgba(4, 0, 8, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, size, size);
 
     const cx = size * 0.5;
-    const cy = kind === 'buque' ? size * 0.54 : size * 0.52;
-    const unit = kind === 'buque' ? size * 0.38 : size * 0.41;
+    const cy = kind === 'buque' ? size * 0.56 : size * 0.52;
+    const unit = kind === 'buque' ? size * 0.38 : size * 0.42;
     const focal = 3.2;
+    const cosY = Math.cos(0.14);
+    const sinY = Math.sin(0.14);
+    const cosP = Math.cos(kind === 'buque' ? -0.1 : -0.34);
+    const sinP = Math.sin(kind === 'buque' ? -0.1 : -0.34);
 
-    const yaw = 0.22;
-    const pitch = kind === 'buque' ? -0.14 : -0.32;
-    const cosY = Math.cos(yaw);
-    const sinY = Math.sin(yaw);
-    const cosP = Math.cos(pitch);
-    const sinP = Math.sin(pitch);
-
-    const draws: Array<{ x: number; y: number; z: number; c: string; r: number }> = [];
-    const add = (x: number, y: number, z: number, c: string, r: number) => {
+    const proj = (x: number, y: number, z: number) => {
       const x1 = x * cosY + z * sinY;
       const z1 = -x * sinY + z * cosY;
       const y2 = y * cosP - z1 * sinP;
       const z2 = y * sinP + z1 * cosP;
       const p = focal / Math.max(0.8, focal - z2);
-      draws.push({ x: cx + x1 * unit * p, y: cy - y2 * unit * p, z: z2, c, r: r * p });
+      return { sx: cx + x1 * unit * p, sy: cy - y2 * unit * p, z: z2, p };
     };
 
     if (kind === 'rosa') {
-      for (let i = 0; i < HERO_ROSE_PETALS.length; i += 2) {
-        const pt = HERO_ROSE_PETALS[i];
-        add(pt.x * 0.9, pt.y * 0.9 + 0.16, pt.z * 0.9, colorForRose('magenta', pt.s, 0.65), 1.35);
-      }
-      for (let i = 0; i < 10; i++) {
-        const u = i / 9;
-        add(0, lerp(0.12, -0.92, u), 0, '#4ade80', 1.4);
-      }
-      for (let i = 0; i < HERO_ROSE_LEAVES.length; i += 3) {
+      // Stem
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 2.6;
+      const pTop = proj(0, 0.08, 0);
+      const pBot = proj(0, -0.92, 0);
+      ctx.beginPath();
+      ctx.moveTo(pTop.sx, pTop.sy);
+      ctx.lineTo(pBot.sx, pBot.sy);
+      ctx.stroke();
+
+      // Leaves
+      for (let i = 0; i < HERO_ROSE_LEAVES.length; i += 2) {
         const lf = HERO_ROSE_LEAVES[i];
-        add(lf.x * 0.9, lf.y * 0.9 + 0.08, lf.z * 0.9, lf.edge > 0.6 ? '#86efac' : '#16a34a', 1.25);
+        const q = proj(lf.x * 0.9, lf.y * 0.9 + 0.08, lf.z * 0.9);
+        ctx.fillStyle = lf.edge > 0.55 ? '#6ee7b7' : '#15803d';
+        ctx.fillRect(q.sx - 2, q.sy - 1.5, 4, 3);
+      }
+
+      // Layered pink-crimson rose petals
+      const sorted = HERO_ROSE_STRIPS.filter((_, idx) => idx % 2 === 0)
+        .map((pt) => ({ ...proj(pt.x * 0.9, pt.y * 0.9 + 0.14, pt.z * 0.9), c: textColorForRose('magenta', pt.s, 0.72) }))
+        .sort((a, b) => a.z - b.z);
+      for (let i = 0; i < sorted.length; i++) {
+        const d = sorted[i];
+        ctx.fillStyle = d.c;
+        ctx.beginPath();
+        ctx.arc(d.sx, d.sy, 2.2 * d.p, 0, Math.PI * 2);
+        ctx.fill();
       }
     } else {
-      // Miniature bouquet preview: paper cone + crimson bow + stems + clustered roses
-      for (let i = 0; i < PAPER_POINTS.length; i += 4) {
-        const pp = PAPER_POINTS[i];
-        add(pp.x * 0.9, pp.y * 0.9, pp.z * 0.9, pp.pleat > 0.5 ? '#fce7f3' : '#9d6b80', 1.15);
-      }
-      for (let i = 0; i < BOUQUET_STEM_POINTS.length; i += 5) {
-        const sp = BOUQUET_STEM_POINTS[i];
-        const spec = BOUQUET_ROSES[sp.roseIdx];
-        if (sp.u > 0.48) continue;
-        const pos = evalBouquetStem(spec, sp.u, 1, 1, 0, 0, 0);
-        add(pos.x * 0.9, pos.y * 0.9, pos.z * 0.9, '#4ade80', 1.15);
-      }
-      for (let i = 0; i < RIBBON_POINTS.length; i += 3) {
-        const rb = RIBBON_POINTS[i];
-        add(rb.x * 0.92, rb.y * 0.9, rb.z * 0.92, rb.role === 'bow' ? '#fb7185' : '#e11d48', 1.3);
-      }
+      // Stems
+      ctx.lineWidth = 1.6;
       BOUQUET_ROSES.forEach((spec) => {
-        const tpl = spec.isBud ? BOUQUET_BUD_SMALL : BOUQUET_ROSE_SMALL;
-        const step = spec.isBud ? 2 : 3;
-        for (let i = 0; i < tpl.length; i += step) {
-          const p = tpl[i];
-          const o = orientByTilt(p.x * spec.scale * 0.85, p.y * spec.scale * 0.85, p.z * spec.scale * 0.85, spec.tiltX, spec.tiltZ);
-          add(
-            (spec.bxTip + o.x) * 0.9,
-            (spec.byTip + o.y) * 0.9,
-            (spec.bzTip + o.z) * 0.9,
-            colorForRose(spec.palette, p.s, 0.72),
-            spec.isBud ? 1.0 : 1.2
-          );
+        const a = evalBouquetStem(spec, 0, 1, 1, 0, 0, 0);
+        const b = evalBouquetStem(spec, 0.48, 1, 1, 0, 0, 0);
+        const pa = proj(a.x * 0.92, a.y * 0.92, a.z * 0.92);
+        const pb = proj(b.x * 0.92, b.y * 0.92, b.z * 0.92);
+        ctx.strokeStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.moveTo(pa.sx, pa.sy);
+        ctx.lineTo(pb.sx, pb.sy);
+        ctx.stroke();
+      });
+
+      // Lush green leaves peeking behind & flanking bow
+      const leafSprite = getLeafSprite(1);
+      if (leafSprite) {
+        for (const [lx, ly, la, ls] of [
+          [-0.7, 0.42, -2.55, 0.42],
+          [0.7, 0.42, -0.58, 0.42],
+          [-0.26, -0.36, 2.55, 0.36],
+          [0.26, -0.36, 0.58, 0.36],
+        ] as const) {
+          const lp = proj(lx * 0.9, ly * 0.9, 0.06);
+          ctx.save();
+          ctx.translate(lp.sx, lp.sy);
+          ctx.rotate(la);
+          const lw = 38 * ls * lp.p;
+          const lh = 20 * ls * lp.p;
+          ctx.drawImage(leafSprite, 0, -lh * 0.5, lw, lh);
+          ctx.restore();
+        }
+      }
+
+      // Pleated white-blush wrapping cone
+      const pL = proj(-0.68, 0.25, 0.08);
+      const pR = proj(0.68, 0.25, 0.08);
+      const pBL = proj(-0.19, -0.32, 0.12);
+      const pBR = proj(0.19, -0.32, 0.12);
+      const coneG = ctx.createLinearGradient(pL.sx, pL.sy, pR.sx, pR.sy);
+      coneG.addColorStop(0, '#c29aae');
+      coneG.addColorStop(0.28, '#fff2f7');
+      coneG.addColorStop(0.55, '#e8cbd6');
+      coneG.addColorStop(0.82, '#fce7f0');
+      coneG.addColorStop(1, '#9d7488');
+      ctx.fillStyle = coneG;
+      ctx.beginPath();
+      ctx.moveTo(pL.sx, pL.sy);
+      ctx.lineTo(pR.sx, pR.sy);
+      ctx.lineTo(pBR.sx, pBR.sy);
+      ctx.lineTo(pBL.sx, pBL.sy);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crimson red velvet bow
+      const pBow = proj(0, -0.3, 0.24);
+      ctx.fillStyle = '#be123c';
+      ctx.beginPath();
+      ctx.ellipse(pBow.sx - 6.5, pBow.sy, 7, 4.2, -0.25, 0, Math.PI * 2);
+      ctx.ellipse(pBow.sx + 6.5, pBow.sy, 7, 4.2, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath();
+      ctx.arc(pBow.sx, pBow.sy, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pre-baked lush sculpted rose sprites matching the real bouquet colors
+      const roses = BOUQUET_ROSES.map((r) => ({ ...proj(r.bxTip * 0.92, r.byTip * 0.92, r.bzTip * 0.92), r }))
+        .sort((a, b) => a.z - b.z);
+      roses.forEach(({ sx, sy, p, r }) => {
+        const sprite = getRoseSprite(r.palette, Boolean(r.isBud));
+        const d = (r.isBud ? 9.5 : 17.5) * r.scale * p;
+        if (sprite) {
+          ctx.drawImage(sprite, sx - d * 0.5, sy - d * 0.5, d, d);
         }
       });
-    }
-
-    draws.sort((a, b) => a.z - b.z);
-    for (let i = 0; i < draws.length; i++) {
-      const d = draws[i];
-      ctx.fillStyle = d.c;
-      ctx.fillRect(d.x - d.r * 0.5, d.y - d.r * 0.5, d.r, d.r);
     }
   }, [kind]);
 
@@ -830,14 +1308,13 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
   const flowerContainerRef = useRef<HTMLDivElement | null>(null);
   const flowerCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Bouquet growth state (starts as sprout, grows on view, resets only after 3s out of view)
   const growthRef = useRef<number>(prefersReducedMotion ? 1 : 0.04);
   const viewingBouquetRef = useRef<boolean>(false);
   const resetTimerRef = useRef<number | null>(null);
 
   const flowerRotRef = useRef({
-    yaw: 0.16,
-    pitch: -0.14,
+    yaw: 0.08,
+    pitch: -0.08,
     velYaw: 0,
     velPitch: 0,
     dragging: false,
@@ -848,7 +1325,6 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
     resetting: false,
   });
 
-  // Damped spring-pendulum physics for every bouquet rose, ribbon bow/tails, and single rose
   const bouquetSpringsRef = useRef(
     BOUQUET_ROSES.map((spec, idx) => ({
       sx: 0,
@@ -906,7 +1382,6 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
     if (prefersReducedMotion) growthRef.current = 1;
   }, [prefersReducedMotion]);
 
-  // Clear pending bouquet reset timer on unmount
   useEffect(() => {
     return () => {
       if (resetTimerRef.current !== null) {
@@ -916,7 +1391,7 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
     };
   }, []);
 
-  // ===== EFFECT 1: Render TOP FLORAL SQUARE (Buquê ↔ Rosa) =====
+  // ===== EFFECT 1: TOP FLORAL SQUARE (Faithful OBJECT_006 Bouquet & OBJECT_001 Digital Rose) =====
   useEffect(() => {
     const canvas = flowerCanvasRef.current;
     const container = flowerContainerRef.current;
@@ -953,14 +1428,14 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
       }
     };
 
-    const drawList: DrawSlot[] = [];
+    const drawList: DrawItem[] = [];
 
     const resize = () => {
       const rect = container.getBoundingClientRect();
       const s = Math.max(220, Math.round(rect.width || 340));
       width = s;
       height = s;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1000,13 +1475,10 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
 
     let lastNow = performance.now();
 
-    const push = (
+    const projVec = (
       x: number,
       y: number,
       z: number,
-      nx: number,
-      ny: number,
-      nz: number,
       cosY: number,
       sinY: number,
       cosP: number,
@@ -1014,41 +1486,16 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
       cx: number,
       cy: number,
       unitScale: number,
-      focal: number,
-      baseSize: number,
-      ch: string,
-      colorFn: (light: number, depthFade: number) => { color: string; alpha: number; sizeMul: number }
+      focal: number
     ) => {
       const rx1 = x * cosY + z * sinY;
       const rz1 = -x * sinY + z * cosY;
       const ry2 = y * cosP - rz1 * sinP;
       const rz2 = y * sinP + rz1 * cosP;
-
-      const rnx1 = nx * cosY + nz * sinY;
-      const rnz1 = -nx * sinY + nz * cosY;
-      const rny2 = ny * cosP - rnz1 * sinP;
-      const rnz2 = ny * sinP + rnz1 * cosP;
-
       const dist = focal - rz2;
-      if (dist < 0.72) return;
+      if (dist < 0.72) return null;
       const persp = focal / dist;
-      const sx = cx + rx1 * unitScale * persp;
-      const sy = cy - ry2 * unitScale * persp;
-      if (sx < -18 || sx > width + 18 || sy < -18 || sy > height + 18) return;
-
-      const light = Math.max(0, rnx1 * 0.25 + rny2 * 0.6 + rnz2 * 0.76);
-      const depthFade = Math.max(0.26, Math.min(1, (rz2 + 1.45) / 2.75));
-      const st = colorFn(light, depthFade);
-      if (st.alpha <= 0.03) return;
-      drawList.push({
-        sx,
-        sy,
-        sz: rz2,
-        color: st.color,
-        ch,
-        size: baseSize * persp * st.sizeMul,
-        alpha: st.alpha,
-      });
+      return { sx: cx + rx1 * unitScale * persp, sy: cy - ry2 * unitScale * persp, sz: rz2, persp };
     };
 
     const render = (now: number) => {
@@ -1059,16 +1506,15 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
       const rot = flowerRotRef.current;
       const activeMode = flowerModeRef.current;
 
-      // Grow bouquet automatically when viewing; stay open once fully grown
+      // Auto-grow bouquet while viewed; stays open until left unseen for 3s
       if (activeMode === 'buque' && viewingBouquetRef.current && !prefersReducedMotion) {
         if (growthRef.current < 1) {
           growthRef.current = Math.min(1, growthRef.current + dt / GROW_SECONDS);
         }
       }
 
-      // Smooth rotation inertia / gentle auto-orbit / reset
       const prevYawVel = rot.velYaw;
-      const defaultPitch = activeMode === 'rosa' ? -0.3 : -0.13;
+      const defaultPitch = activeMode === 'rosa' ? -0.34 : -0.09;
       if (rot.resetting) {
         const k = 1 - Math.exp(-8 * dt);
         rot.yaw += (0 - rot.yaw) * k;
@@ -1086,15 +1532,14 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
         rot.velPitch *= damp;
         if (Math.abs(rot.velYaw) < 0.005) rot.velYaw = 0;
         if (Math.abs(rot.velPitch) < 0.005) rot.velPitch = 0;
-        if (!prefersReducedMotion && now - rot.lastInteractMs > 2400) {
-          rot.yaw += dt * 0.28;
+        if (!prefersReducedMotion && now - rot.lastInteractMs > 2600) {
+          rot.yaw += dt * 0.24;
         }
       }
 
       if (rot.yaw > Math.PI * 2 || rot.yaw < -Math.PI * 2) rot.yaw %= Math.PI * 2;
       if (rot.pitch > Math.PI * 2 || rot.pitch < -Math.PI * 2) rot.pitch %= Math.PI * 2;
 
-      // Integrate real damped spring physics
       const stepDt = Math.min(0.033, dt);
       const yawAccel = (rot.velYaw - prevYawVel) / Math.max(0.008, stepDt);
       const spinCent = Math.min(2.4, Math.abs(rot.velYaw) * 0.22);
@@ -1105,19 +1550,16 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
           const sp = bSprings[i];
           const spec = BOUQUET_ROSES[i];
           const rl = Math.hypot(spec.bxTip, spec.bzTip) || 1;
-          const cxT = (spec.bxTip / rl) * spinCent * 0.13 * sp.flexMul;
-          const czT = (spec.bzTip / rl) * spinCent * 0.13 * sp.flexMul;
-          sp.vx += ((cxT - sp.sx) * sp.stiffness - sp.vx * sp.damping - spec.bzTip * yawAccel * 0.006 * sp.flexMul) * stepDt;
-          sp.vz += ((czT - sp.sz) * sp.stiffness - sp.vz * sp.damping + spec.bxTip * yawAccel * 0.006 * sp.flexMul) * stepDt;
+          sp.vx += (((spec.bxTip / rl) * spinCent * 0.12 * sp.flexMul - sp.sx) * sp.stiffness - sp.vx * sp.damping - spec.bzTip * yawAccel * 0.006 * sp.flexMul) * stepDt;
+          sp.vz += (((spec.bzTip / rl) * spinCent * 0.12 * sp.flexMul - sp.sz) * sp.stiffness - sp.vz * sp.damping + spec.bxTip * yawAccel * 0.006 * sp.flexMul) * stepDt;
           sp.sx += sp.vx * stepDt;
           sp.sz += sp.vz * stepDt;
           const m = Math.hypot(sp.sx, sp.sz);
-          if (m > 0.36) {
-            sp.sx = (sp.sx / m) * 0.36;
-            sp.sz = (sp.sz / m) * 0.36;
+          if (m > 0.34) {
+            sp.sx = (sp.sx / m) * 0.34;
+            sp.sz = (sp.sz / m) * 0.34;
           }
         }
-
         const rSp = ribbonSpringRef.current;
         rSp.vx += (-rSp.sx * 22 - rSp.vx * 2.8 - yawAccel * 0.007) * stepDt;
         rSp.vz += (-rSp.sz * 22 - rSp.vz * 2.8 + spinCent * 0.12) * stepDt;
@@ -1136,441 +1578,600 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
       const cosP = Math.cos(rot.pitch);
       const sinP = Math.sin(rot.pitch);
 
-      // Velvet obsidian background
-      ctx.fillStyle = '#05010c';
+      // Pitch-black studio backdrop matching the reference screenshots!
+      ctx.fillStyle = '#030006';
       ctx.fillRect(0, 0, width, height);
 
       const g = growthRef.current;
-      const bgGlow = ctx.createRadialGradient(
-        width * 0.5,
-        height * 0.44,
-        width * 0.03,
-        width * 0.5,
-        height * 0.5,
-        width * 0.62
-      );
+      const bgGlow = ctx.createRadialGradient(width * 0.5, height * 0.42, width * 0.02, width * 0.5, height * 0.48, width * 0.58);
       if (activeMode === 'rosa') {
-        bgGlow.addColorStop(0, 'rgba(225, 29, 72, 0.28)');
-        bgGlow.addColorStop(0.45, 'rgba(131, 24, 67, 0.16)');
-        bgGlow.addColorStop(1, 'rgba(5, 1, 12, 0)');
+        bgGlow.addColorStop(0, 'rgba(236, 72, 153, 0.24)');
+        bgGlow.addColorStop(0.45, 'rgba(131, 24, 67, 0.12)');
+        bgGlow.addColorStop(1, 'rgba(3, 0, 6, 0)');
       } else {
-        const roseHalo = smoothstep(0.35, 0.9, g);
-        bgGlow.addColorStop(0, `rgba(244, 114, 182, ${(0.08 + roseHalo * 0.24).toFixed(3)})`);
-        bgGlow.addColorStop(0.45, `rgba(159, 18, 57, ${(0.06 + roseHalo * 0.14).toFixed(3)})`);
-        bgGlow.addColorStop(1, 'rgba(5, 1, 12, 0)');
+        const roseHalo = smoothstep(0.32, 0.9, g);
+        bgGlow.addColorStop(0, `rgba(244, 114, 182, ${(0.06 + roseHalo * 0.22).toFixed(3)})`);
+        bgGlow.addColorStop(0.5, `rgba(159, 18, 57, ${(0.04 + roseHalo * 0.12).toFixed(3)})`);
+        bgGlow.addColorStop(1, 'rgba(3, 0, 6, 0)');
       }
       ctx.fillStyle = bgGlow;
       ctx.fillRect(0, 0, width, height);
 
       const cx = width * 0.5;
-      const focal = 3.2;
-      const baseSize = Math.max(6.8, Math.min(11.6, width * 0.027));
+      const focal = 3.25;
       drawList.length = 0;
 
       if (activeMode === 'rosa') {
-        // ===== SINGLE SCULPTED DIGITAL ROSE (OBJECT_001) =====
+        // ===== OBJECT_001 // DIGITAL ROSE (dense flowing oriented code ribbons) =====
         const sr = singleRoseSpringRef.current;
-        const breeze = prefersReducedMotion ? 0 : Math.sin(t * 1.15) * 0.03;
+        const breeze = prefersReducedMotion ? 0 : Math.sin(t * 1.1) * 0.028;
         const swayX = sr.sx + breeze;
         const swayZ = sr.sz + breeze * 0.4;
-        const unitScale = width * 0.48;
+        const unitScale = width * 0.49;
         const cy = height * 0.52;
+        const txtSize = Math.max(5.8, Math.min(8.6, width * 0.0205));
 
-        // Emerald stem
-        for (let i = 0; i < 26; i++) {
-          const u = i / 25;
-          const flex = u * u;
-          const y = lerp(-0.92, 0.06, u);
-          for (let side = -1; side <= 1; side += 2) {
-            push(
-              swayX * flex + side * 0.034,
-              y,
-              swayZ * flex,
-              side * 0.6,
-              0.2,
-              0.78,
-              cosY,
-              sinY,
-              cosP,
-              sinP,
-              cx,
-              cy,
-              unitScale,
-              focal,
-              baseSize,
-              i % 2 === 0 ? '|' : '#',
-              (light, df) => ({
-                color: light > 0.55 ? 'rgba(134, 239, 172, 1)' : 'rgba(22, 163, 74, 1)',
-                alpha: 0.45 + df * 0.55,
-                sizeMul: 0.92,
-              })
-            );
-          }
+        // Solid glowing emerald stem
+        for (let i = 0; i < 14; i++) {
+          const u0 = i / 14;
+          const u1 = (i + 1) / 14;
+          const p0 = projVec(swayX * u0 * u0, lerp(-0.92, 0.08, u0), swayZ * u0 * u0, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+          const p1 = projVec(swayX * u1 * u1, lerp(-0.92, 0.08, u1), swayZ * u1 * u1, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+          if (!p0 || !p1) continue;
+          drawList.push({
+            sx: p0.sx,
+            sy: p0.sy,
+            ex: p1.sx,
+            ey: p1.sy,
+            sz: p0.sz - 0.04,
+            color: i > 8 ? '#6ee7b7' : '#10b981',
+            text: '',
+            size: Math.max(4, width * 0.022 * p0.persp),
+            alpha: 0.92,
+            angle: 0,
+            kind: 'stem',
+          });
+          // Green flowing text overlaid on stem
+          drawList.push({
+            sx: p0.sx,
+            sy: p0.sy,
+            sz: p0.sz + 0.01,
+            color: i % 2 === 0 ? '#a7f3d0' : '#34d399',
+            text: i % 2 === 0 ? 'stem(y)' : 'amor(t)',
+            size: txtSize * 0.95 * p0.persp,
+            alpha: 0.92,
+            angle: Math.atan2(p1.sy - p0.sy, p1.sx - p0.sx),
+            kind: 'text',
+          });
         }
 
-        // Green calyx cup under rose head
-        for (let i = 0; i < 12; i++) {
-          const a = (i / 12) * Math.PI * 2;
-          push(
-            swayX + Math.cos(a) * 0.16,
-            0.05 + Math.sin(i) * 0.025,
-            swayZ + Math.sin(a) * 0.16,
-            Math.cos(a),
-            -0.3,
-            Math.sin(a),
-            cosY,
-            sinY,
-            cosP,
-            sinP,
-            cx,
-            cy,
-            unitScale,
-            focal,
-            baseSize,
-            'v',
-            (light, df) => ({
-              color: light > 0.5 ? 'rgba(110, 231, 183, 1)' : 'rgba(21, 128, 61, 1)',
-              alpha: 0.5 + df * 0.5,
-              sizeMul: 0.96,
-            })
-          );
-        }
-
-        // Two arched emerald leaves
+        // Two lush serrated leaves with flowing oriented code text
         for (let i = 0; i < HERO_ROSE_LEAVES.length; i++) {
           const lf = HERO_ROSE_LEAVES[i];
-          const leafFlex = clamp01((lf.y + 0.92) / 1.0);
-          push(
-            lf.x + swayX * leafFlex * 0.85,
-            lf.y,
-            lf.z + swayZ * leafFlex * 0.85,
-            lf.nx,
-            lf.ny,
-            lf.nz,
-            cosY,
-            sinY,
-            cosP,
-            sinP,
-            cx,
-            cy,
-            unitScale,
-            focal,
-            baseSize,
-            lf.ch,
-            (light, df) => ({
-              color:
-                lf.edge > 0.65 || light > 0.7
-                  ? 'rgba(134, 239, 172, 1)'
-                  : light > 0.44
-                  ? 'rgba(34, 197, 94, 1)'
-                  : 'rgba(14, 92, 54, 1)',
-              alpha: 0.44 + df * 0.56,
-              sizeMul: 0.86,
-            })
-          );
+          const flex = clamp01((lf.y + 0.92) / 1.0);
+          const px = lf.x + swayX * flex * 0.85;
+          const pz = lf.z + swayZ * flex * 0.85;
+          const p = projVec(px, lf.y, pz, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+          const p2 = projVec(px + lf.tx * 0.08, lf.y + lf.ty * 0.08, pz + lf.tz * 0.08, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+          if (!p || !p2) continue;
+          const rnx = lf.nx * cosY + lf.nz * sinY;
+          const rnz = -lf.nx * sinY + lf.nz * cosY;
+          const light = clamp01(rnx * 0.25 + lf.ny * 0.6 + rnz * 0.7);
+          const df = clamp01((p.sz + 1.4) / 2.7);
+          drawList.push({
+            sx: p.sx,
+            sy: p.sy,
+            sz: p.sz,
+            color: lf.edge > 0.6 || light > 0.68 ? '#6ee7b7' : light > 0.42 ? '#10b981' : '#065f46',
+            bgColor: '#04261c',
+            text: lf.text,
+            size: txtSize * p.persp,
+            alpha: 0.62 + df * 0.38,
+            angle: Math.atan2(p2.sy - p.sy, p2.sx - p.sx),
+            glow: lf.edge > 0.6 ? 5 : 0,
+            kind: 'text',
+          });
         }
 
-        // High-density spiral rose petals (crimson/magenta velvet fading to luminous pink edges)
-        for (let i = 0; i < HERO_ROSE_PETALS.length; i++) {
-          const pt = HERO_ROSE_PETALS[i];
-          push(
-            pt.x + swayX,
-            pt.y + 0.14,
-            pt.z + swayZ,
-            pt.nx,
-            pt.ny,
-            pt.nz,
-            cosY,
-            sinY,
-            cosP,
-            sinP,
-            cx,
-            cy,
-            unitScale,
-            focal,
-            baseSize,
-            pt.ch,
-            (light, df) => ({
-              color: colorForRose('magenta', pt.s, light),
-              alpha: (0.48 + df * 0.52) * (0.72 + pt.s * 0.28),
-              sizeMul: 0.82 + pt.s * 0.22,
-            })
-          );
+        // Dense overlapping crimson/magenta text-ribbon petals (solid velvety shadows + glowing pink rims!)
+        for (let i = 0; i < HERO_ROSE_STRIPS.length; i++) {
+          const st = HERO_ROSE_STRIPS[i];
+          const px = st.x + swayX;
+          const py = st.y + 0.14;
+          const pz = st.z + swayZ;
+          const p = projVec(px, py, pz, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+          const p2 = projVec(px + st.tx * 0.08, py + st.ty * 0.08, pz + st.tz * 0.08, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+          if (!p || !p2) continue;
+
+          const rnx1 = st.nx * cosY + st.nz * sinY;
+          const rnz1 = -st.nx * sinY + st.nz * cosY;
+          const rny2 = st.ny * cosP - rnz1 * sinP;
+          const rnz2 = st.ny * sinP + rnz1 * cosP;
+          const light = Math.max(0, rnx1 * -0.35 + rny2 * 0.55 + rnz2 * 0.78);
+          const df = clamp01((p.sz + 1.45) / 2.75);
+
+          // Soft dark velvet petal under-disc so there are ZERO sparse gaps!
+          drawList.push({
+            sx: p.sx,
+            sy: p.sy,
+            sz: p.sz - 0.015,
+            color: st.s > 0.7 ? '#4a0724' : '#1b020c',
+            text: '',
+            size: 0,
+            radius: Math.max(4.5, width * 0.025 * p.persp),
+            alpha: 0.72,
+            angle: 0,
+            kind: 'disc',
+          });
+
+          const rimGlow = st.s > 0.78 && light > 0.45 ? 7 : 0;
+          drawList.push({
+            sx: p.sx,
+            sy: p.sy,
+            sz: p.sz,
+            color: textColorForRose('magenta', st.s, light),
+            text: st.text,
+            size: txtSize * (0.94 + st.s * 0.2) * p.persp,
+            alpha: (0.64 + df * 0.36) * (0.78 + st.s * 0.22),
+            angle: Math.atan2(p2.sy - p.sy, p2.sx - p.sx),
+            glow: rimGlow,
+            kind: 'text',
+          });
         }
 
-        // Soft ruby/pink floating sparks
+        // Subtle floating ruby/pink sparks around the rose
         for (let i = 0; i < ROSE_SPARKS.length; i++) {
           const sk = ROSE_SPARKS[i];
-          const fy = prefersReducedMotion ? 0 : ((t * sk.speed + sk.phase) % 0.75) - 0.35;
+          const fy = prefersReducedMotion ? 0 : ((t * sk.speed + sk.phase) % 0.72) - 0.34;
           const fx = prefersReducedMotion ? 0 : Math.sin(t * 1.1 + sk.phase) * sk.drift;
-          const tw = prefersReducedMotion ? 0.6 : 0.35 + 0.65 * Math.sin(t * 2.5 + sk.phase);
-          push(
-            sk.baseX + fx,
-            sk.baseY + fy,
-            sk.baseZ,
-            0,
-            1,
-            0,
-            cosY,
-            sinY,
-            cosP,
-            sinP,
-            cx,
-            cy,
-            unitScale,
-            focal,
-            baseSize,
-            sk.ch,
-            (_l, df) => ({ color: sk.color, alpha: tw * df * 0.78, sizeMul: 0.78 })
-          );
+          const p = projVec(sk.baseX + fx, sk.baseY + fy, sk.baseZ, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+          if (!p) continue;
+          const tw = prefersReducedMotion ? 0.6 : 0.32 + 0.68 * Math.sin(t * 2.5 + sk.phase);
+          drawList.push({
+            sx: p.sx,
+            sy: p.sy,
+            sz: p.sz,
+            color: sk.color,
+            text: sk.ch,
+            size: Math.max(6, width * 0.022 * p.persp),
+            alpha: tw * 0.75,
+            angle: 0,
+            kind: 'text',
+          });
         }
       } else {
-        // ===== LUSH SPIRAL-ROSE BOUQUET (OBJECT_006) =====
-        const gatherT = smoothstep(0.55, 0.86, g);
-        const paperAlpha = smoothstep(0.68, 0.9, g);
-        const ribbonAlpha = smoothstep(0.76, 0.96, g);
-        const soilAlpha = 0.72 + 0.28 * (1 - gatherT);
+        // ===== OPTIMIZED LUSH LIVING BOUQUET (pre-baked sculpted roses + rich foliage collar + volumetric wrap + velvet bow + curved stems) =====
+        const gatherT = smoothstep(0.54, 0.85, g);
+        const paperAlpha = smoothstep(0.62, 0.88, g);
+        const ribbonAlpha = smoothstep(0.72, 0.94, g);
         const breath = prefersReducedMotion ? 1 : 1 + Math.sin(t * 1.35) * 0.018 * paperAlpha;
-        const unitScale = width * lerp(0.41, 0.49, gatherT) * breath;
-        const cy = height * 0.56;
+        const unitScale = width * lerp(0.41, 0.51, gatherT) * breath;
+        const cy = height * 0.55;
+        const rSp = ribbonSpringRef.current;
 
-        // 1) Soft undulating soil mound at the base
-        for (let i = 0; i < SOIL_POINTS.length; i++) {
-          const p = SOIL_POINTS[i];
-          push(
-            p.x,
-            p.y,
-            p.z,
-            p.nx,
-            p.ny,
-            p.nz,
-            cosY,
-            sinY,
-            cosP,
-            sinP,
-            cx,
-            cy,
-            unitScale,
-            focal,
-            baseSize,
-            p.ch,
-            (light, df) => ({
-              color: light > 0.6 ? 'rgba(182, 126, 134, 1)' : 'rgba(96, 56, 66, 1)',
-              alpha: soilAlpha * (0.28 + df * 0.58) * (0.45 + p.heightRatio * 0.55),
-              sizeMul: 0.82,
-            })
+        // 1) Warm velvety soil mound cushion (smooth soft organic dome, no harsh stick-text!)
+        const soilCenter = projVec(0, -0.94, 0, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+        if (soilCenter) {
+          const soilW = unitScale * 0.95 * soilCenter.persp;
+          const soilH = unitScale * 0.22 * soilCenter.persp;
+          const sg = ctx.createRadialGradient(
+            soilCenter.sx,
+            soilCenter.sy - soilH * 0.25,
+            soilW * 0.08,
+            soilCenter.sx,
+            soilCenter.sy,
+            soilW
           );
+          sg.addColorStop(0, 'rgba(138, 92, 76, 0.65)');
+          sg.addColorStop(0.5, 'rgba(66, 38, 36, 0.55)');
+          sg.addColorStop(1, 'rgba(3, 0, 6, 0)');
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.ellipse(soilCenter.sx, soilCenter.sy + 4, soilW, soilH, 0, 0, Math.PI * 2);
+          ctx.fill();
         }
 
-        // 2) Green stems rising from soil and gathering into bouquet waist
-        const growFracs: number[] = [];
-        const roseTips: Array<{ pos: Vec3; bloomT: number; budT: number }> = [];
+        // Precompute rose tip positions & growth factors once
+        const roseTips: Array<{
+          pos: Vec3;
+          pBase: Vec3;
+          pMid: Vec3;
+          bloomT: number;
+          budT: number;
+          gf: number;
+        }> = [];
         for (let ri = 0; ri < BOUQUET_ROSES.length; ri++) {
           const spec = BOUQUET_ROSES[ri];
-          const gf = smoothstep(0.02 + spec.startDelay * 0.45, 0.42 + spec.startDelay * 0.42, g);
-          const budT = smoothstep(0.28 + spec.startDelay * 0.35, 0.52 + spec.startDelay * 0.3, g);
-          const bloomT = smoothstep(0.42 + spec.startDelay * 0.32, 0.78 + spec.startDelay * 0.24, g);
-          growFracs.push(gf);
+          const gf = smoothstep(0.02 + spec.startDelay * 0.42, 0.38 + spec.startDelay * 0.4, g);
+          const budT = smoothstep(0.24 + spec.startDelay * 0.34, 0.5 + spec.startDelay * 0.28, g);
+          const bloomT = smoothstep(0.38 + spec.startDelay * 0.32, 0.78 + spec.startDelay * 0.22, g);
           const sp = bSprings[ri];
-          const br = prefersReducedMotion ? 0 : Math.sin(t * 1.2 + ri * 0.7) * 0.028;
-          roseTips.push({ pos: evalBouquetStem(spec, 1, Math.max(0.01, gf), gatherT, sp.sx, sp.sz, br), bloomT, budT });
+          const br = prefersReducedMotion ? 0 : Math.sin(t * 1.25 + ri * 0.7) * 0.026;
+          const pBase = evalBouquetStem(spec, 0, Math.max(0.01, gf), gatherT, sp.sx, sp.sz, br);
+          const pMid = evalBouquetStem(spec, 0.5, Math.max(0.01, gf), gatherT, sp.sx, sp.sz, br);
+          const tip = evalBouquetStem(spec, 1, Math.max(0.01, gf), gatherT, sp.sx, sp.sz, br);
+          roseTips.push({ pos: tip, pBase, pMid, bloomT, budT, gf });
         }
 
-        for (let i = 0; i < BOUQUET_STEM_POINTS.length; i++) {
-          const pt = BOUQUET_STEM_POINTS[i];
-          const gf = growFracs[pt.roseIdx];
-          if (gf < 0.02) continue;
-          const spec = BOUQUET_ROSES[pt.roseIdx];
-          const sp = bSprings[pt.roseIdx];
-          const br = prefersReducedMotion ? 0 : Math.sin(t * 1.2 + pt.roseIdx * 0.7) * 0.028;
-          const pos = evalBouquetStem(spec, pt.u, gf, gatherT, sp.sx, sp.sz, br);
-          push(
-            pos.x + Math.cos(pt.ang) * pt.rad,
-            pos.y,
-            pos.z + Math.sin(pt.ang) * pt.rad,
-            Math.cos(pt.ang),
-            0.15,
-            Math.sin(pt.ang),
-            cosY,
-            sinY,
-            cosP,
-            sinP,
-            cx,
-            cy,
-            unitScale,
-            focal,
-            baseSize,
-            pt.ch,
-            (light, df) => ({
-              color: light > 0.62 ? 'rgba(134, 239, 172, 1)' : light > 0.4 ? 'rgba(34, 197, 94, 1)' : 'rgba(20, 83, 45, 1)',
-              alpha: (0.45 + df * 0.55) * clamp01(gf * 1.4),
-              sizeMul: 0.84,
-            })
-          );
+        // 2) Living curved emerald stems with dual-pass cylindrical shading (zero dry straight sticks!)
+        const stemsProj: Array<{
+          s0: { sx: number; sy: number; sz: number; persp: number };
+          sM: { sx: number; sy: number; sz: number; persp: number };
+          sT: { sx: number; sy: number; sz: number; persp: number };
+          ri: number;
+        }> = [];
+
+        for (let ri = 0; ri < BOUQUET_ROSES.length; ri++) {
+          const rt = roseTips[ri];
+          if (rt.gf < 0.04) continue;
+          const s0 = projVec(rt.pBase.x, rt.pBase.y, rt.pBase.z, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+          const sM = projVec(rt.pMid.x, rt.pMid.y, rt.pMid.z, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+          const sT = projVec(rt.pos.x, rt.pos.y, rt.pos.z, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+          if (s0 && sM && sT) stemsProj.push({ s0, sM, sT, ri });
+        }
+        stemsProj.sort((a, b) => a.sM.sz - b.sM.sz);
+
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let i = 0; i < stemsProj.length; i++) {
+          const { s0, sM, sT, ri } = stemsProj[i];
+          const wStem = Math.max(3.6, width * 0.0175 * s0.persp);
+          const endX = gatherT > 0.72 ? lerp(sM.sx, sT.sx, 0.35) : sT.sx;
+          const endY = gatherT > 0.72 ? lerp(sM.sy, sT.sy, 0.35) : sT.sy;
+          // Gentle organic stem curve control point
+          const ctrlX = sM.sx + (ri % 2 === 0 ? 1 : -1) * wStem * 0.45;
+          const ctrlY = sM.sy;
+
+          // Deep forest shadow stroke
+          ctx.strokeStyle = '#063b22';
+          ctx.lineWidth = wStem * 1.25;
+          ctx.beginPath();
+          ctx.moveTo(s0.sx, s0.sy);
+          ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
+          ctx.stroke();
+
+          // Lush emerald body
+          ctx.strokeStyle = ri % 2 === 0 ? '#16a34a' : '#15803d';
+          ctx.lineWidth = wStem * 0.86;
+          ctx.beginPath();
+          ctx.moveTo(s0.sx, s0.sy);
+          ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
+          ctx.stroke();
+
+          // Fresh sunlit highlight vein running along stem
+          ctx.strokeStyle = 'rgba(134, 239, 172, 0.52)';
+          ctx.lineWidth = Math.max(1, wStem * 0.24);
+          ctx.beginPath();
+          ctx.moveTo(s0.sx - wStem * 0.16, s0.sy);
+          ctx.quadraticCurveTo(ctrlX - wStem * 0.16, ctrlY, endX - wStem * 0.1, endY);
+          ctx.stroke();
         }
 
-        // 3) Pleated white-blush wrapping paper cone
+        // 3) Back lush foliage collar leaves framing the roses & bouquet waist
+        const leafAlpha = smoothstep(0.24, 0.62, g);
+        if (leafAlpha > 0.02) {
+          ctx.globalAlpha = leafAlpha * 0.96;
+          for (let li = 0; li < BOUQUET_COLLAR_LEAVES.length; li++) {
+            const lf = BOUQUET_COLLAR_LEAVES[li];
+            const sprite = getLeafSprite(lf.variant);
+            if (!sprite) continue;
+            const sp = bSprings[lf.roseIdx];
+            const flutter = prefersReducedMotion ? 0 : Math.sin(t * 1.6 + li * 0.9) * 0.07;
+            const lp = projVec(
+              lf.x * lerp(0.55, 1.0, gatherT) + sp.sx * 0.42,
+              lf.y * lerp(0.65, 1.0, gatherT),
+              lf.z + sp.sz * 0.42,
+              cosY,
+              sinY,
+              cosP,
+              sinP,
+              cx,
+              cy,
+              unitScale,
+              focal
+            );
+            if (!lp) continue;
+            const lw = width * 0.155 * lf.scale * leafAlpha * lp.persp;
+            const lh = lw * 0.54;
+            ctx.save();
+            ctx.translate(lp.sx, lp.sy);
+            ctx.rotate(lf.angle + flutter + (lf.x < 0 ? rSp.sx : -rSp.sx) * 0.4);
+            ctx.drawImage(sprite, 0, -lh * 0.5, lw, lh);
+            ctx.restore();
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // 4) Volumetric Pleated White-Blush Paper Cone (back cradle + crisp pleated V-collar wings!)
         if (paperAlpha > 0.02) {
-          const rSp = ribbonSpringRef.current;
-          for (let i = 0; i < PAPER_POINTS.length; i++) {
-            const pp = PAPER_POINTS[i];
-            const pSway = pp.v * 0.35;
-            push(
-              pp.x + rSp.sx * pSway,
-              pp.y,
-              pp.z + rSp.sz * pSway,
-              pp.nx,
-              pp.ny,
-              pp.nz,
-              cosY,
-              sinY,
-              cosP,
-              sinP,
-              cx,
-              cy,
-              unitScale,
-              focal,
-              baseSize,
-              pp.ch,
-              (light, df) => {
-                const lum = clamp01(light * 0.55 + pp.pleat * 0.48);
-                const color =
-                  lum > 0.72
-                    ? 'rgba(255, 245, 250, 1)'
-                    : lum > 0.48
-                    ? 'rgba(232, 204, 214, 1)'
-                    : 'rgba(146, 108, 122, 1)';
-                return { color, alpha: paperAlpha * (0.44 + df * 0.54), sizeMul: 0.82 };
-              }
-            );
+          ctx.save();
+          ctx.globalAlpha = paperAlpha;
+          const pTopL = projVec(-0.78 + rSp.sx * 0.25, 0.34, 0.04 + rSp.sz * 0.2, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+          const pTopR = projVec(0.78 + rSp.sx * 0.25, 0.34, 0.04 + rSp.sz * 0.2, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+          const pWaistL = projVec(-0.18, BOUQUET_TIE_Y + 0.01, 0.16, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+          const pWaistR = projVec(0.18, BOUQUET_TIE_Y + 0.01, 0.16, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+          const pMidFront = projVec(0, -0.02, 0.38, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+
+          if (pTopL && pTopR && pWaistL && pWaistR && pMidFront) {
+            // Soft outer shadow giving the paper cone real weight
+            const paperGrad = ctx.createLinearGradient(pTopL.sx, pTopL.sy, pTopR.sx, pTopR.sy);
+            paperGrad.addColorStop(0, '#9d7488');
+            paperGrad.addColorStop(0.18, '#f5dbe5');
+            paperGrad.addColorStop(0.36, '#fff6fa');
+            paperGrad.addColorStop(0.5, '#cfb0bd');
+            paperGrad.addColorStop(0.68, '#fff2f7');
+            paperGrad.addColorStop(0.86, '#e3bfd0');
+            paperGrad.addColorStop(1, '#8c6176');
+
+            // Main sculpted paper cone
+            ctx.fillStyle = paperGrad;
+            ctx.beginPath();
+            ctx.moveTo(pTopL.sx, pTopL.sy);
+            ctx.quadraticCurveTo(pMidFront.sx - (pTopR.sx - pTopL.sx) * 0.2, pMidFront.sy - 6, pTopR.sx, pTopR.sy);
+            ctx.lineTo(pWaistR.sx, pWaistR.sy);
+            ctx.quadraticCurveTo((pWaistL.sx + pWaistR.sx) * 0.5, pWaistL.sy + 10, pWaistL.sx, pWaistL.sy);
+            ctx.closePath();
+            ctx.fill();
+
+            // Crisp diagonal pleated ribs matching reference wrapping paper texture!
+            const pleatCount = 12;
+            for (let ip = 1; ip < pleatCount; ip++) {
+              const f = ip / pleatCount;
+              const tx = lerp(pTopL.sx, pTopR.sx, f);
+              const ty = lerp(pTopL.sy, pTopR.sy, f) + Math.sin(f * Math.PI) * 10;
+              const bx = lerp(pWaistL.sx, pWaistR.sx, f);
+              const by = lerp(pWaistL.sy, pWaistR.sy, f);
+              ctx.strokeStyle = ip % 2 === 0 ? 'rgba(255, 255, 255, 0.55)' : 'rgba(98, 60, 78, 0.36)';
+              ctx.lineWidth = ip % 2 === 0 ? 1.6 : 1.1;
+              ctx.beginPath();
+              ctx.moveTo(tx, ty);
+              ctx.lineTo(bx, by);
+              ctx.stroke();
+            }
+
+            // Luminous white-blush upper V-edge highlight rim
+            ctx.strokeStyle = 'rgba(255, 245, 250, 0.72)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(pTopL.sx, pTopL.sy);
+            ctx.quadraticCurveTo(pMidFront.sx, pMidFront.sy + 10, pTopR.sx, pTopR.sy);
+            ctx.stroke();
           }
+          ctx.restore();
         }
 
-        // 4) Rich wide crimson red velvet satin bow & flowing tails
-        if (ribbonAlpha > 0.02) {
-          const rSp = ribbonSpringRef.current;
-          for (let i = 0; i < RIBBON_POINTS.length; i++) {
-            const rb = RIBBON_POINTS[i];
-            const flutter = rb.role === 'tail' && !prefersReducedMotion ? Math.sin(t * 2.1 + rb.v * 4) * 0.018 * rb.v : 0;
-            push(
-              rb.x + flutter + rSp.sx * (rb.role === 'tail' ? rb.v * 1.1 : 0.16),
-              rb.y,
-              rb.z + flutter * 0.5 + rSp.sz * (rb.role === 'tail' ? rb.v * 1.1 : 0.16),
-              rb.nx,
-              rb.ny,
-              rb.nz,
-              cosY,
-              sinY,
-              cosP,
-              sinP,
-              cx,
-              cy,
-              unitScale,
-              focal,
-              baseSize,
-              rb.ch,
-              (light, df) => {
-                const lum = light * 0.78 + (rb.role === 'knot' ? 0.2 : 0);
-                const color =
-                  lum > 0.72
-                    ? 'rgba(253, 164, 175, 1)'
-                    : lum > 0.44
-                    ? 'rgba(225, 29, 72, 1)'
-                    : 'rgba(136, 19, 55, 1)';
-                return { color, alpha: ribbonAlpha * (0.56 + df * 0.44), sizeMul: rb.role === 'band' ? 0.92 : 0.9 };
-              }
-            );
-          }
-        }
-
-        // 5) 13 Sculpted Spiral Roses + 4 Peeking Buds
+        // 5) Lush Pre-baked Sculpted Rose Dome (sorted back → front with realistic tilt & swing!)
+        const projectedRoses: Array<{
+          sx: number;
+          sy: number;
+          sz: number;
+          persp: number;
+          ri: number;
+          spec: BouquetRoseSpec;
+          openScale: number;
+          alpha: number;
+        }> = [];
         for (let ri = 0; ri < BOUQUET_ROSES.length; ri++) {
           const spec = BOUQUET_ROSES[ri];
-          const tip = roseTips[ri];
-          if (tip.budT < 0.04) continue;
-          const openScale = lerp(0.28, 1.0, tip.bloomT) * spec.scale;
-          const tpl = spec.isBud ? BOUQUET_BUD_SMALL : BOUQUET_ROSE_SMALL;
-          const sp = bSprings[ri];
+          const rt = roseTips[ri];
+          if (rt.budT < 0.04) continue;
+          const cp = projVec(rt.pos.x, rt.pos.y, rt.pos.z, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+          if (!cp) continue;
+          projectedRoses.push({
+            sx: cp.sx,
+            sy: cp.sy,
+            sz: cp.sz,
+            persp: cp.persp,
+            ri,
+            spec,
+            openScale: lerp(0.36, 1.08, rt.bloomT) * spec.scale,
+            alpha: rt.budT,
+          });
+        }
+        projectedRoses.sort((a, b) => a.sz - b.sz);
 
-          for (let pi = 0; pi < tpl.length; pi++) {
-            const p = tpl[pi];
-            // Tilt petals gently outward along dome normal + live spring wobble
-            const o = orientByTilt(
-              p.x * openScale,
-              p.y * openScale,
-              p.z * openScale,
-              spec.tiltX + sp.sx * 0.9,
-              spec.tiltZ + sp.sz * 0.9
-            );
-            const on = orientByTilt(p.nx, p.ny, p.nz, spec.tiltX, spec.tiltZ);
-            push(
-              tip.pos.x + o.x,
-              tip.pos.y + o.y,
-              tip.pos.z + o.z,
-              on.x,
-              on.y,
-              on.z,
-              cosY,
-              sinY,
-              cosP,
-              sinP,
-              cx,
-              cy,
-              unitScale,
-              focal,
-              baseSize,
-              p.ch,
-              (light, df) => ({
-                color: colorForRose(spec.palette, p.s, light),
-                alpha: tip.budT * (0.54 + df * 0.46),
-                sizeMul: spec.isBud ? 0.78 : 0.76 + p.s * 0.16,
-              })
-            );
+        for (let i = 0; i < projectedRoses.length; i++) {
+          const pr = projectedRoses[i];
+          const sprite = getRoseSprite(pr.spec.palette, Boolean(pr.spec.isBud));
+          if (!sprite) continue;
+          const sp = bSprings[pr.ri];
+          // Slightly larger lush roses filling out the dome vibrantly!
+          const diameter = (pr.spec.isBud ? 0.34 : 0.62) * pr.openScale * unitScale * pr.persp;
+          const spinTilt = sp.sx * 0.48 + (prefersReducedMotion ? 0 : Math.sin(t * 1.15 + pr.ri) * 0.035);
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, pr.alpha * 1.04);
+          ctx.translate(pr.sx, pr.sy);
+          ctx.rotate(spinTilt);
+          ctx.drawImage(sprite, -diameter * 0.5, -diameter * 0.5, diameter, diameter);
+          ctx.restore();
+        }
+
+        // 6) Wide Velvety Crimson Red Satin Bow & Flowing Forked Tails (in front of waist & stems!)
+        if (ribbonAlpha > 0.02) {
+          const bowCenter = projVec(0, BOUQUET_TIE_Y + 0.01, 0.23, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+          if (bowCenter) {
+            const bw = unitScale * bowCenter.persp;
+            const flutter = prefersReducedMotion ? 0 : Math.sin(t * 2.1) * 0.05;
+            const swayTail = rSp.sx * 0.65;
+
+            ctx.save();
+            ctx.globalAlpha = ribbonAlpha;
+            ctx.translate(bowCenter.sx, bowCenter.sy);
+
+            // Waistband sash hugging the paper cone
+            const sashG = ctx.createLinearGradient(-bw * 0.24, 0, bw * 0.24, 0);
+            sashG.addColorStop(0, '#6b0a26');
+            sashG.addColorStop(0.5, '#e11d48');
+            sashG.addColorStop(1, '#6b0a26');
+            ctx.fillStyle = sashG;
+            ctx.beginPath();
+            ctx.roundRect(-bw * 0.23, -bw * 0.058, bw * 0.46, bw * 0.115, bw * 0.045);
+            ctx.fill();
+
+            // Two flowing forked satin ribbon tails swaying with drag physics!
+            for (const side of [-1, 1] as const) {
+              const tailTipX = side * bw * 0.34 + (swayTail + flutter * side) * bw * 0.24;
+              const tailTipY = bw * 0.52;
+              const tg = ctx.createLinearGradient(side * bw * 0.04, 0, tailTipX, tailTipY);
+              tg.addColorStop(0, '#9f1239');
+              tg.addColorStop(0.45, '#e11d48');
+              tg.addColorStop(0.88, '#be123c');
+              tg.addColorStop(1, '#881337');
+
+              ctx.fillStyle = tg;
+              ctx.beginPath();
+              ctx.moveTo(side * bw * 0.03, bw * 0.02);
+              ctx.quadraticCurveTo(side * bw * 0.22 + swayTail * bw * 0.09, bw * 0.22, tailTipX + side * bw * 0.06, tailTipY);
+              // V-notch forked ribbon tip!
+              ctx.lineTo(tailTipX - side * bw * 0.005, tailTipY - bw * 0.07);
+              ctx.lineTo(tailTipX - side * bw * 0.065, tailTipY + bw * 0.015);
+              ctx.quadraticCurveTo(side * bw * 0.1 + swayTail * bw * 0.07, bw * 0.24, side * bw * 0.005, bw * 0.04);
+              ctx.closePath();
+              ctx.fill();
+
+              // Crisp satin sheen stripe down tail center
+              ctx.strokeStyle = 'rgba(255, 200, 216, 0.36)';
+              ctx.lineWidth = Math.max(1, bw * 0.012);
+              ctx.beginPath();
+              ctx.moveTo(side * bw * 0.025, bw * 0.05);
+              ctx.quadraticCurveTo(side * bw * 0.16 + swayTail * bw * 0.08, bw * 0.24, tailTipX - side * bw * 0.005, tailTipY - bw * 0.09);
+              ctx.stroke();
+            }
+
+            // Two puffy velvety rounded bow loops
+            for (const side of [-1, 1] as const) {
+              ctx.save();
+              ctx.rotate(side * (0.12 + swayTail * 0.14 + flutter * 0.25));
+              const lg = ctx.createRadialGradient(
+                side * bw * 0.16,
+                -bw * 0.03,
+                bw * 0.02,
+                side * bw * 0.19,
+                0,
+                bw * 0.22
+              );
+              lg.addColorStop(0, '#fb7185');
+              lg.addColorStop(0.45, '#e11d48');
+              lg.addColorStop(0.88, '#9f1239');
+              lg.addColorStop(1, '#5c061d');
+
+              ctx.fillStyle = lg;
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.bezierCurveTo(side * bw * 0.18, -bw * 0.2, side * bw * 0.42, -bw * 0.16, side * bw * 0.38, bw * 0.02);
+              ctx.bezierCurveTo(side * bw * 0.35, bw * 0.17, side * bw * 0.14, bw * 0.13, 0, bw * 0.04);
+              ctx.closePath();
+              ctx.fill();
+
+              // Satin crease shadow inside loop
+              ctx.strokeStyle = 'rgba(76, 5, 25, 0.55)';
+              ctx.lineWidth = Math.max(1.2, bw * 0.015);
+              ctx.beginPath();
+              ctx.moveTo(side * bw * 0.06, bw * 0.01);
+              ctx.quadraticCurveTo(side * bw * 0.22, bw * 0.02, side * bw * 0.31, -bw * 0.01);
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            // Central sculpted crimson satin knot
+            const kg = ctx.createRadialGradient(-bw * 0.02, -bw * 0.03, bw * 0.01, 0, 0, bw * 0.095);
+            kg.addColorStop(0, '#fda4af');
+            kg.addColorStop(0.4, '#e11d48');
+            kg.addColorStop(1, '#7a0a28');
+            ctx.fillStyle = kg;
+            ctx.beginPath();
+            ctx.roundRect(-bw * 0.075, -bw * 0.065, bw * 0.15, bw * 0.13, bw * 0.042);
+            ctx.fill();
+
+            ctx.restore();
           }
         }
 
-        // 6) Gentle floating rose sparks once blooming
-        const sparkAlpha = smoothstep(0.55, 0.92, g);
+        // 7) Gentle drifting curved pink/blush rose petals + delicate twinkling sparkles
+        const sparkAlpha = smoothstep(0.5, 0.9, g);
         if (sparkAlpha > 0.02) {
-          for (let i = 0; i < FLORAL_SPARKS.length; i++) {
-            const sk = FLORAL_SPARKS[i];
-            const fy = prefersReducedMotion ? 0 : ((t * sk.speed + sk.phase) % 0.8) - 0.38;
-            const fx = prefersReducedMotion ? 0 : Math.sin(t * 1.15 + sk.phase) * sk.drift;
-            const tw = prefersReducedMotion ? 0.65 : 0.38 + 0.62 * Math.sin(t * 2.6 + sk.phase);
-            push(
-              sk.baseX + fx,
-              sk.baseY + fy,
-              sk.baseZ,
-              0,
-              1,
-              0,
-              cosY,
-              sinY,
-              cosP,
-              sinP,
-              cx,
-              cy,
-              unitScale,
-              focal,
-              baseSize,
-              sk.ch,
-              (_l, df) => ({ color: sk.color, alpha: sparkAlpha * tw * df * 0.82, sizeMul: 0.78 })
-            );
+          for (let i = 0; i < BOUQUET_FLOATING_PETALS.length; i++) {
+            const pt = BOUQUET_FLOATING_PETALS[i];
+            const fy = prefersReducedMotion ? 0 : -((t * pt.speed + pt.phase) % 1.15) + 0.52;
+            const fx = prefersReducedMotion ? 0 : Math.sin(t * 1.1 + pt.phase) * pt.sway;
+            const p = projVec(pt.baseX + fx, pt.baseY + fy, pt.baseZ, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+            if (!p) continue;
+            const fade = Math.min(1, sparkAlpha * (0.45 + 0.45 * Math.sin(t * 1.6 + pt.phase)));
+            const s = pt.size * p.persp;
+            ctx.save();
+            ctx.globalAlpha = fade * 0.85;
+            ctx.translate(p.sx, p.sy);
+            ctx.rotate(pt.phase + t * pt.rotSpeed * (prefersReducedMotion ? 0 : 1));
+            ctx.fillStyle = pt.color;
+            ctx.beginPath();
+            ctx.moveTo(0, -s * 0.8);
+            ctx.bezierCurveTo(s * 0.9, -s * 0.3, s * 0.75, s * 0.75, 0, s * 0.85);
+            ctx.bezierCurveTo(-s * 0.75, s * 0.75, -s * 0.9, -s * 0.3, 0, -s * 0.8);
+            ctx.fill();
+            ctx.restore();
           }
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = `700 ${Math.max(7, Math.round(width * 0.024))}px "JetBrains Mono", ui-monospace, monospace`;
+          for (let i = 0; i < FLORAL_SPARKS.length; i += 2) {
+            const sk = FLORAL_SPARKS[i];
+            const fy = prefersReducedMotion ? 0 : ((t * sk.speed + sk.phase) % 0.78) - 0.36;
+            const fx = prefersReducedMotion ? 0 : Math.sin(t * 1.15 + sk.phase) * sk.drift;
+            const p = projVec(sk.baseX + fx, sk.baseY + fy, sk.baseZ, cosY, sinY, cosP, sinP, cx, cy, unitScale, focal);
+            if (!p) continue;
+            const tw = prefersReducedMotion ? 0.65 : 0.32 + 0.68 * Math.sin(t * 2.5 + sk.phase);
+            ctx.globalAlpha = sparkAlpha * tw * 0.72;
+            ctx.fillStyle = sk.color;
+            ctx.fillText(sk.ch, p.sx, p.sy);
+          }
+          ctx.globalAlpha = 1;
         }
       }
 
-      drawList.sort((a, b) => a.sz - b.sz);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      for (let i = 0; i < drawList.length; i++) {
-        const d = drawList[i];
-        ctx.globalAlpha = d.alpha;
-        ctx.fillStyle = d.color;
-        ctx.font = `600 ${d.size.toFixed(1)}px "JetBrains Mono", ui-monospace, monospace`;
-        ctx.fillText(d.ch, d.sx, d.sy);
+      // Render drawList only when Rosa mode populates it (Bouquet draws directly with zero allocations!)
+      if (drawList.length > 0) {
+        drawList.sort((a, b) => a.sz - b.sz);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineCap = 'round';
+        let lastFontSize = -1;
+        for (let i = 0; i < drawList.length; i++) {
+          const d = drawList[i];
+          ctx.globalAlpha = d.alpha;
+          if (d.kind === 'disc') {
+            ctx.fillStyle = d.color;
+            ctx.beginPath();
+            ctx.arc(d.sx, d.sy, d.radius || 4, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (d.kind === 'stem') {
+            ctx.strokeStyle = d.color;
+            ctx.lineWidth = d.size;
+            ctx.beginPath();
+            ctx.moveTo(d.sx, d.sy);
+            ctx.lineTo(d.ex ?? d.sx, d.ey ?? d.sy);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = d.color;
+            const qSize = Math.round(d.size * 2) / 2;
+            if (qSize !== lastFontSize) {
+              ctx.font = `700 ${qSize}px "JetBrains Mono", ui-monospace, monospace`;
+              lastFontSize = qSize;
+            }
+            if (Math.abs(d.angle) > 0.02) {
+              ctx.save();
+              ctx.translate(d.sx, d.sy);
+              ctx.rotate(d.angle);
+              ctx.fillText(d.text, 0, 0);
+              ctx.restore();
+            } else {
+              ctx.fillText(d.text, d.sx, d.sy);
+            }
+          }
+        }
+        ctx.globalAlpha = 1;
       }
-      ctx.globalAlpha = 1;
 
       if (!prefersReducedMotion) rafId = window.requestAnimationFrame(render);
     };
@@ -1593,7 +2194,7 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
     };
   }, [prefersReducedMotion, flowerMode]);
 
-  // ===== EFFECT 2: Render BOTTOM INDEPENDENT HEART SQUARE =====
+  // ===== EFFECT 2: BOTTOM INDEPENDENT HEART SQUARE =====
   useEffect(() => {
     const canvas = heartCanvasRef.current;
     const container = heartContainerRef.current;
@@ -1615,7 +2216,7 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
       ch: RAIN_CHARS[Math.floor(rainRand() * RAIN_CHARS.length)],
     }));
 
-    const drawList: DrawSlot[] = [];
+    const drawList: Array<{ sx: number; sy: number; sz: number; color: string; ch: string; size: number; alpha: number }> = [];
 
     const resize = () => {
       const rect = container.getBoundingClientRect();
@@ -1707,13 +2308,13 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
       const cosP = Math.cos(rot.pitch);
       const sinP = Math.sin(rot.pitch);
 
-      ctx.fillStyle = '#05010c';
+      ctx.fillStyle = '#030006';
       ctx.fillRect(0, 0, width, height);
 
       const bgGlow = ctx.createRadialGradient(width * 0.5, height * 0.48, width * 0.04, width * 0.5, height * 0.5, width * 0.58);
       bgGlow.addColorStop(0, 'rgba(244, 114, 182, 0.28)');
       bgGlow.addColorStop(0.5, 'rgba(157, 23, 77, 0.14)');
-      bgGlow.addColorStop(1, 'rgba(5, 1, 12, 0)');
+      bgGlow.addColorStop(1, 'rgba(3, 0, 6, 0)');
       ctx.fillStyle = bgGlow;
       ctx.fillRect(0, 0, width, height);
 
@@ -1995,7 +2596,6 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
           </p>
         </div>
 
-        {/* Viewport with subtle side arrows */}
         <div
           ref={flowerContainerRef}
           onPointerDown={onFlowerPointerDown}
@@ -2009,11 +2609,10 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
               ? 'Buquê cheio de rosas em papel branco-rosado com laço vermelho que cresce ao visualizar. Arraste para girar e balançar.'
               : 'Rosa única de pétalas luminosas com folhas verdes. Arraste para girar e balançar.'
           }
-          className="relative w-full aspect-square rounded-[28px] overflow-hidden border border-purple-400/35 bg-[#05010c] shadow-[0_24px_65px_-16px_rgba(244,114,182,0.38),inset_0_1px_0_rgba(255,255,255,0.14)] touch-none cursor-grab active:cursor-grabbing select-none"
+          className="relative w-full aspect-square rounded-[28px] overflow-hidden border border-purple-400/35 bg-[#030006] shadow-[0_24px_65px_-16px_rgba(244,114,182,0.38),inset_0_1px_0_rgba(255,255,255,0.14)] touch-none cursor-grab active:cursor-grabbing select-none"
         >
           <canvas ref={flowerCanvasRef} className="w-full h-full block" />
 
-          {/* Left arrow */}
           <button
             type="button"
             onClick={(e) => {
@@ -2028,7 +2627,6 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
             <ChevronLeft className="w-5 h-5" />
           </button>
 
-          {/* Right arrow */}
           <button
             type="button"
             onClick={(e) => {
@@ -2043,7 +2641,6 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
             <ChevronRight className="w-5 h-5" />
           </button>
 
-          {/* Reset button */}
           <button
             type="button"
             onClick={(e) => {
@@ -2058,7 +2655,6 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
             <RotateCcw className="w-4 h-4" />
           </button>
 
-          {/* Quiet caption inside frame */}
           <span className="pointer-events-none absolute bottom-3 left-4 text-[10px] tracking-[0.16em] uppercase text-purple-100/60 font-sans">
             {flowerMode === 'buque' ? 'Buquê' : 'Rosa'}
           </span>
@@ -2126,7 +2722,7 @@ export const RotatableAsciiArtBox: React.FC<RotatableAsciiArtBoxProps> = ({
           onDoubleClick={resetHeartView}
           role="img"
           aria-label="Coração de símbolos com frases Eu te amo em vários idiomas. Arraste para girar e balançar."
-          className="relative w-full aspect-square rounded-[28px] overflow-hidden border border-purple-400/35 bg-[#05010c] shadow-[0_24px_65px_-16px_rgba(244,114,182,0.38),inset_0_1px_0_rgba(255,255,255,0.14)] touch-none cursor-grab active:cursor-grabbing select-none"
+          className="relative w-full aspect-square rounded-[28px] overflow-hidden border border-purple-400/35 bg-[#030006] shadow-[0_24px_65px_-16px_rgba(244,114,182,0.38),inset_0_1px_0_rgba(255,255,255,0.14)] touch-none cursor-grab active:cursor-grabbing select-none"
         >
           <canvas ref={heartCanvasRef} className="w-full h-full block" />
 

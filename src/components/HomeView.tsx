@@ -14,6 +14,7 @@ import { usePlayerLevel } from '../hooks/usePlayerLevel';
 import { AsciiLoveHeart } from './AsciiLoveHeart';
 import { DailyWheelModal, formatWheelRemaining } from './DailyWheelModal';
 import { SmartPhoto } from './SmartPhoto';
+import { MeltButtonWrapper } from './weather/MeltButtonWrapper';
 import { useApp } from '../context/AppContext';
 import { motion, useReducedMotion } from 'motion/react';
 import {
@@ -161,7 +162,8 @@ export const HomeView: React.FC = () => {
       <Header />
 
       {/* 2 & 3. Asymmetric Desktop Showcase: Romantic Hero + Live Music & Love Counter */}
-      <section className="relative rounded-[28px] overflow-hidden p-5 sm:p-7 md:p-8 min-h-[212px] md:min-h-[244px] nm-surface-luxury flex flex-col justify-between">
+      <MeltButtonWrapper tone="gold" variant="card" className="w-full">
+      <section className="relative rounded-[28px] overflow-hidden p-5 sm:p-7 md:p-8 min-h-[212px] md:min-h-[244px] nm-surface-luxury weather-snow-cap flex flex-col justify-between">
         {photos.length > 0 && (
           <div className="absolute top-0 right-0 bottom-0 w-full md:w-2/3 pointer-events-none overflow-hidden opacity-80">
             <SmartPhoto
@@ -203,6 +205,7 @@ export const HomeView: React.FC = () => {
           </div>
         </div>
       </section>
+      </MeltButtonWrapper>
 
       {/* 2a. Compact Gabriel 2010 Activity Banner */}
       {isSpectator && (
@@ -245,70 +248,75 @@ export const HomeView: React.FC = () => {
           <HomePhotoLoopCard />
         </div>
 
-        <div className="flex flex-col gap-3.5 justify-between">
+        <div className="flex flex-col gap-5 justify-between">
           {/* Roleta Diária */}
-          <button
-            type="button"
-            onClick={() => setIsWheelOpen(true)}
-            className="flex-1 text-left rounded-[26px] p-5 nm-btn-velvet-rose flex flex-col justify-between gap-3 cursor-pointer"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#7c3aed] to-[#e11d74] flex items-center justify-center text-white shadow-[0_10px_24px_-6px_rgba(225,29,116,0.45),inset_0_1px_0_rgba(255,255,255,0.38)]">
-                <Gift className="w-5 h-5" />
+          <MeltButtonWrapper tone="rose" className="flex-1 flex">
+            <button
+              type="button"
+              onClick={() => setIsWheelOpen(true)}
+              className="w-full flex-1 text-left rounded-[26px] p-5 nm-btn-velvet-rose weather-melt-button flex flex-col justify-between gap-3 cursor-pointer"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#7c3aed] to-[#e11d74] flex items-center justify-center text-white shadow-[0_10px_24px_-6px_rgba(225,29,116,0.45),inset_0_1px_0_rgba(255,255,255,0.38)]">
+                  <Gift className="w-5 h-5" />
+                </div>
+                <span className="text-xs font-semibold text-pink-200 tabular-nums">
+                  {wheelRemMs === 0 ? 'Pronta agora!' : formatWheelRemaining(wheelRemMs)}
+                </span>
               </div>
-              <span className="text-xs font-semibold text-pink-200 tabular-nums">
-                {wheelRemMs === 0 ? 'Pronta agora!' : formatWheelRemaining(wheelRemMs)}
-              </span>
-            </div>
-            <div>
-              <h3 className="text-base font-bold font-display text-white">Roleta Diária</h3>
-              <p className="text-xs text-purple-200/75 mt-1 leading-relaxed">
-                {wheelRemMs === 0
-                  ? 'Toque para girar e ganhar diamantes surpresa.'
-                  : `Último prêmio: ${dailyWheel.lastPrize || 'Coletado hoje'}`}
-              </p>
-            </div>
-          </button>
+              <div>
+                <h3 className="text-base font-bold font-display text-white">Roleta Diária</h3>
+                <p className="text-xs text-purple-200/75 mt-1 leading-relaxed">
+                  {wheelRemMs === 0
+                    ? 'Toque para girar e ganhar diamantes surpresa.'
+                    : `Último prêmio: ${dailyWheel.lastPrize || 'Coletado hoje'}`}
+                </p>
+              </div>
+            </button>
+          </MeltButtonWrapper>
 
           {/* Lista de Desejos & Sonhos do Casal */}
-          <button
-            type="button"
-            onClick={() => setExtendedView('metas')}
-            className="flex-1 text-left rounded-[26px] p-5 nm-btn-smoked-chrome flex flex-col justify-between gap-3 cursor-pointer"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="w-11 h-11 rounded-2xl bg-purple-900/65 border border-white/15 flex items-center justify-center text-pink-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
-                <Target className="w-5 h-5" />
-              </div>
-              <span className="text-xs font-mono text-purple-200 tabular-nums">
-                {completedGoals}/{coupleGoals.length} · {goalsPct}%
-              </span>
-            </div>
-            <div className="space-y-1.5">
+          <MeltButtonWrapper tone="chrome" className="flex-1 flex">
+            <button
+              type="button"
+              onClick={() => setExtendedView('metas')}
+              className="w-full flex-1 text-left rounded-[26px] p-5 nm-btn-smoked-chrome weather-melt-button flex flex-col justify-between gap-3 cursor-pointer"
+            >
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-base font-bold text-white">Planos & Rolês</h3>
+                <div className="w-11 h-11 rounded-2xl bg-purple-900/65 border border-white/15 flex items-center justify-center text-pink-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
+                  <Target className="w-5 h-5" />
+                </div>
+                <span className="text-xs font-mono text-purple-200 tabular-nums">
+                  {completedGoals}/{coupleGoals.length} · {goalsPct}%
+                </span>
               </div>
-              <p className="text-xs text-purple-200/75">
-                Cofrinho, Roleta SP e Passaporte do casal ♡
-              </p>
-              <div className="w-full h-1.5 bg-purple-950 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-purple-500 to-pink-500 rounded-full transition-all duration-300"
-                  style={{ width: `${goalsPct}%` }}
-                />
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-base font-bold text-white">Planos & Rolês</h3>
+                </div>
+                <p className="text-xs text-purple-200/75">
+                  Cofrinho, Roleta SP e Passaporte do casal ♡
+                </p>
+                <div className="w-full h-1.5 bg-purple-950 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-purple-500 to-pink-500 rounded-full transition-all duration-300"
+                    style={{ width: `${goalsPct}%` }}
+                  />
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
+          </MeltButtonWrapper>
         </div>
       </section>
 
       {/* 4b. Novo Card: Calendário do Casal */}
-      <section>
-        <button
-          type="button"
-          onClick={() => setExtendedView('calendario')}
-          className="w-full text-left rounded-[26px] p-5 nm-btn-obsidian-gold flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer group"
-        >
+      <section className="pt-1">
+        <MeltButtonWrapper tone="obsidian" className="w-full">
+          <button
+            type="button"
+            onClick={() => setExtendedView('calendario')}
+            className="w-full text-left rounded-[26px] p-5 nm-btn-obsidian-gold weather-melt-button flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer group"
+          >
           <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center text-white shadow-[0_0_18px_rgba(236,72,153,0.4)] shrink-0">
               <CalendarDays className="w-6 h-6" />
@@ -379,7 +387,8 @@ export const HomeView: React.FC = () => {
               <ArrowRight className="w-3.5 h-3.5 text-pink-300" />
             </span>
           </div>
-        </button>
+          </button>
+        </MeltButtonWrapper>
       </section>
 
       {/* 5. Mensagem do dia & Memórias */}
@@ -452,29 +461,31 @@ export const HomeView: React.FC = () => {
       </section>
 
       {/* 6b. Collapsible Secondary Modules (keeps mobile Home clean & calm) */}
-      <div className="pt-1">
-        <button
-          type="button"
-          onClick={() => setShowMoreHome((p) => !p)}
-          aria-expanded={showMoreHome}
-          className="w-full min-h-[50px] px-5 rounded-full nm-btn-satin-gold flex items-center justify-between gap-3 text-left cursor-pointer"
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <Sparkles className="w-4 h-4 text-[#e8c589] shrink-0" />
-            <span className="text-xs sm:text-sm font-bold text-white truncate">
-              Mais do nosso cantinho
-            </span>
-            {!isSpectator && chestRemMs === 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-pink-600/35 border border-pink-400/50 text-[10px] font-bold text-pink-100 shrink-0">
-                Baú pronto!
+      <div className="pt-1 pb-2">
+        <MeltButtonWrapper tone="gold" className="w-full">
+          <button
+            type="button"
+            onClick={() => setShowMoreHome((p) => !p)}
+            aria-expanded={showMoreHome}
+            className="w-full min-h-[50px] px-5 rounded-full nm-btn-satin-gold weather-melt-button flex items-center justify-between gap-3 text-left cursor-pointer"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Sparkles className="w-4 h-4 text-[#e8c589] shrink-0" />
+              <span className="text-xs sm:text-sm font-bold text-white truncate">
+                Mais do nosso cantinho
               </span>
-            )}
-          </div>
-          <span className="text-xs font-semibold text-purple-200/80 flex items-center gap-1 shrink-0">
-            <span>{showMoreHome ? 'Recolher' : 'Abrir'}</span>
-            {showMoreHome ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-          </span>
-        </button>
+              {!isSpectator && chestRemMs === 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-pink-600/35 border border-pink-400/50 text-[10px] font-bold text-pink-100 shrink-0">
+                  Baú pronto!
+                </span>
+              )}
+            </div>
+            <span className="text-xs font-semibold text-purple-200/80 flex items-center gap-1 shrink-0">
+              <span>{showMoreHome ? 'Recolher' : 'Abrir'}</span>
+              {showMoreHome ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </span>
+          </button>
+        </MeltButtonWrapper>
       </div>
 
       {showMoreHome && (

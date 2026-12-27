@@ -23,6 +23,8 @@ import { CalendarView } from './components/views/CalendarView';
 import { EasterEggModal } from './components/EasterEggModal';
 import { HeartRain } from './components/HeartRain';
 import { AmbientParticlesCanvas } from './components/AmbientParticlesCanvas';
+import { WeatherEffectsOverlay } from './components/weather/WeatherEffectsOverlay';
+import { WeatherProvider } from './hooks/useWeatherState';
 import { SeasonalDecorOverlay } from './components/SeasonalDecorOverlay';
 import { Sidebar } from './components/Sidebar';
 import { AquariumView } from './components/views/AquariumView';
@@ -164,8 +166,11 @@ const MainAppContent: React.FC = () => {
       {/* Heart Rain Overlay */}
       <HeartRain />
 
-      {/* Seasonal Physics Particle Canvas (Snow, Ember Mist, Petals, Confetti, Fireflies) */}
+      {/* Seasonal Physics Particle Canvas (yields cleanly to weather canvas during rain/storm/snow) */}
       <AmbientParticlesCanvas />
+
+      {/* Dynamic Real-Time Weather Overlay (Parelheiros, SP: clear, rain, storm, snow) */}
+      <WeatherEffectsOverlay />
 
       {/* Interactive Seasonal Decor Overlay (Halloween Pumpkins, Valentine Rose, Anniversary Banner) */}
       <SeasonalDecorOverlay />
@@ -308,9 +313,11 @@ const MainAppContent: React.FC = () => {
 
 export function App() {
   return (
-    <AppProvider>
-      <MainAppContent />
-    </AppProvider>
+    <WeatherProvider>
+      <AppProvider>
+        <MainAppContent />
+      </AppProvider>
+    </WeatherProvider>
   );
 }
 

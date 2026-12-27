@@ -22,8 +22,14 @@ import {
   Edit3,
   Box,
   Bell,
+  Sun,
+  CloudRain,
+  CloudLightning,
+  Snowflake,
+  RefreshCw,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { useWeather, WeatherOverride } from '../../hooks/useWeatherState';
 import { motion } from 'motion/react';
 import { saveMediaBlob } from '../../services/localMediaStore';
 import { uploadSupabaseAudioFile } from '../../services/supabaseSync';
@@ -71,6 +77,14 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
     seasonalState,
     isSpectator,
   } = useApp();
+  const {
+    weather,
+    liveWeather,
+    override: weatherOverride,
+    setOverride: setWeatherOverride,
+    temperatureC,
+    refreshWeather,
+  } = useWeather();
 
   const expectedCreatorPin =
     config.creatorPasscode && config.creatorPasscode !== '2023' ? config.creatorPasscode : '2010';
@@ -646,6 +660,82 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
                     {isSaved ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
                     <span>{isSaved ? 'Salvo!' : 'Salvar Configurações'}</span>
                   </button>
+                </div>
+
+                {/* Discreet Creator Preview for Parelheiros Real-Time Weather */}
+                <div className="pt-4 border-t border-purple-500/20 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                      <h4 className="text-xs font-bold text-pink-300 uppercase tracking-wider">
+                        Clima de Parelheiros (Pré-visualização)
+                      </h4>
+                      <p className="text-[11px] text-purple-200/75">
+                        Agora lá fora:{' '}
+                        <strong className="text-white">
+                          {liveWeather === 'clear'
+                            ? 'Sol / Limpo'
+                            : liveWeather === 'rain'
+                            ? 'Chuva'
+                            : liveWeather === 'storm'
+                            ? 'Tempestade'
+                            : 'Neve'}
+                        </strong>
+                        {temperatureC !== null ? ` · ${temperatureC}°C` : ''}
+                        {weatherOverride !== 'auto' ? ' (visualizando teste local)' : ''}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={refreshWeather}
+                      className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-xl bg-purple-950/75 border border-purple-400/30 text-[11px] font-semibold text-purple-100 hover:text-white cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Atualizar</span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {(
+                      [
+                        { id: 'auto', label: 'Automático', icon: Cloud },
+                        { id: 'clear', label: 'Sol', icon: Sun },
+                        { id: 'rain', label: 'Chuva', icon: CloudRain },
+                        { id: 'storm', label: 'Tempestade', icon: CloudLightning },
+                        { id: 'snow', label: 'Neve', icon: Snowflake },
+                      ] as { id: WeatherOverride; label: string; icon: React.ElementType }[]
+                    ).map((opt) => {
+                      const Icon = opt.icon;
+                      const active =
+                        weatherOverride === opt.id ||
+                        (opt.id === 'auto' && weatherOverride === 'auto');
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setWeatherOverride(opt.id)}
+                          className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-semibold transition cursor-pointer ${
+                            active
+                              ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md'
+                              : 'bg-purple-950/60 border border-purple-500/25 text-purple-200 hover:text-white'
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[10px] text-purple-300/65">
+                    Ativo agora neste aparelho:{' '}
+                    {weather === 'clear'
+                      ? 'Sol / Calor'
+                      : weather === 'rain'
+                      ? 'Chuva com poça espelho'
+                      : weather === 'storm'
+                      ? 'Tempestade com raios'
+                      : 'Neve com cards congelados'}
+                    . A Samella sempre vê o clima automático de Parelheiros.
+                  </p>
                 </div>
               </form>
             )}
