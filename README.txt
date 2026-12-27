@@ -2718,3 +2718,43 @@ ATUALIZAÇÃO 11/12/2026 — ÁREA DO PET EM MANUTENÇÃO
 - Na branch redesign/nosso-mundo-evolucao, a rota `gatinho` agora exibe a tela de manutenção em vez de carregar o KittenView.
 - O item Pet permanece no menu, identificado como “Manutenção”, para indicar que a área existe e está temporariamente indisponível.
 - Nenhum dado, progresso, inventário ou asset do pet foi apagado. O componente original continua no projeto para a retomada posterior.
+
+
+============================================================
+CLIMA DINÂMICO E VFX — ATUALIZAÇÃO 27/12/2026
+============================================================
+
+A branch main recebeu melhorias incrementais no sistema climático já existente, sem reconstrução do aplicativo e sem alterar integrações de dados.
+
+ESTRUTURA PRESERVADA:
+- WeatherProvider em src/hooks/useWeatherState.tsx.
+- Consulta automática Open-Meteo para Parelheiros, Zona Sul de São Paulo, usando coordenadas locais e timezone America/Sao_Paulo.
+- Cache local de 20 minutos, atualização ao retornar à aba e seletor manual/automático do clima.
+- WeatherEffectsOverlay global no App.tsx.
+- MeltButtonWrapper reutilizável e shader SVG de líquido.
+- Efeitos de chuva, tempestade, poça espelho, neve, raios solares e acessibilidade.
+
+MELHORIAS DESTA ENTREGA:
+- Chuva e tempestade agora reagem a pointerdown e ao arraste do dedo/mouse: anéis concêntricos se propagam no ponto de contato, sem capturar o toque nem bloquear controles.
+- A quantidade de ondulações interativas é limitada e o processamento é controlado por tempo para evitar crescimento ilimitado de partículas.
+- Atmosfera noturna em azul-safira é exibida quando a API indica noite, sem depender de horário fixo ou de localização aproximada.
+- Flocos de neve de primeiro plano foram reduzidos para manter a escala delicada e evitar partículas excessivamente grandes.
+- Os listeners de ponteiro são removidos no cleanup do componente.
+- A camada noturna e os efeitos de clima mantêm pointer-events: none.
+
+ARQUIVOS ALTERADOS NESTA ENTREGA:
+- src/components/weather/WeatherEffectsOverlay.tsx
+- src/components/weather/weather-effects.css
+
+VALIDAÇÃO:
+- Commits registrados diretamente em main:
+  - 0e6fd94a7b9fdcf76c651769859e52d559d31a07 — ondulações por toque/arraste, atmosfera noturna e flocos menores.
+  - fffdda98a74a0108f654c28a595ef2a3d4b72112 — estilos da atmosfera noturna.
+- A confirmação de build, deploy e comportamento em dispositivos reais deve ser feita pelos checks do GitHub Actions/Vercel após os commits.
+- Não declarar validação visual ou de desempenho em aparelhos físicos sem executar esses testes.
+
+PENDÊNCIAS DE EVOLUÇÃO:
+- Conferir a integração do MeltButtonWrapper nos principais botões e atalhos das demais telas, além dos destaques já envolvidos na Home.
+- Fazer teste visual em Android/iOS e desktop, incluindo rolagem, navegação, safe areas e modo de economia de bateria.
+- Confirmar a frequência de atualização e o fallback meteorológico quando a API estiver indisponível.
+- Manter neve como efeito visual raro no contexto de Parelheiros; não simular neve como previsão comum.
