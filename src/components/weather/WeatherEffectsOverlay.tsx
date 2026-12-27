@@ -238,7 +238,7 @@ const FrostCornerCrystal: React.FC<{ className: string; idSuffix: string }> = ({
 };
 
 export const WeatherEffectsOverlay: React.FC = () => {
-  const { weather, isTabHidden, prefersReducedMotion } = useWeather();
+  const { weather, isDay, isTabHidden, prefersReducedMotion } = useWeather();
   const backCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const frontCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -460,6 +460,32 @@ export const WeatherEffectsOverlay: React.FC = () => {
     const drops: RainDrop[] = [];
     const ripples: SplashRipple[] = [];
     const cardSplashes: CardSplash[] = [];
+    let lastPointerRippleAt = 0;
+    let lastPointerX = -1000;
+    let lastPointerY = -1000;
+    const addPointerRipple = (x: number, y: number) => {
+      if (!isRainLike || prefersReducedMotion) return;
+      const now = performance.now();
+      const distance = Math.hypot(x - lastPointerX, y - lastPointerY);
+      if (now - lastPointerRippleAt < 42 || distance < 16) return;
+      lastPointerRippleAt = now;
+      lastPointerX = x;
+      lastPointerY = y;
+      ripples.push({ x, y, rx: 1.5, maxRx: 42 + Math.random() * 20, alpha: 0.76, ring: 1 });
+      if (ripples.length > (isMobile ? 22 : 36)) ripples.shift();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType === 'touch' || event.button === 0) {
+        lastPointerX = -1000;
+        lastPointerY = -1000;
+        addPointerRipple(event.clientX, event.clientY);
+      }
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === 'touch' || event.buttons > 0) {
+        addPointerRipple(event.clientX, event.clientY);
+      }
+    };
     if (isRainLike) {
       const total = prefersReducedMotion
         ? isMobile
@@ -533,8 +559,8 @@ export const WeatherEffectsOverlay: React.FC = () => {
             : spriteIdx === 1
             ? 8 + Math.random() * 7
             : spriteIdx === 2
-            ? 8 + Math.random() * 6
-            : 18 + Math.random() * 14;
+            ? 6 + Math.random() * 4
+            : 8 + Math.random() * 4;
         const speedBase = spriteIdx === 0 ? 0.45 : spriteIdx === 1 ? 0.78 : spriteIdx === 2 ? 0.95 : 1.35;
         flakes.push({
           x: Math.random() * width,
@@ -813,6 +839,8 @@ export const WeatherEffectsOverlay: React.FC = () => {
 
     window.addEventListener('resize', onResize);
     window.addEventListener('scroll', scheduleCardRefresh, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
 
     if (!isHidden) {
@@ -824,6 +852,8 @@ export const WeatherEffectsOverlay: React.FC = () => {
       if (cardCacheTimer !== null) window.clearTimeout(cardCacheTimer);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('scroll', scheduleCardRefresh);
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('visibilitychange', onVisibility);
       ctx.clearRect(0, 0, width, height);
     };
@@ -907,6 +937,9 @@ export const WeatherEffectsOverlay: React.FC = () => {
         aria-hidden="true"
         className="fixed inset-0 pointer-events-none z-[5]"
       />
+
+      {/* Day/night atmosphere: a restrained sapphire moonlit veil after sunset */}
+      {!isDay && <div aria-hidden="true" className="nm-weather-night-wash" />}
 
       {/* Ambient mood tint (rain, storm, snow) */}
       <div aria-hidden="true" className="nm-weather-ambient-tint" />
