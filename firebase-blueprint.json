@@ -132,6 +132,10 @@
           "maxLength": 80,
           "description": "Identificador do último reset manual de lançamento."
         },
+        "syncRevision": {
+          "type": "integer",
+          "description": "Contador monotônico de revisão para impedir sobrescrita por abas, aparelhos ou versões antigas."
+        },
         "updatedAtMs": {
           "type": "integer",
           "description": "Timestamp monotônico em milissegundos da última atualização do estado para evitar snapshots antigos."

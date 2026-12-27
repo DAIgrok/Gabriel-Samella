@@ -45,6 +45,7 @@ import {
   TimeCapsuleItem,
 } from '../types';
 import { DailyProgressState, PlayerProgressionState } from '../utils/progressionSystem';
+import { isSafeToOverwriteRemote } from '../utils/nonDestructiveMerge';
 
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
@@ -74,13 +75,42 @@ export const db = createFirestoreInstance();
 
 const FIRESTORE_REQUEST_TIMEOUT_MS = 6000;
 const FIRESTORE_QUOTA_COOLDOWN_MS = 30 * 60 * 1000; // 30 min pause after quota exhaustion
-const FIRESTORE_BACKUP_MIN_INTERVAL_MS = 60 * 1000; // Max 1 world backup write per minute
+const FIRESTORE_BACKUP_MIN_INTERVAL_MS = 15 * 1000; // Max 1 world backup write per 15s unless forced
 let lastOfflineNoticeAt = 0;
 let firestoreQuotaPausedUntil = 0;
 let lastFirestoreWorldBackupAt = 0;
+let lastFirestoreWriteError: string | null = null;
+let knownRemoteFirestoreRevision = 0;
+let knownRemoteFirestoreUpdatedAtMs = 0;
+let lastKnownRemoteFirestoreWorld: CloudWorldPayload | null = null;
 
 export function isFirestoreQuotaPaused(): boolean {
   return Date.now() < firestoreQuotaPausedUntil;
+}
+
+export function getFirestoreSyncStatus(): {
+  quotaPaused: boolean;
+  lastWriteAt: number;
+  lastError: string | null;
+  knownRevision: number;
+  knownUpdatedAtMs: number;
+} {
+  return {
+    quotaPaused: isFirestoreQuotaPaused(),
+    lastWriteAt: lastFirestoreWorldBackupAt,
+    lastError: lastFirestoreWriteError,
+    knownRevision: knownRemoteFirestoreRevision,
+    knownUpdatedAtMs: knownRemoteFirestoreUpdatedAtMs,
+  };
+}
+
+export function noteRemoteFirestoreMeta(revision?: number, updatedAtMs?: number): void {
+  if (typeof revision === 'number' && Number.isFinite(revision)) {
+    knownRemoteFirestoreRevision = Math.max(knownRemoteFirestoreRevision, Math.round(revision));
+  }
+  if (typeof updatedAtMs === 'number' && Number.isFinite(updatedAtMs)) {
+    knownRemoteFirestoreUpdatedAtMs = Math.max(knownRemoteFirestoreUpdatedAtMs, Math.round(updatedAtMs));
+  }
 }
 
 function isFirestoreQuotaError(error: unknown): boolean {
@@ -264,6 +294,7 @@ export interface CloudWorldPayload {
   lastMysteryChestAt?: number;
   legacyResetBackup?: LegacyResetBackup;
   launchResetId?: string;
+  syncRevision?: number;
   updatedAtMs?: number;
   createdAt?: Timestamp | ReturnType<typeof serverTimestamp>;
   updatedAt?: Timestamp | ReturnType<typeof serverTimestamp>;
@@ -319,14 +350,9 @@ export async function testFirestoreConnection(): Promise<boolean> {
   }
 }
 
-export type CloudWorldLoadResult =
-  | { status: 'loaded'; data: CloudWorldPayload }
-  | { status: 'missing'; data: null }
-  | { status: 'unavailable'; data: null };
-
-export async function loadCloudWorldWithStatus(): Promise<CloudWorldLoadResult> {
+export async function loadCloudWorld(): Promise<CloudWorldPayload | null> {
   if (isBrowserOffline() || isFirestoreQuotaPaused()) {
-    return { status: 'unavailable', data: null };
+    return null;
   }
   try {
     const snap = await withFirestoreTimeout(
@@ -334,7 +360,7 @@ export async function loadCloudWorldWithStatus(): Promise<CloudWorldLoadResult> 
       FIRESTORE_REQUEST_TIMEOUT_MS,
       'loadCloudWorld'
     );
-    if (!snap.exists()) return { status: 'missing', data: null };
+    if (!snap.exists()) return null;
     const raw = snap.data() as CloudWorldPayload;
     const tsMs =
       typeof raw.updatedAtMs === 'number' && Number.isFinite(raw.updatedAtMs)
@@ -342,24 +368,30 @@ export async function loadCloudWorldWithStatus(): Promise<CloudWorldLoadResult> 
         : raw.updatedAt && typeof (raw.updatedAt as { toMillis?: () => number }).toMillis === 'function'
         ? (raw.updatedAt as { toMillis: () => number }).toMillis()
         : 0;
-    return { status: 'loaded', data: { ...raw, updatedAtMs: tsMs } };
+    const normalized: CloudWorldPayload = {
+      ...raw,
+      syncRevision:
+        typeof raw.syncRevision === 'number' && Number.isFinite(raw.syncRevision)
+          ? Math.max(0, Math.round(raw.syncRevision))
+          : 0,
+      updatedAtMs: tsMs,
+    };
+    noteRemoteFirestoreMeta(normalized.syncRevision, tsMs);
+    lastKnownRemoteFirestoreWorld = normalized;
+    return normalized;
   } catch (error) {
     if (isFirestoreQuotaError(error)) {
       pauseFirestoreForQuota('loadCloudWorld');
-      return { status: 'unavailable', data: null };
+      return null;
     }
     if (isFirestoreUnavailableError(error)) {
       warnFirestoreOfflineOnce('loadCloudWorld');
-      return { status: 'unavailable', data: null };
+      return null;
     }
+    lastFirestoreWriteError = error instanceof Error ? error.message : String(error);
     console.warn('Firestore loadCloudWorld notice:', error);
-    return { status: 'unavailable', data: null };
+    return null;
   }
-}
-
-export async function loadCloudWorld(): Promise<CloudWorldPayload | null> {
-  const result = await loadCloudWorldWithStatus();
-  return result.data;
 }
 
 export function subscribeCloudWorld(onUpdate: (data: CloudWorldPayload) => void): () => void {
@@ -375,13 +407,24 @@ export function subscribeCloudWorld(onUpdate: (data: CloudWorldPayload) => void)
           : raw.updatedAt && typeof (raw.updatedAt as { toMillis?: () => number }).toMillis === 'function'
           ? (raw.updatedAt as { toMillis: () => number }).toMillis()
           : 0;
-      onUpdate({ ...raw, updatedAtMs: tsMs });
+      const normalized: CloudWorldPayload = {
+        ...raw,
+        syncRevision:
+          typeof raw.syncRevision === 'number' && Number.isFinite(raw.syncRevision)
+            ? Math.max(0, Math.round(raw.syncRevision))
+            : 0,
+        updatedAtMs: tsMs,
+      };
+      noteRemoteFirestoreMeta(normalized.syncRevision, tsMs);
+      lastKnownRemoteFirestoreWorld = normalized;
+      onUpdate(normalized);
     },
     (err) => {
       if (isFirestoreUnavailableError(err)) {
         warnFirestoreOfflineOnce('subscribeCloudWorld');
         return;
       }
+      lastFirestoreWriteError = err instanceof Error ? err.message : String(err);
       console.warn('Firestore live sync notice:', err);
     }
   );
@@ -437,12 +480,12 @@ export async function loadCloudPhotos(): Promise<MemoryPhoto[]> {
   }
 }
 
-export async function saveCloudPhoto(photo: MemoryPhoto): Promise<void> {
+export async function saveCloudPhoto(photo: MemoryPhoto): Promise<boolean> {
   if (!photo.url || photo.url.startsWith('idb://') || photo.url.length > 740_000) {
-    return;
+    return false;
   }
   if (isBrowserOffline() || isFirestoreQuotaPaused()) {
-    return;
+    return false;
   }
   const safeId = sanitizePhotoId(photo.id);
   const path = `${COUPLE_WORLD_COLLECTION}/${COUPLE_WORLD_ID}/${PHOTOS_SUBCOLLECTION}/${safeId}`;
@@ -466,18 +509,18 @@ export async function saveCloudPhoto(photo: MemoryPhoto): Promise<void> {
       updatedAt: serverTimestamp(),
     });
 
-    // Save with merge first? Rules require createdAt == request.time on create and unchanged on update,
-    // so try updateDoc (0 extra read!) and fall back to setDoc only if doc does not exist.
+    // Save with updateDoc first (0 extra read!) and fall back to setDoc only if doc does not exist.
     try {
       await withFirestoreTimeout(
         updateDoc(docRef, mutableFields),
         FIRESTORE_REQUEST_TIMEOUT_MS,
         'saveCloudPhoto:update'
       );
+      return true;
     } catch (updateErr) {
       if (isFirestoreQuotaError(updateErr)) {
         pauseFirestoreForQuota('saveCloudPhoto');
-        return;
+        return false;
       }
       const code =
         typeof updateErr === 'object' && updateErr !== null && 'code' in updateErr
@@ -493,6 +536,7 @@ export async function saveCloudPhoto(photo: MemoryPhoto): Promise<void> {
           FIRESTORE_REQUEST_TIMEOUT_MS,
           'saveCloudPhoto:create'
         );
+        return true;
       } else {
         throw updateErr;
       }
@@ -500,13 +544,15 @@ export async function saveCloudPhoto(photo: MemoryPhoto): Promise<void> {
   } catch (error) {
     if (isFirestoreQuotaError(error)) {
       pauseFirestoreForQuota('saveCloudPhoto');
-      return;
+      return false;
     }
     if (isFirestoreUnavailableError(error)) {
       warnFirestoreOfflineOnce('saveCloudPhoto');
-      return;
+      return false;
     }
+    lastFirestoreWriteError = error instanceof Error ? error.message : String(error);
     console.warn('Firestore saveCloudPhoto notice:', path, error);
+    return false;
   }
 }
 
@@ -579,9 +625,11 @@ export interface SaveCloudInput {
   lastMysteryChestAt?: number;
   legacyResetBackup?: LegacyResetBackup;
   launchResetId?: string;
+  syncRevision?: number;
   updatedAtMs?: number;
   initialPhotoIds: Set<string>;
   initialSongIds: Set<string>;
+  legacyStoreItemsState?: CloudWorldPayload['storeItemsState'];
 }
 
 function sanitizeConfigForFirestore(cfg: CoupleConfig): CoupleConfig {
@@ -642,7 +690,9 @@ export async function saveCloudWorld(
     }
   });
 
-  const storeItemsState: CloudWorldPayload['storeItemsState'] = {};
+  const storeItemsState: CloudWorldPayload['storeItemsState'] = {
+    ...(input.legacyStoreItemsState || {}),
+  };
   input.storeItems.forEach((item) => {
     if (item.purchased || item.redeemed || item.equipped) {
       storeItemsState[item.id] = {
@@ -683,6 +733,37 @@ export async function saveCloudWorld(
         (!s.audioUrl?.startsWith('data:') || s.audioUrl.length < 40000)
     )
     .slice(0, 35);
+
+  const outgoingRev = Math.max(0, Math.round(input.syncRevision ?? 0));
+  const outgoingTs = Math.max(0, Math.round(input.updatedAtMs ?? Date.now()));
+  const guardRemote: CloudWorldPayload | null = lastKnownRemoteFirestoreWorld
+    ? {
+        ...lastKnownRemoteFirestoreWorld,
+        syncRevision: Math.max(lastKnownRemoteFirestoreWorld.syncRevision || 0, knownRemoteFirestoreRevision),
+        updatedAtMs: Math.max(lastKnownRemoteFirestoreWorld.updatedAtMs || 0, knownRemoteFirestoreUpdatedAtMs),
+      }
+    : knownRemoteFirestoreRevision > 0 || knownRemoteFirestoreUpdatedAtMs > 0
+    ? ({
+        syncRevision: knownRemoteFirestoreRevision,
+        updatedAtMs: knownRemoteFirestoreUpdatedAtMs,
+      } as CloudWorldPayload)
+    : null;
+  const safety = isSafeToOverwriteRemote(
+    {
+      journeyStarted: Boolean(input.journeyStarted),
+      syncRevision: outgoingRev,
+      updatedAtMs: outgoingTs,
+      treeWaterCount: Math.max(0, Math.round(input.treeWaterCount || 0)),
+      xp: input.playerProgression?.xp,
+      level: input.playerProgression?.level,
+    },
+    guardRemote
+  );
+  if (!safety.safe) {
+    lastFirestoreWriteError = `Sobrescrita antiga bloqueada (${safety.reason || 'estado_regredido'})`;
+    console.warn('[CloudSync] Bloqueado overwrite antigo no Firestore:', lastFirestoreWriteError);
+    return false;
+  }
 
   try {
     const cleanedFields = stripUndefined({
@@ -739,7 +820,8 @@ export async function saveCloudWorld(
           }
         : {}),
       lastMysteryChestAt: Math.max(0, Math.round(Number.isFinite(input.lastMysteryChestAt) ? (input.lastMysteryChestAt || 0) : 0)),
-      updatedAtMs: Math.max(0, Math.round(input.updatedAtMs ?? Date.now())),
+      syncRevision: Math.max(outgoingRev, knownRemoteFirestoreRevision),
+      updatedAtMs: Math.max(outgoingTs, knownRemoteFirestoreUpdatedAtMs),
       ...(input.legacyResetBackup ? { legacyResetBackup: input.legacyResetBackup } : {}),
       ...(input.launchResetId ? { launchResetId: input.launchResetId } : {}),
     });
@@ -780,6 +862,18 @@ export async function saveCloudWorld(
       }
     }
     lastFirestoreWorldBackupAt = Date.now();
+    lastFirestoreWriteError = null;
+    const confirmedRev = Math.max(outgoingRev, knownRemoteFirestoreRevision);
+    const confirmedTs = Math.max(outgoingTs, knownRemoteFirestoreUpdatedAtMs);
+    noteRemoteFirestoreMeta(confirmedRev, confirmedTs);
+    lastKnownRemoteFirestoreWorld = {
+      ...(lastKnownRemoteFirestoreWorld || ({} as CloudWorldPayload)),
+      journeyStarted: Boolean(input.journeyStarted),
+      treeWaterCount: Math.max(0, Math.round(input.treeWaterCount || 0)),
+      ...(input.playerProgression ? { playerProgression: input.playerProgression } : {}),
+      syncRevision: confirmedRev,
+      updatedAtMs: confirmedTs,
+    };
     return true;
   } catch (error) {
     if (isFirestoreQuotaError(error)) {
@@ -790,58 +884,30 @@ export async function saveCloudWorld(
       warnFirestoreOfflineOnce('saveCloudWorld');
       return false;
     }
-    console.warn('Firestore saveCloudWorld notice:', error);
+    lastFirestoreWriteError = error instanceof Error ? error.message : String(error);
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code || '')
+        : '';
+    if (code === 'permission-denied') {
+      try {
+        handleFirestoreError(error, OperationType.UPDATE, `${COUPLE_WORLD_COLLECTION}/${COUPLE_WORLD_ID}`);
+      } catch {
+        // Logged structured FirestoreErrorInfo without crashing the romantic app UI
+      }
+    } else {
+      console.warn('Firestore saveCloudWorld notice:', error);
+    }
     return false;
   }
 }
 
 export async function clearCloudWorld(
-  preservedCustomGlbModels?: CoupleConfig['customGlbModels']
+  _preservedCustomGlbModels?: CoupleConfig['customGlbModels']
 ): Promise<void> {
-  if (isBrowserOffline()) {
-    warnFirestoreOfflineOnce('clearCloudWorld');
-    return;
-  }
-  const path = `${COUPLE_WORLD_COLLECTION}/${COUPLE_WORLD_ID}`;
-  try {
-    const docRef = doc(db, COUPLE_WORLD_COLLECTION, COUPLE_WORLD_ID);
-    let modelsToKeep = preservedCustomGlbModels;
-    if (!modelsToKeep) {
-      const snap = await getDoc(docRef);
-      if (snap.exists()) {
-        const data = snap.data() as { config?: CoupleConfig };
-        modelsToKeep = data.config?.customGlbModels;
-      }
-    }
-    // Mantém a subcoleção de fotos reais e modelos 3D .glb intactos permanentemente mesmo ao zerar o progresso
-    await deleteDoc(docRef);
-    if (
-      modelsToKeep &&
-      (Object.keys(modelsToKeep.pets || {}).length > 0 ||
-        Object.keys(modelsToKeep.furniture || {}).length > 0)
-    ) {
-      await setDoc(docRef, {
-        worldId: COUPLE_WORLD_ID,
-        journeyStarted: false,
-        config: sanitizeConfigForFirestore({
-          partnerName: 'Samella',
-          myName: 'Gabriel',
-          anniversaryDate: '2023-06-12T00:00:00',
-          subtitle: 'Que bom ter você aqui de novo ♡',
-          passcode: '120623',
-          creatorPasscode: '2010',
-          themeGlowColor: '#c084fc',
-          customGlbModels: modelsToKeep,
-        }),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-  } catch (error) {
-    if (isFirestoreUnavailableError(error)) {
-      warnFirestoreOfflineOnce('clearCloudWorld');
-      return;
-    }
-    handleFirestoreError(error, OperationType.DELETE, path);
-  }
+  // Security hardening: firestore.rules now forbids client-side deletion or regression of couple_worlds
+  // to make it impossible for stale tabs or accidental resets to erase progress.
+  console.warn(
+    '[CloudSync] Exclusão automática do mundo no Firestore está bloqueada pela blindagem de segurança. Para zerar definitivamente, use o Console do Firebase.'
+  );
 }

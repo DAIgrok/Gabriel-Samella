@@ -109,9 +109,10 @@ import {
   CloudWorldPayload,
   deleteCloudPhoto,
   GameRecords,
+  getFirestoreSyncStatus,
   loadCloudPhotos,
   loadCloudWorld,
-  loadCloudWorldWithStatus,
+  noteRemoteFirestoreMeta,
   saveCloudPhoto,
   saveCloudPhotosBatch,
   saveCloudWorld,
@@ -129,12 +130,14 @@ import {
   deleteSupabaseSong,
   ensurePhotoSyncedToSupabase,
   getLastSavedWorldSignature,
+  getSupabaseSyncStatus,
   loadSupabaseMessages,
   loadSupabasePhotos,
   loadSupabaseSongs,
   loadSupabaseWorld,
   LovePulsePayload,
   markSupabaseMessagesRead,
+  noteRemoteSupabaseMeta,
   readDeletedPhotoIds,
   recordDeletedPhotoId,
   saveSupabaseWorld,
@@ -149,10 +152,16 @@ import {
   upsertSupabaseSong,
 } from '../services/supabaseSync';
 import {
+  AutoProgressSnapshot,
+  buildExportBackupJson,
   clearLocalProgressSnapshot,
+  getAutoProgressSnapshot,
+  listAutoProgressSnapshots,
   LocalProgressSnapshot,
   markLocalProgressSynced,
+  parseImportBackupJson,
   readLocalProgressSnapshot,
+  recordAutoProgressSnapshot,
   writeLocalProgressSnapshot,
 } from '../utils/localProgressBackup';
 import {
@@ -545,6 +554,21 @@ interface AppContextType {
   captureVirtualPhoto: (containerEl: HTMLElement | null, sceneTitle: string, subtitle: string) => boolean;
   triggerHeartExplosion: (x?: number, y?: number) => void;
   heartRainTriggerCount: number;
+  syncHealth: {
+    supabaseOk: boolean | null;
+    firestoreOk: boolean | null;
+    lastConfirmedAt: number;
+    pendingSync: boolean;
+    syncRevision: number;
+    photosInCloud: number;
+    supabaseError: string | null;
+    firestoreError: string | null;
+  };
+  exportBackupJson: () => string;
+  importBackupJson: (raw: string) => Promise<{ ok: boolean; message: string }>;
+  listAutoSnapshots: () => AutoProgressSnapshot[];
+  restoreAutoSnapshot: (id: string) => Promise<{ ok: boolean; message: string }>;
+  forceCloudSyncNow: () => Promise<{ supaOk: boolean; fireOk: boolean }>;
   resetAllData: () => Promise<void>;
 }
 
@@ -945,21 +969,43 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [driveSyncError, setDriveSyncError] = useState<string | null>(null);
 
   const cloudHydratedRef = useRef(false);
-  // A failed cloud read must never be mistaken for an empty world and overwrite saved progress.
-  const cloudPersistenceReadyRef = useRef(false);
   const isApplyingRemoteRef = useRef(false);
   const lastSyncedSignatureRef = useRef<string>('');
+  const syncRevisionRef = useRef<number>(initialSnap?.syncRevision ?? 0);
+  const legacyStoreItemsStateRef = useRef<CloudWorldPayload['storeItemsState']>({});
   const lastAppliedUpdatedAtMsRef = useRef<number>(initialSnap?.updatedAtMs ?? 0);
   const lastLocalMutationAtMsRef = useRef<number>(
     initialSnap?.pendingCloudSync ? (initialSnap.updatedAtMs || Date.now()) : 0
   );
   const hasPendingLocalSyncRef = useRef<boolean>(Boolean(initialSnap?.pendingCloudSync));
+  const consecutiveSyncFailuresRef = useRef<number>(0);
+  const lastSyncFailureToastAtRef = useRef<number>(0);
   const lastRefreshAtRef = useRef<number>(0);
+  const lastFirestoreRefreshAtRef = useRef<number>(0);
   const hasSubscribedOnceRef = useRef<boolean>(false);
   const pendingPersistFnRef = useRef<(() => void) | null>(null);
   const pendingKeepaliveFnRef = useRef<(() => void) | null>(null);
   const [progressionSyncVersion, setProgressionSyncVersion] = useState(0);
   const [cloudRetryTick, setCloudRetryTick] = useState(0);
+  const [syncHealth, setSyncHealth] = useState<{
+    supabaseOk: boolean | null;
+    firestoreOk: boolean | null;
+    lastConfirmedAt: number;
+    pendingSync: boolean;
+    syncRevision: number;
+    photosInCloud: number;
+    supabaseError: string | null;
+    firestoreError: string | null;
+  }>({
+    supabaseOk: null,
+    firestoreOk: null,
+    lastConfirmedAt: 0,
+    pendingSync: Boolean(initialSnap?.pendingCloudSync),
+    syncRevision: initialSnap?.syncRevision ?? 0,
+    photosInCloud: 0,
+    supabaseError: null,
+    firestoreError: null,
+  });
   const isFloatingChatOpenRef = useRef(false);
   const extendedViewRef = useRef<ExtendedView>('inicio');
   const viewStackRef = useRef<ExtendedView[]>([]);
@@ -1055,12 +1101,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       typeof cloud.updatedAtMs === 'number' && Number.isFinite(cloud.updatedAtMs)
         ? cloud.updatedAtMs
         : 0;
+    const incomingRev =
+      typeof cloud.syncRevision === 'number' && Number.isFinite(cloud.syncRevision)
+        ? Math.max(0, Math.round(cloud.syncRevision))
+        : 0;
     // Never let an older/stale remote snapshot overwrite fresher local or already-applied progress
+    if (
+      isLiveUpdate &&
+      incomingRev > 0 &&
+      syncRevisionRef.current > 0 &&
+      incomingRev < syncRevisionRef.current
+    ) {
+      return;
+    }
     if (
       isLiveUpdate &&
       !isSpectatorRef.current &&
       hasPendingLocalSyncRef.current &&
-      incomingTs <= lastLocalMutationAtMsRef.current
+      incomingTs <= lastLocalMutationAtMsRef.current &&
+      incomingRev <= syncRevisionRef.current
     ) {
       return;
     }
@@ -1068,7 +1127,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       isLiveUpdate &&
       incomingTs > 0 &&
       lastAppliedUpdatedAtMsRef.current > 0 &&
-      incomingTs < lastAppliedUpdatedAtMsRef.current
+      incomingTs < lastAppliedUpdatedAtMsRef.current &&
+      incomingRev <= syncRevisionRef.current
     ) {
       return;
     }
@@ -1076,10 +1136,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (isLiveUpdate) {
       isApplyingRemoteRef.current = true;
     }
+    if (incomingRev > 0) {
+      syncRevisionRef.current = Math.max(syncRevisionRef.current, incomingRev);
+      noteRemoteFirestoreMeta(syncRevisionRef.current, incomingTs || undefined);
+      noteRemoteSupabaseMeta(syncRevisionRef.current, incomingTs || undefined);
+    }
     if (incomingTs > 0) {
       lastAppliedUpdatedAtMsRef.current = Math.max(lastAppliedUpdatedAtMsRef.current, incomingTs);
     }
-    hasPendingLocalSyncRef.current = false;
+    if (!isLiveUpdate || incomingTs >= lastLocalMutationAtMsRef.current || incomingRev > syncRevisionRef.current) {
+      hasPendingLocalSyncRef.current = false;
+    }
 
     setJourneyStarted(Boolean(cloud.journeyStarted));
     if (cloud.config) {
@@ -1249,6 +1316,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     if (cloud.storeItemsState) {
+      const knownIds = new Set(INITIAL_STORE_ITEMS.map((item) => item.id));
+      const preservedLegacy: CloudWorldPayload['storeItemsState'] = {
+        ...legacyStoreItemsStateRef.current,
+      };
+      Object.entries(cloud.storeItemsState).forEach(([id, st]) => {
+        if (!knownIds.has(id) && st && (st.purchased || st.redeemed || st.equipped)) {
+          preservedLegacy[id] = { ...(preservedLegacy[id] || {}), ...st };
+        }
+      });
+      legacyStoreItemsStateRef.current = preservedLegacy;
       setStoreItems((prev) =>
         INITIAL_STORE_ITEMS.map((base) => {
           const cur = prev.find((p) => p.id === base.id) || base;
@@ -1403,8 +1480,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     // Mirror accepted merged cloud snapshot locally so reopening offline or closing the tab keeps progress
-    writeLocalProgressSnapshot({
+    const mirroredSnap: LocalProgressSnapshot = {
       version: 1,
+      syncRevision: syncRevisionRef.current,
       updatedAtMs: incomingTs || Date.now(),
       pendingCloudSync: false,
       journeyStarted: Boolean(cloud.journeyStarted),
@@ -1433,7 +1511,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       ...(Array.isArray(cloud.customQuizQuestions) ? { customQuizQuestions: cloud.customQuizQuestions } : {}),
       ...(cloud.legacyResetBackup ? { legacyResetBackup: cloud.legacyResetBackup } : {}),
       ...(cloud.launchResetId ? { launchResetId: cloud.launchResetId } : {}),
-    });
+    };
+    writeLocalProgressSnapshot(mirroredSnap);
+    recordAutoProgressSnapshot(mirroredSnap, cloud.customPhotos?.length || 0);
   };
 
   const triggerChatNotificationAlert = (incomingMsg: ChatMessage) => {
@@ -1495,14 +1575,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (!force && now - lastRefreshAtRef.current < 1500) return;
       lastRefreshAtRef.current = now;
       try {
-        // Supabase é principal; só consulta Firestore se Supabase não estiver configurado ou não responder
+        // Sempre consulta Supabase e, quando necessário (ou a cada 5 min), compara com Firestore para poupar cota diária sem perder proteção
         const supaWorld = isSupabaseConfigured ? await loadSupabaseWorld().catch(() => null) : null;
-        const backupWorld = !supaWorld ? await loadCloudWorld().catch(() => null) : null;
+        const shouldCheckFirestore =
+          !supaWorld || force || now - lastFirestoreRefreshAtRef.current >= 5 * 60_000;
+        let backupWorld: CloudWorldPayload | null = null;
+        if (shouldCheckFirestore) {
+          lastFirestoreRefreshAtRef.current = now;
+          backupWorld = await loadCloudWorld().catch(() => null);
+        }
         if (!active) return;
         const freshest = pickFreshestWorld(supaWorld, backupWorld);
         if (freshest) {
-          cloudPersistenceReadyRef.current = true;
-          setIsCloudSynced(true);
           applyCloudPayload(freshest, true);
         }
       } catch {
@@ -1549,43 +1633,56 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const bootstrapCloud = async () => {
       try {
-        // Supabase é fonte principal de leitura e tempo real
-        const [supaWorld, supaMessages, supaPhotos, supaSongs] = await Promise.all([
+        // Consulta Supabase e o documento principal do Firestore em paralelo (1 leitura só no Firestore)
+        lastFirestoreRefreshAtRef.current = Date.now();
+        const [supaWorld, supaMessages, supaPhotos, supaSongs, fireWorld] = await Promise.all([
           isSupabaseConfigured ? loadSupabaseWorld().catch(() => null) : Promise.resolve(null),
           isSupabaseConfigured ? loadSupabaseMessages().catch(() => [] as ChatMessage[]) : Promise.resolve([] as ChatMessage[]),
           isSupabaseConfigured ? loadSupabasePhotos().catch(() => [] as MemoryPhoto[]) : Promise.resolve([] as MemoryPhoto[]),
           isSupabaseConfigured ? loadSupabaseSongs().catch(() => [] as Song[]) : Promise.resolve([] as Song[]),
+          loadCloudWorld().catch(() => null),
         ]);
         if (!active) return;
 
-        // Firestore atua como backup econômico: só é lido no boot se o Supabase estiver indisponível ou vazio
-        let fireWorld: CloudWorldPayload | null = null;
-        let fireWorldStatus: 'loaded' | 'missing' | 'unavailable' = 'unavailable';
-        let cloudPhotos: MemoryPhoto[] = [];
-        if (!supaWorld) {
-          const [fireWorldResult, loadedPhotos] = await Promise.all([
-            loadCloudWorldWithStatus(),
-            loadCloudPhotos().catch(() => [] as MemoryPhoto[]),
-          ]);
-          fireWorld = fireWorldResult.data;
-          fireWorldStatus = fireWorldResult.status;
-          cloudPhotos = loadedPhotos;
-          if (!active) return;
-        } else {
-          fireWorldStatus = 'loaded';
-        }
+        // Lê a subcoleção /photos do Firestore apenas quando o Supabase não retornou fotos (evita até 120 leituras/boot)
+        const supaHasPhotos = Boolean(
+          (supaPhotos && supaPhotos.length > 0) ||
+            (supaWorld?.customPhotos && supaWorld.customPhotos.length > 0)
+        );
+        const cloudPhotos: MemoryPhoto[] = supaHasPhotos
+          ? []
+          : await loadCloudPhotos().catch(() => [] as MemoryPhoto[]);
+        if (!active) return;
 
         // NEVER auto-reset on open! Only Gabriel's manual "Zerar para lançamento" button resets progress.
         const freshestWorld = pickFreshestWorld(supaWorld, fireWorld);
+        const supaRev = supaWorld?.syncRevision || 0;
+        const fireRev = fireWorld?.syncRevision || 0;
+        const supabaseIsBehindFirestore = Boolean(
+          isSupabaseConfigured &&
+            fireWorld &&
+            (!supaWorld ||
+              fireRev > supaRev ||
+              (fireRev === supaRev && (fireWorld.updatedAtMs || 0) > (supaWorld.updatedAtMs || 0) + 2000))
+        );
+        const firestoreIsBehindSupabase = Boolean(
+          supaWorld &&
+            (!fireWorld ||
+              supaRev > fireRev ||
+              (supaRev === fireRev && (supaWorld.updatedAtMs || 0) > (fireWorld.updatedAtMs || 0) + 2000))
+        );
         const localSnap = readLocalProgressSnapshot();
         const cloudTs = freshestWorld?.updatedAtMs || 0;
+        const cloudRev = freshestWorld?.syncRevision || 0;
         const localIsNewerOrUnsynced = Boolean(
           !isSpectatorRef.current &&
             localSnap &&
             (localSnap.pendingCloudSync ||
               !freshestWorld ||
-              (localSnap.updatedAtMs > 0 && localSnap.updatedAtMs > cloudTs) ||
-              (localSnap.coins > (freshestWorld?.coins || 0) && cloudTs === 0))
+              (localSnap.syncRevision || 0) > cloudRev ||
+              ((localSnap.syncRevision || 0) === cloudRev &&
+                localSnap.updatedAtMs > 0 &&
+                localSnap.updatedAtMs > cloudTs))
         );
 
         if (localIsNewerOrUnsynced && localSnap) {
@@ -1596,13 +1693,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               ...freshestWorld,
               journeyStarted: Boolean(localSnap.journeyStarted || freshestWorld.journeyStarted),
               coins:
-                localSnap.updatedAtMs > cloudTs && localSnap.journeyStarted
+                (localSnap.syncRevision || 0) > cloudRev ||
+                (localSnap.updatedAtMs > cloudTs && localSnap.journeyStarted)
                   ? localSnap.coins
                   : Math.max(localSnap.coins, freshestWorld.coins || 0),
               treeWaterCount: Math.max(localSnap.treeWaterCount || 0, freshestWorld.treeWaterCount || 0),
               currentDailyIndex: Math.max(localSnap.currentDailyIndex || 0, freshestWorld.currentDailyIndex || 0),
               lastMysteryChestAt: Math.max(localSnap.lastMysteryChestAt || 0, freshestWorld.lastMysteryChestAt || 0),
               ...(localSnap.treeState ? { treeState: localSnap.treeState } : {}),
+              ...(localSnap.kitten ? { kitten: localSnap.kitten } : {}),
+              ...(localSnap.dailyWheelState ? { dailyWheelState: localSnap.dailyWheelState } : {}),
+              ...(localSnap.dreamHouseState ? { dreamHouseState: localSnap.dreamHouseState } : {}),
+              ...(localSnap.aquariumState ? { aquariumState: localSnap.aquariumState } : {}),
+              ...(localSnap.seasonalState ? { seasonalState: localSnap.seasonalState } : {}),
               ...(localSnap.gameRecords ? { gameRecords: localSnap.gameRecords } : {}),
               ...(localSnap.missionsState ? { missionsState: localSnap.missionsState } : {}),
               ...(localSnap.playerProgression ? { playerProgression: localSnap.playerProgression } : {}),
@@ -1616,6 +1719,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               ...(localSnap.calendarEvents ? { calendarEvents: localSnap.calendarEvents } : {}),
               ...(localSnap.timeCapsules ? { timeCapsules: localSnap.timeCapsules } : {}),
               ...(localSnap.customQuizQuestions ? { customQuizQuestions: localSnap.customQuizQuestions } : {}),
+              syncRevision: Math.max(localSnap.syncRevision || 0, cloudRev),
               updatedAtMs: Math.max(localSnap.updatedAtMs || 0, cloudTs),
             };
             const merged = mergeCloudWorlds(localAsPayload, freshestWorld);
@@ -1633,7 +1737,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           clearLastSavedWorldSignature();
           setCloudRetryTick((t) => t + 1);
         } else if (freshestWorld) {
-          applyCloudPayload(freshestWorld, true);
+          applyCloudPayload(freshestWorld, !supabaseIsBehindFirestore && !firestoreIsBehindSupabase);
+          if ((supabaseIsBehindFirestore || firestoreIsBehindSupabase) && !isSpectatorRef.current) {
+            // Auto-heal whichever database lagged behind with the fresher merged cloud snapshot
+            hasPendingLocalSyncRef.current = true;
+            lastSyncedSignatureRef.current = '';
+            clearLastSavedWorldSignature();
+            setCloudRetryTick((t) => t + 1);
+          }
           if (freshestWorld.launchResetId) {
             try {
               window.localStorage.setItem(LAUNCH_RESET_SENTINEL_KEY, freshestWorld.launchResetId);
@@ -1650,6 +1761,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         if (combinedRealPhotos.length > 0) {
           setPhotos((prev) => mergeInitialItems(combinedRealPhotos, filterRealCouplePhotos(prev)));
         }
+        const totalProtectedPhotos = filterRealCouplePhotos([
+          ...(freshestWorld?.customPhotos || []),
+          ...combinedRealPhotos,
+        ]).length;
+        setSyncHealth((prev) => ({
+          ...prev,
+          supabaseOk: isSupabaseConfigured ? Boolean(supaWorld) : null,
+          firestoreOk: Boolean(fireWorld),
+          lastConfirmedAt: freshestWorld?.updatedAtMs || prev.lastConfirmedAt || 0,
+          pendingSync: Boolean(localIsNewerOrUnsynced || supabaseIsBehindFirestore || firestoreIsBehindSupabase),
+          syncRevision: syncRevisionRef.current,
+          photosInCloud: totalProtectedPhotos,
+          supabaseError: getSupabaseSyncStatus().lastError,
+          firestoreError: getFirestoreSyncStatus().lastError,
+        }));
 
         if (supaSongs && supaSongs.length > 0) {
           setSongs((prev) => {
@@ -1680,12 +1806,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           void migrateInlinePhotosToStorage(worldInlinePhotos);
         }
 
-        // Only allow writes after a real snapshot, a durable local backup, or a confirmed first-run empty database.
-        const hasTrustedWorld = Boolean(
-          freshestWorld || (!isSupabaseConfigured && fireWorldStatus === 'missing')
-        );
-        cloudPersistenceReadyRef.current = hasTrustedWorld;
-        setIsCloudSynced(hasTrustedWorld);
+        setIsCloudSynced(true);
       } catch (err) {
         console.warn('Sincronização inicial aguardando:', err);
       } finally {
@@ -1695,8 +1816,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             unsubscribeWorldLive = subscribeSupabaseWorld(
               (remoteWorld) => {
                 if (!active || !cloudHydratedRef.current) return;
-                cloudPersistenceReadyRef.current = true;
-                setIsCloudSynced(true);
                 applyCloudPayload(remoteWorld, true);
               },
               (status) => {
@@ -1714,8 +1833,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             // Firestore listener só entra se o Supabase não estiver configurado (poupa cota diária gratuita)
             unsubscribeFirestoreLive = subscribeCloudWorld((remoteWorld) => {
               if (!active || !cloudHydratedRef.current) return;
-              cloudPersistenceReadyRef.current = true;
-              setIsCloudSynced(true);
               applyCloudPayload(remoteWorld, true);
             });
           }
@@ -1769,18 +1886,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       pendingPhotos.forEach((photo) => {
         if (!photo.url || photo.url.startsWith('idb://')) return;
         ensurePhotoSyncedToSupabase(photo, isSpectatorRef.current ? 'Gabriel' : 'Samella')
-          .then((res) => {
-            if (res.uploadedToStorage && res.syncedPhoto.url.startsWith('http')) {
-              setPhotos((prev) => prev.map((p) => (p.id === res.syncedPhoto.id ? res.syncedPhoto : p)));
+          .catch(() => ({
+            ok: false,
+            syncedPhoto: photo,
+            uploadedToStorage: false,
+          }))
+          .then(async (res) => {
+            const bestPhoto = res.syncedPhoto;
+            if (res.uploadedToStorage && bestPhoto.url.startsWith('http')) {
+              setPhotos((prev) => prev.map((p) => (p.id === bestPhoto.id ? bestPhoto : p)));
             }
-            if (res.ok) {
+            // Grava no cofre do Firestore uma única vez, já com a melhor URL (HTTP se subiu pro Storage)
+            const firePhotoOk =
+              bestPhoto.url && !bestPhoto.url.startsWith('idb://') && bestPhoto.url.length <= 740_000
+                ? await saveCloudPhoto(bestPhoto).catch(() => false)
+                : false;
+            if (res.ok || firePhotoOk) {
               dequeuePendingPhoto(photo.id);
-              if (res.syncedPhoto.url.startsWith('http')) {
-                saveCloudPhoto(res.syncedPhoto).catch(() => {});
-              }
             }
-          })
-          .catch(() => {});
+          });
       });
 
       const pendingSongs = readPendingSongsQueue();
@@ -2049,7 +2173,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Persist world progress synchronously to localStorage (never lost on instant close) + dual-write to Supabase & Firestore
   useEffect(() => {
-    if (!cloudPersistenceReadyRef.current) return;
+    // Wait until initial cloud boot finishes merging before writing back to Supabase/Firestore
+    if (!cloudHydratedRef.current && !allowSpectatorWorldSaveRef.current) return;
     if (!journeyStarted && !allowSpectatorWorldSaveRef.current) return;
     if (isSpectator && !allowSpectatorWorldSaveRef.current) return;
     if (allowSpectatorWorldSaveRef.current) {
@@ -2088,9 +2213,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       dailyProgress: loadDailyProgress(),
       legacyResetBackup,
       launchResetId: CURRENT_LAUNCH_RESET_ID,
+      syncRevision: syncRevisionRef.current,
       updatedAtMs: mutationTs,
       initialPhotoIds: INITIAL_PHOTO_IDS,
       initialSongIds: INITIAL_SONG_IDS,
+      legacyStoreItemsState: legacyStoreItemsStateRef.current,
     };
 
     const nextSignature = buildWorldSignature(saveInput);
@@ -2113,6 +2240,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return;
     }
 
+    // Advance monotonic revision on every real local mutation so older tabs/builds can never overwrite it
+    const nextRev = Math.max(
+      syncRevisionRef.current,
+      getSupabaseSyncStatus().knownRevision,
+      getFirestoreSyncStatus().knownRevision
+    ) + 1;
+    syncRevisionRef.current = nextRev;
+    saveInput.syncRevision = nextRev;
+
     // Build compact snapshot and persist SYNCHRONOUSLY before any async cloud call
     const snapAchievements: LocalProgressSnapshot['achievementsState'] = {};
     achievements.forEach((a) => {
@@ -2125,7 +2261,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         };
       }
     });
-    const snapStore: LocalProgressSnapshot['storeItemsState'] = {};
+    const snapStore: LocalProgressSnapshot['storeItemsState'] = {
+      ...legacyStoreItemsStateRef.current,
+    };
     storeItems.forEach((item) => {
       if (item.purchased || item.redeemed || item.equipped) {
         snapStore[item.id] = {
@@ -2153,8 +2291,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     hasPendingLocalSyncRef.current = true;
     lastLocalMutationAtMsRef.current = Math.max(lastLocalMutationAtMsRef.current, mutationTs);
-    writeLocalProgressSnapshot({
+    const localSnapshot: LocalProgressSnapshot = {
       version: 1,
+      syncRevision: nextRev,
       updatedAtMs: mutationTs,
       pendingCloudSync: true,
       journeyStarted: Boolean(journeyStarted),
@@ -2191,7 +2330,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       customQuizQuestions: customQuizQuestions.slice(0, 80),
       ...(legacyResetBackup ? { legacyResetBackup } : {}),
       launchResetId: CURRENT_LAUNCH_RESET_ID,
-    });
+    };
+    writeLocalProgressSnapshot(localSnapshot);
+    recordAutoProgressSnapshot(localSnapshot, photos.length);
 
     if (syncTimeoutRef.current) {
       window.clearTimeout(syncTimeoutRef.current);
@@ -2203,27 +2344,55 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         syncTimeoutRef.current = null;
       }
       pendingPersistFnRef.current = null;
-      const writeTs = Math.max(Date.now(), mutationTs);
-      const payloadToSave = { ...saveInput, updatedAtMs: writeTs };
+      const writeTs = Math.max(Date.now(), mutationTs, lastAppliedUpdatedAtMsRef.current);
+      const writeRev = Math.max(nextRev, syncRevisionRef.current);
+      const payloadToSave = { ...saveInput, syncRevision: writeRev, updatedAtMs: writeTs };
       lastSyncedSignatureRef.current = nextSignature;
       lastAppliedUpdatedAtMsRef.current = Math.max(lastAppliedUpdatedAtMsRef.current, writeTs);
       const persistCloud = async () => {
-        const results = await Promise.allSettled([
-          isSupabaseConfigured ? saveSupabaseWorld(payloadToSave) : Promise.resolve(false),
-          saveCloudWorld(payloadToSave),
-        ]);
-        const anyOk = results.some((r) => r.status === 'fulfilled' && r.value === true);
+        const supaOk = isSupabaseConfigured
+          ? await saveSupabaseWorld(payloadToSave).catch(() => false)
+          : false;
+        // Force immediate Firestore backup whenever Supabase write fails so no progress is ever lost
+        const fireOk = await saveCloudWorld(
+          payloadToSave,
+          supaOk ? undefined : { force: true }
+        ).catch(() => false);
+        const anyOk = Boolean(supaOk || fireOk);
         setIsCloudSynced(anyOk);
+        setSyncHealth({
+          supabaseOk: isSupabaseConfigured ? supaOk : null,
+          firestoreOk: fireOk,
+          lastConfirmedAt: anyOk ? Date.now() : 0,
+          pendingSync: !anyOk,
+          syncRevision: writeRev,
+          photosInCloud: photos.filter((p) => !INITIAL_PHOTO_IDS.has(p.id) && p.url && !p.url.startsWith('idb://')).length,
+          supabaseError: getSupabaseSyncStatus().lastError,
+          firestoreError: getFirestoreSyncStatus().lastError,
+        });
         if (anyOk) {
+          consecutiveSyncFailuresRef.current = 0;
           markLocalProgressSynced(writeTs);
           if (lastLocalMutationAtMsRef.current <= mutationTs) {
             hasPendingLocalSyncRef.current = false;
             pendingKeepaliveFnRef.current = null;
           }
         } else {
+          consecutiveSyncFailuresRef.current += 1;
           // Keep pendingCloudSync=true and allow retry on next reconnect/focus
           lastSyncedSignatureRef.current = '';
           hasPendingLocalSyncRef.current = true;
+          const nowMs = Date.now();
+          if (
+            consecutiveSyncFailuresRef.current >= 2 &&
+            nowMs - lastSyncFailureToastAtRef.current > 120_000
+          ) {
+            lastSyncFailureToastAtRef.current = nowMs;
+            showToast(
+              'Progresso salvo no aparelho — reenviaremos à nuvem assim que a conexão voltar.',
+              'bell'
+            );
+          }
         }
       };
       persistCloud().catch((err) => {
@@ -2235,7 +2404,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const flushKeepalive = () => {
       if (!isSupabaseConfigured) return;
-      saveSupabaseWorldKeepalive({ ...saveInput, updatedAtMs: mutationTs });
+      saveSupabaseWorldKeepalive({ ...saveInput, syncRevision: nextRev, updatedAtMs: mutationTs });
     };
 
     pendingPersistFnRef.current = flushSave;
@@ -2286,7 +2455,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const prog = loadProgressionState();
     const totalDaily = Math.max(0, prog.totalDailyClaimed || 0);
     const streak = Math.max(0, prog.streakDays || 0);
-    const level = Math.max(1, prog.level || 1);
+    const level = Math.max(0, prog.level || 0);
     const integratedClaimed = missionsState.claimedIds.length;
     const goalsTotal = coupleGoals.length;
     const goalsCompleted = coupleGoals.filter((g) => g.completed).length;
@@ -2937,27 +3106,24 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, []);
 
   const addCoins = (amount: number, reason?: string, targetView?: ExtendedView) => {
-    if (isSpectator || !Number.isFinite(amount) || amount <= 0) return;
-    const safeAmount = Math.round(amount);
-    if (safeAmount <= 0) return;
+    if (isSpectator || amount <= 0) return;
     soundEngine.playSparkle();
     setJourneyStarted(true);
-    setCoins((prev) => prev + safeAmount);
+    setCoins((prev) => prev + amount);
     showToast(
-      reason ? `${reason} (+${safeAmount})` : `Você ganhou ${safeAmount} diamantes.`,
+      reason ? `${reason} (+${amount})` : `Você ganhou ${amount} diamantes.`,
       'diamond',
-      safeAmount,
+      amount,
       { targetView: targetView || 'loja' }
     );
   };
 
   const spendCoins = (amount: number): boolean => {
-    if (guardSpectator() || !Number.isFinite(amount) || amount <= 0) return false;
-    const safeAmount = Math.ceil(amount);
-    if (coins >= safeAmount) {
+    if (guardSpectator()) return false;
+    if (coins >= amount) {
       soundEngine.playSparkle();
       setJourneyStarted(true);
-      setCoins((prev) => Math.max(0, prev - safeAmount));
+      setCoins((prev) => prev - amount);
       return true;
     }
     showToast('Diamantes insuficientes! Complete momentos ou minigames para ganhar.', 'diamond');
@@ -3221,7 +3387,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const updated = { ...p, isFavorite: !p.isFavorite };
         if (updated.isFavorite) becameFav = true;
         upsertSupabasePhoto(updated).catch(() => {});
-        if (!INITIAL_PHOTO_IDS.has(id) && !updated.url.startsWith('idb://')) {
+        if (!INITIAL_PHOTO_IDS.has(id) && !updated.url.startsWith('idb://') && updated.url.length <= 740_000) {
           saveCloudPhoto(updated).catch(() => {});
         }
         return updated;
@@ -3265,8 +3431,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           if (res.uploadedToStorage && res.syncedPhoto.url.startsWith('http')) {
             setPhotos((prev) => prev.map((p) => (p.id === id ? res.syncedPhoto : p)));
           }
-          if (!INITIAL_PHOTO_IDS.has(id) && res.syncedPhoto.url.startsWith('http')) {
-            saveCloudPhoto(res.syncedPhoto).catch(() => {});
+          if (!INITIAL_PHOTO_IDS.has(id) && !res.syncedPhoto.url.startsWith('idb://') && res.syncedPhoto.url.length <= 740_000) {
+            saveCloudPhoto(res.syncedPhoto).catch(() => false);
           }
         })
         .catch(() => {});
@@ -3281,7 +3447,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         if (p.id !== id) return p;
         const updated = { ...p, ...updates };
         upsertSupabasePhoto(updated).catch(() => {});
-        if (!INITIAL_PHOTO_IDS.has(id) && !updated.url.startsWith('idb://')) {
+        if (!INITIAL_PHOTO_IDS.has(id) && !updated.url.startsWith('idb://') && updated.url.length <= 740_000) {
           saveCloudPhoto(updated).catch(() => {});
         }
         return updated;
@@ -3298,7 +3464,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         if (p.id !== id) return p;
         const updated = { ...p, inHomeLoop: !p.inHomeLoop };
         upsertSupabasePhoto(updated).catch(() => {});
-        if (!INITIAL_PHOTO_IDS.has(id) && !updated.url.startsWith('idb://')) {
+        if (!INITIAL_PHOTO_IDS.has(id) && !updated.url.startsWith('idb://') && updated.url.length <= 740_000) {
           saveCloudPhoto(updated).catch(() => {});
         }
         return updated;
@@ -3336,16 +3502,27 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       enqueuePendingPhoto(newPhoto);
       const addedBy = isSpectator ? 'Gabriel' : 'Samella';
       ensurePhotoSyncedToSupabase(newPhoto, addedBy)
-        .then((res) => {
-          if (res.uploadedToStorage && res.syncedPhoto.url.startsWith('http')) {
-            setPhotos((prev) => prev.map((p) => (p.id === newPhoto.id ? res.syncedPhoto : p)));
+        .catch(() => ({
+          ok: false,
+          syncedPhoto: newPhoto,
+          uploadedToStorage: false,
+        }))
+        .then(async (res) => {
+          const bestPhoto = res.syncedPhoto;
+          if (res.uploadedToStorage && bestPhoto.url.startsWith('http')) {
+            setPhotos((prev) => prev.map((p) => (p.id === newPhoto.id ? bestPhoto : p)));
           }
-          if (res.ok) {
+          // Uma única escrita no cofre Firestore com a melhor URL (HTTP se disponível, senão data: comprimida)
+          const firePhotoOk =
+            bestPhoto.url && !bestPhoto.url.startsWith('idb://') && bestPhoto.url.length <= 740_000
+              ? await saveCloudPhoto(bestPhoto).catch(() => false)
+              : false;
+          if (res.ok || firePhotoOk) {
             dequeuePendingPhoto(newPhoto.id);
             showToast(
-              res.uploadedToStorage
-                ? 'Nova foto salva na nuvem do casal!'
-                : 'Nova foto salva na galeria do casal!',
+              res.uploadedToStorage || (res.ok && firePhotoOk)
+                ? 'Nova foto salva nos dois cofres da nuvem!'
+                : 'Nova foto salva com segurança na nuvem do casal!',
               'camera',
               undefined,
               { title: 'Galeria', targetView: 'fotos' }
@@ -3357,10 +3534,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               undefined,
               { title: 'Galeria', targetView: 'fotos' }
             );
-          }
-          // Espelha no Firestore apenas metadados/links leves para proteger a cota gratuita
-          if (res.syncedPhoto.url.startsWith('http')) {
-            saveCloudPhoto(res.syncedPhoto).catch(() => {});
           }
         })
         .catch(() => {
@@ -4817,11 +4990,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     const now = Date.now();
-    if (!gameId || !Number.isFinite(baseDiamonds) || baseDiamonds <= 0) {
-      return { rewarded: 0, capped: false };
-    }
-
-    const todayKey = getTodayDateKey();
+    const todayKey = new Date().toISOString().split('T')[0];
     const sameDay = gameRecords.dailyPlayDate === todayKey;
     const prevCounts = sameDay ? gameRecords.dailyRewardsCount || {} : {};
     const prevTimestamps = sameDay ? gameRecords.lastRewardAt || {} : {};
@@ -4831,8 +5000,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const maxDailyRewardsPerGame = 2;
 
     const nextGamesCount = (gameRecords.gamesPlayed || 0) + 1;
-    const safeScore = typeof score === 'number' && Number.isFinite(score) ? score : 0;
-    const nextHighest = Math.max(gameRecords.highestScore || 0, safeScore);
+    const nextHighest = Math.max(gameRecords.highestScore || 0, score ?? 0);
 
     if (countToday >= maxDailyRewardsPerGame) {
       setGameRecords((prev) => ({
@@ -4932,7 +5100,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const item: TimeCapsuleItem = {
       ...capsule,
       id: `capsule-${Date.now()}`,
-      createdAt: getTodayDateKey(),
+      createdAt: new Date().toISOString().split('T')[0],
     };
     setTimeCapsules((prev) => [item, ...prev]);
     showToast('Nova mensagem guardada na Cápsula do Tempo!', 'clock');
@@ -6005,7 +6173,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const newEvent: CalendarEvent = {
       ...ev,
       id: `cal-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-      createdAt: getTodayDateKey(),
+      createdAt: new Date().toISOString().split('T')[0],
     };
     setCalendarEvents((prev) => [newEvent, ...prev]);
     unlockAchievement('ach-cal-first');
@@ -6538,7 +6706,318 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return true;
   };
 
+  const buildCurrentLocalSnapshot = (): LocalProgressSnapshot => {
+    const snapAchievements: LocalProgressSnapshot['achievementsState'] = {};
+    achievements.forEach((a) => {
+      if (a.unlocked || a.rewardClaimed || a.progress > 0) {
+        snapAchievements[a.id] = {
+          unlocked: a.unlocked,
+          progress: a.progress,
+          ...(a.unlockedAt ? { unlockedAt: a.unlockedAt } : {}),
+          ...(a.unlocked || a.rewardClaimed ? { rewardClaimed: true } : {}),
+        };
+      }
+    });
+    const snapStore: LocalProgressSnapshot['storeItemsState'] = {
+      ...legacyStoreItemsStateRef.current,
+    };
+    storeItems.forEach((item) => {
+      if (item.purchased || item.redeemed || item.equipped) {
+        snapStore[item.id] = {
+          purchased: item.purchased,
+          ...(item.redeemed !== undefined ? { redeemed: item.redeemed } : {}),
+          ...(item.redeemedAt ? { redeemedAt: item.redeemedAt } : {}),
+          ...(item.equipped !== undefined ? { equipped: item.equipped } : {}),
+        };
+      }
+    });
+    const snapEggs: LocalProgressSnapshot['easterEggsState'] = {};
+    easterEggs.forEach((e) => {
+      if (e.discovered || e.rewardClaimed) {
+        snapEggs[e.id] = {
+          discovered: true,
+          rewardClaimed: true,
+          ...(e.discoveredAt ? { discoveredAt: e.discoveredAt } : {}),
+        };
+      }
+    });
+    const snapPhrases: Record<string, boolean> = {};
+    phrases.forEach((p) => {
+      if (p.isFavorite) snapPhrases[p.id] = true;
+    });
+    return {
+      version: 1,
+      syncRevision: syncRevisionRef.current,
+      updatedAtMs: Date.now(),
+      pendingCloudSync: hasPendingLocalSyncRef.current,
+      journeyStarted: Boolean(journeyStarted),
+      coins: Math.max(0, Math.round(Number.isFinite(coins) ? coins : 0)),
+      treeWaterCount,
+      currentDailyIndex,
+      lastMysteryChestAt,
+      treeState,
+      kitten,
+      gameRecords,
+      dailyWheelState: dailyWheel,
+      dreamHouseState: dreamHouse,
+      aquariumState: aquarium,
+      seasonalState,
+      missionsState,
+      playerProgression: loadProgressionState(),
+      dailyProgress: loadDailyProgress(),
+      achievementsState: snapAchievements,
+      storeItemsState: snapStore,
+      easterEggsState: snapEggs,
+      phrasesState: snapPhrases,
+      lettersState: {
+        readIds: letters.filter((l) => l.read).map((l) => l.id),
+        favoriteIds: letters.filter((l) => l.isFavorite).map((l) => l.id),
+        unsealedMap: letters.reduce<Record<string, string>>((acc, l) => {
+          if (l.unsealedAt) acc[l.id] = l.unsealedAt;
+          return acc;
+        }, {}),
+        customLetters: letters.slice(0, 120),
+      },
+      coupleGoals: coupleGoals.slice(0, 90),
+      calendarEvents: calendarEvents.slice(0, 140),
+      timeCapsules: timeCapsules.slice(0, 30),
+      customQuizQuestions: customQuizQuestions.slice(0, 80),
+      ...(legacyResetBackup ? { legacyResetBackup } : {}),
+      launchResetId: CURRENT_LAUNCH_RESET_ID,
+    };
+  };
+
+  const exportBackupJson = (): string => {
+    const snap = buildCurrentLocalSnapshot();
+    const photosMeta = photos
+      .filter((p) => !INITIAL_PHOTO_IDS.has(p.id))
+      .map((p) => ({
+        id: p.id,
+        index: p.index,
+        title: p.title,
+        subtitle: p.subtitle,
+        date: p.date,
+        ...(p.url && p.url.startsWith('http') ? { url: p.url } : {}),
+        ...(p.isFavorite !== undefined ? { isFavorite: p.isFavorite } : {}),
+        ...(p.inHomeLoop !== undefined ? { inHomeLoop: p.inHomeLoop } : {}),
+        ...(p.caption ? { caption: p.caption } : {}),
+      }));
+    const songsMeta = songs
+      .filter((s) => !INITIAL_SONG_IDS.has(s.id))
+      .map((s) => ({
+        id: s.id,
+        title: s.title,
+        artist: s.artist,
+        ...(s.youtubeId ? { youtubeId: s.youtubeId } : {}),
+        ...(s.audioUrl && s.audioUrl.startsWith('http') ? { audioUrl: s.audioUrl } : {}),
+        ...(s.isFavorite !== undefined ? { isFavorite: s.isFavorite } : {}),
+      }));
+    return buildExportBackupJson(snap, photosMeta, songsMeta);
+  };
+
+  const mergeAndApplyRestoredSnapshot = async (
+    restored: LocalProgressSnapshot,
+    sourceLabel: string
+  ): Promise<{ ok: boolean; message: string }> => {
+    try {
+      const currentSnap = buildCurrentLocalSnapshot();
+      const nextRev = Math.max(syncRevisionRef.current, restored.syncRevision || 0, currentSnap.syncRevision || 0) + 1;
+      const nowTs = Date.now();
+      const toPayload = (s: LocalProgressSnapshot): CloudWorldPayload => ({
+        worldId: 'gabriel-samella-1206',
+        journeyStarted: Boolean(s.journeyStarted),
+        coins: s.coins || 0,
+        treeWaterCount: s.treeWaterCount || 0,
+        currentDailyIndex: s.currentDailyIndex || 0,
+        lastMysteryChestAt: s.lastMysteryChestAt || 0,
+        config,
+        treeState: s.treeState || treeState,
+        kitten: s.kitten || kitten,
+        lettersState: s.lettersState || { readIds: [], favoriteIds: [], unsealedMap: {}, customLetters: [] },
+        achievementsState: s.achievementsState || {},
+        storeItemsState: s.storeItemsState || {},
+        easterEggsState: s.easterEggsState || {},
+        phrasesState: s.phrasesState || {},
+        chatMessages,
+        gameRecords: s.gameRecords || gameRecords,
+        customPhotos: photos.filter((p) => !INITIAL_PHOTO_IDS.has(p.id) && p.url && !p.url.startsWith('idb://')),
+        customSongs: songs.filter((sItem) => !INITIAL_SONG_IDS.has(sItem.id)),
+        coupleGoals: s.coupleGoals,
+        calendarEvents: s.calendarEvents,
+        timeCapsules: s.timeCapsules,
+        customQuizQuestions: s.customQuizQuestions,
+        dailyWheelState: s.dailyWheelState,
+        dreamHouseState: s.dreamHouseState,
+        aquariumState: s.aquariumState,
+        seasonalState: s.seasonalState,
+        missionsState: s.missionsState,
+        playerProgression: s.playerProgression,
+        dailyProgress: s.dailyProgress,
+        legacyResetBackup: s.legacyResetBackup,
+        syncRevision: s.syncRevision || 0,
+        updatedAtMs: s.updatedAtMs || nowTs,
+      });
+
+      const merged = mergeCloudWorlds(toPayload(restored), toPayload(currentSnap));
+      if (!merged) {
+        return { ok: false, message: 'Não foi possível preparar a restauração.' };
+      }
+      recordAutoProgressSnapshot(currentSnap, photos.length, {
+        force: true,
+        label: 'Antes de restaurar backup',
+      });
+      merged.syncRevision = nextRev;
+      merged.updatedAtMs = nowTs;
+      syncRevisionRef.current = nextRev;
+      applyCloudPayload(merged, false);
+      hasPendingLocalSyncRef.current = true;
+      lastSyncedSignatureRef.current = '';
+      clearLastSavedWorldSignature();
+      setCloudRetryTick((t) => t + 1);
+      showToast(`${sourceLabel} restaurado com mesclagem segura!`, 'sparkles');
+      return { ok: true, message: `${sourceLabel} mesclado e salvo na nuvem!` };
+    } catch (err) {
+      console.warn('Erro ao restaurar backup:', err);
+      return { ok: false, message: 'Erro ao restaurar o arquivo de backup.' };
+    }
+  };
+
+  const importBackupJson = async (raw: string): Promise<{ ok: boolean; message: string }> => {
+    const parsed = parseImportBackupJson(raw);
+    if (!parsed) {
+      return { ok: false, message: 'Arquivo inválido. Escolha um backup .json do Nosso Mundo.' };
+    }
+    return mergeAndApplyRestoredSnapshot(parsed.snapshot, 'Backup');
+  };
+
+  const listAutoSnapshots = () => listAutoProgressSnapshots();
+
+  const restoreAutoSnapshot = async (id: string): Promise<{ ok: boolean; message: string }> => {
+    const entry = getAutoProgressSnapshot(id);
+    if (!entry) {
+      return { ok: false, message: 'Ponto automático não encontrado neste aparelho.' };
+    }
+    return mergeAndApplyRestoredSnapshot(entry.snapshot, 'Ponto automático');
+  };
+
+  const forceCloudSyncNow = async (): Promise<{ supaOk: boolean; fireOk: boolean }> => {
+    const nextRev = Math.max(
+      syncRevisionRef.current,
+      getSupabaseSyncStatus().knownRevision,
+      getFirestoreSyncStatus().knownRevision
+    ) + 1;
+    syncRevisionRef.current = nextRev;
+    const writeTs = Math.max(Date.now(), lastAppliedUpdatedAtMsRef.current);
+    const saveInput = {
+      journeyStarted,
+      coins,
+      treeWaterCount,
+      currentDailyIndex,
+      config,
+      treeState,
+      kitten,
+      letters,
+      achievements,
+      storeItems,
+      easterEggs,
+      phrases,
+      chatMessages,
+      gameRecords,
+      photos,
+      songs,
+      customQuizQuestions,
+      timeCapsules,
+      coupleGoals,
+      calendarEvents,
+      dailyWheelState: dailyWheel,
+      lastMysteryChestAt,
+      dreamHouseState: dreamHouse,
+      aquariumState: aquarium,
+      seasonalState,
+      missionsState,
+      playerProgression: loadProgressionState(),
+      dailyProgress: loadDailyProgress(),
+      legacyResetBackup,
+      launchResetId: CURRENT_LAUNCH_RESET_ID,
+      syncRevision: nextRev,
+      updatedAtMs: writeTs,
+      initialPhotoIds: INITIAL_PHOTO_IDS,
+      initialSongIds: INITIAL_SONG_IDS,
+      legacyStoreItemsState: legacyStoreItemsStateRef.current,
+    };
+    const [supaOk, fireOk, fireBackupPhotos] = await Promise.all([
+      isSupabaseConfigured ? saveSupabaseWorld(saveInput, true).catch(() => false) : Promise.resolve(false),
+      saveCloudWorld(saveInput, { force: true }).catch(() => false),
+      loadCloudPhotos().catch(() => [] as MemoryPhoto[]),
+    ]);
+    // Reúne fotos que eventualmente só existam no cofre do Firestore e tenta reenviar fila pendente
+    let mergedPhotoCount = photos.filter(
+      (p) => !INITIAL_PHOTO_IDS.has(p.id) && p.url && !p.url.startsWith('idb://')
+    ).length;
+    if (fireBackupPhotos.length > 0) {
+      const cleanFire = filterRealCouplePhotos(fireBackupPhotos);
+      if (cleanFire.length > 0) {
+        const mergedList = mergeInitialItems(cleanFire, filterRealCouplePhotos(photos));
+        mergedPhotoCount = mergedList.filter(
+          (p) => !INITIAL_PHOTO_IDS.has(p.id) && p.url && !p.url.startsWith('idb://')
+        ).length;
+        setPhotos((prev) => mergeInitialItems(cleanFire, filterRealCouplePhotos(prev)));
+      }
+    }
+    const pendingPhotos = readPendingPhotosQueue();
+    if (pendingPhotos.length > 0) {
+      await Promise.allSettled(
+        pendingPhotos.map(async (photo) => {
+          if (!photo.url || photo.url.startsWith('idb://')) return;
+          const res = await ensurePhotoSyncedToSupabase(
+            photo,
+            isSpectatorRef.current ? 'Gabriel' : 'Samella'
+          ).catch(() => ({ ok: false, syncedPhoto: photo, uploadedToStorage: false }));
+          const bestPhoto = res.syncedPhoto;
+          if (res.uploadedToStorage && bestPhoto.url.startsWith('http')) {
+            setPhotos((prev) => prev.map((p) => (p.id === bestPhoto.id ? bestPhoto : p)));
+          }
+          const fOk =
+            bestPhoto.url.length <= 740_000 ? await saveCloudPhoto(bestPhoto).catch(() => false) : false;
+          if (res.ok || fOk) dequeuePendingPhoto(photo.id);
+        })
+      );
+    }
+    const pendingSongs = readPendingSongsQueue();
+    if (pendingSongs.length > 0) {
+      await Promise.allSettled(
+        pendingSongs.map(async (song) => {
+          if (song.audioUrl?.startsWith('idb://')) return;
+          const ok = await upsertSupabaseSong(song).catch(() => false);
+          if (ok) dequeuePendingSong(song.id);
+        })
+      );
+    }
+    const anyOk = Boolean(supaOk || fireOk);
+    setIsCloudSynced(anyOk);
+    setSyncHealth({
+      supabaseOk: isSupabaseConfigured ? supaOk : null,
+      firestoreOk: fireOk,
+      lastConfirmedAt: anyOk ? Date.now() : 0,
+      pendingSync: !anyOk,
+      syncRevision: nextRev,
+      photosInCloud: mergedPhotoCount,
+      supabaseError: getSupabaseSyncStatus().lastError,
+      firestoreError: getFirestoreSyncStatus().lastError,
+    });
+    if (anyOk) {
+      markLocalProgressSynced(writeTs);
+      hasPendingLocalSyncRef.current = false;
+    }
+    return { supaOk, fireOk };
+  };
+
   const resetAllData = async () => {
+    // Safety snapshot right before any creator reset so nothing is ever irretrievably lost
+    recordAutoProgressSnapshot(buildCurrentLocalSnapshot(), photos.length, {
+      force: true,
+      label: 'Antes de zerar',
+    });
     setJourneyStarted(false);
     lastAppliedUpdatedAtMsRef.current = 0;
     lastLocalMutationAtMsRef.current = 0;
@@ -6801,6 +7280,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         captureVirtualPhoto,
         triggerHeartExplosion,
         heartRainTriggerCount,
+        syncHealth,
+        exportBackupJson,
+        importBackupJson,
+        listAutoSnapshots,
+        restoreAutoSnapshot,
+        forceCloudSyncNow,
         resetAllData,
       }}
     >

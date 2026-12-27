@@ -27,6 +27,34 @@ CREATE TABLE IF NOT EXISTS public.couple_worlds (
 ALTER TABLE public.couple_worlds
   ADD COLUMN IF NOT EXISTS last_mystery_chest_at BIGINT NOT NULL DEFAULT 0;
 
+-- Opcional: trava no próprio banco Supabase contra sobrescrita por versão antiga
+CREATE OR REPLACE FUNCTION public.prevent_stale_couple_world_overwrite()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+DECLARE
+  old_rev BIGINT := COALESCE((OLD.full_state->>'syncRevision')::bigint, 0);
+  new_rev BIGINT := COALESCE((NEW.full_state->>'syncRevision')::bigint, 0);
+  old_xp  BIGINT := COALESCE((OLD.full_state->'playerProgression'->>'xp')::bigint, 0);
+  new_xp  BIGINT := COALESCE((NEW.full_state->'playerProgression'->>'xp')::bigint, 0);
+BEGIN
+  IF old_rev > 0 AND new_rev < old_rev THEN
+    RAISE EXCEPTION 'Bloqueado: revisao antiga (% < %)', new_rev, old_rev;
+  END IF;
+  IF OLD.journey_started = TRUE AND NEW.journey_started = FALSE AND COALESCE(NEW.full_state->>'launchResetId', '') = COALESCE(OLD.full_state->>'launchResetId', '') THEN
+    RAISE EXCEPTION 'Bloqueado: tentativa de zerar journey_started sem reset autorizado';
+  END IF;
+  IF new_xp < old_xp AND COALESCE(NEW.full_state->>'launchResetId', '') = COALESCE(OLD.full_state->>'launchResetId', '') THEN
+    NEW.full_state := jsonb_set(NEW.full_state, '{playerProgression,xp}', to_jsonb(old_xp), true);
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_prevent_stale_couple_world_overwrite ON public.couple_worlds;
+CREATE TRIGGER trg_prevent_stale_couple_world_overwrite
+  BEFORE UPDATE ON public.couple_worlds
+  FOR EACH ROW
+  EXECUTE FUNCTION public.prevent_stale_couple_world_overwrite();
+
 -- 2. Tabela de mensagens instantâneas do Chat do Casal (Áudio, Fotos, Texto & Visto)
 CREATE TABLE IF NOT EXISTS public.couple_messages (
   id TEXT PRIMARY KEY,

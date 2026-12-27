@@ -27,6 +27,9 @@ import {
   CloudLightning,
   Snowflake,
   RefreshCw,
+  ShieldCheck,
+  Download,
+  History,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useWeather, WeatherOverride } from '../../hooks/useWeatherState';
@@ -56,7 +59,6 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
     updateConfig,
     showToast,
     resetAllData,
-    isCloudSynced,
     journeyStarted,
     songs,
     addSong,
@@ -76,6 +78,12 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
     removeTimeCapsule,
     seasonalState,
     isSpectator,
+    syncHealth,
+    exportBackupJson,
+    importBackupJson,
+    listAutoSnapshots,
+    restoreAutoSnapshot,
+    forceCloudSyncNow,
   } = useApp();
   const {
     weather,
@@ -112,6 +120,17 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
     config.creatorPasscode && config.creatorPasscode !== '2023' ? config.creatorPasscode : '2010'
   );
   const [isSaved, setIsSaved] = useState(false);
+  const backupFileInputRef = useRef<HTMLInputElement>(null);
+  const [isSyncingNow, setIsSyncingNow] = useState(false);
+  const [backupMessage, setBackupMessage] = useState<string | null>(null);
+  const [showAutoSnapshots, setShowAutoSnapshots] = useState(false);
+  const [autoSnapshots, setAutoSnapshots] = useState<ReturnType<typeof listAutoSnapshots>>([]);
+
+  useEffect(() => {
+    if (isCreatorUnlocked && activeTab === 'geral') {
+      setAutoSnapshots(listAutoSnapshots());
+    }
+  }, [isCreatorUnlocked, activeTab, syncHealth.lastConfirmedAt]);
 
   // Music Manager state
   const audioInputRef = useRef<HTMLInputElement>(null);
@@ -737,6 +756,204 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
                     . A Samella sempre vê o clima automático de Parelheiros.
                   </p>
                 </div>
+
+                {/* Segurança dos Dados & Cópias de Segurança */}
+                <div className="pt-4 border-t border-purple-500/20 space-y-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <div>
+                        <h4 className="text-xs font-bold text-emerald-300 uppercase tracking-wider">
+                          Proteção dos Dados & Cópias
+                        </h4>
+                        <p className="text-[11px] text-purple-200/75">
+                          Bloqueio ativo contra versões antigas sobrescreverem progresso novo.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isSyncingNow}
+                      onClick={async () => {
+                        setIsSyncingNow(true);
+                        setBackupMessage(null);
+                        try {
+                          const res = await forceCloudSyncNow();
+                          setAutoSnapshots(listAutoSnapshots());
+                          if (res.supaOk && res.fireOk) {
+                            setBackupMessage('Tudo confirmado nos dois bancos agora.');
+                          } else if (res.supaOk || res.fireOk) {
+                            setBackupMessage(
+                              `Salvo em ${res.supaOk ? 'Supabase' : 'Firestore'}. O outro banco será tentado novamente.`
+                            );
+                          } else {
+                            setBackupMessage('Sem confirmação da nuvem agora. Seus dados seguem seguros no aparelho.');
+                          }
+                        } finally {
+                          setIsSyncingNow(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-xl bg-emerald-950/70 border border-emerald-400/35 text-[11px] font-semibold text-emerald-100 hover:text-white cursor-pointer disabled:opacity-60"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isSyncingNow ? 'animate-spin' : ''}`} />
+                      <span>{isSyncingNow ? 'Salvando...' : 'Sincronizar agora'}</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                    <div className="p-2.5 rounded-xl bg-purple-950/60 border border-purple-500/20">
+                      <span className="text-purple-300/75 block">Supabase</span>
+                      <strong className={syncHealth.supabaseOk === false ? 'text-rose-300' : syncHealth.supabaseOk ? 'text-emerald-300' : 'text-purple-200'}>
+                        {syncHealth.supabaseOk === null ? 'Aguardando' : syncHealth.supabaseOk ? 'Protegido' : 'Pendente'}
+                      </strong>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-purple-950/60 border border-purple-500/20">
+                      <span className="text-purple-300/75 block">Firestore</span>
+                      <strong className={syncHealth.firestoreOk === false ? 'text-rose-300' : syncHealth.firestoreOk ? 'text-emerald-300' : 'text-purple-200'}>
+                        {syncHealth.firestoreOk === null ? 'Aguardando' : syncHealth.firestoreOk ? 'Protegido' : 'Pendente'}
+                      </strong>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-purple-950/60 border border-purple-500/20">
+                      <span className="text-purple-300/75 block">Fotos salvas</span>
+                      <strong className="text-white">{syncHealth.photosInCloud}</strong>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-purple-950/60 border border-purple-500/20">
+                      <span className="text-purple-300/75 block">Revisão</span>
+                      <strong className="text-white">#{syncHealth.syncRevision || 0}</strong>
+                    </div>
+                  </div>
+
+                  {syncHealth.lastConfirmedAt > 0 && (
+                    <p className="text-[10px] text-emerald-200/80">
+                      Último salvamento confirmado:{' '}
+                      {new Date(syncHealth.lastConfirmedAt).toLocaleString('pt-BR', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </p>
+                  )}
+
+                  {(syncHealth.supabaseError || syncHealth.firestoreError) && (
+                    <p className="text-[10px] text-amber-200/85 bg-amber-950/35 border border-amber-500/25 rounded-lg px-2.5 py-1.5 break-words">
+                      Aviso de sincronização: {syncHealth.supabaseError || syncHealth.firestoreError}
+                    </p>
+                  )}
+
+                  {backupMessage && (
+                    <p className="text-[11px] text-emerald-200 bg-emerald-950/40 border border-emerald-400/25 rounded-lg px-3 py-2">
+                      {backupMessage}
+                    </p>
+                  )}
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const json = exportBackupJson();
+                        const blob = new Blob([json], { type: 'application/json' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        const dateStamp = new Date().toISOString().slice(0, 10);
+                        a.href = url;
+                        a.download = `nosso-mundo-backup-${dateStamp}.json`;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        URL.revokeObjectURL(url);
+                        setBackupMessage('Cópia de segurança baixada no aparelho.');
+                        showToast('Cópia de segurança baixada!', 'sparkles');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bg-purple-950/80 border border-purple-400/35 text-xs font-semibold text-purple-100 hover:text-white cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Baixar cópia</span>
+                    </button>
+
+                    <input
+                      ref={backupFileInputRef}
+                      type="file"
+                      accept="application/json,.json"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        try {
+                          const text = await file.text();
+                          const result = await importBackupJson(text);
+                          setBackupMessage(result.message);
+                          setAutoSnapshots(listAutoSnapshots());
+                        } catch {
+                          setBackupMessage('Não foi possível ler o arquivo selecionado.');
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => backupFileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bg-purple-950/80 border border-pink-400/35 text-xs font-semibold text-pink-100 hover:text-white cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Restaurar cópia</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAutoSnapshots(listAutoSnapshots());
+                        setShowAutoSnapshots((v) => !v);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bg-purple-950/60 border border-purple-500/25 text-xs font-semibold text-purple-200 hover:text-white cursor-pointer"
+                    >
+                      <History className="w-3.5 h-3.5" />
+                      <span>Pontos automáticos ({autoSnapshots.length})</span>
+                    </button>
+                  </div>
+
+                  {showAutoSnapshots && (
+                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                      {autoSnapshots.length === 0 ? (
+                        <p className="text-[11px] text-purple-300/70">
+                          Os pontos automáticos aparecerão aqui conforme o progresso for salvo.
+                        </p>
+                      ) : (
+                        autoSnapshots.map((snap) => (
+                          <div
+                            key={snap.id}
+                            className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-purple-950/60 border border-purple-500/20 text-[11px]"
+                          >
+                            <div className="min-w-0">
+                              <span className="text-white font-semibold block truncate">
+                                {new Date(snap.savedAtMs).toLocaleString('pt-BR', {
+                                  day: '2-digit',
+                                  month: '2-digit',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}{' '}
+                                · {snap.label}
+                              </span>
+                              <span className="text-purple-200/75">
+                                {snap.coins} diamantes · Nível {snap.level} · {snap.xp} XP · {snap.unlockedAchievements} conquistas
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const res = await restoreAutoSnapshot(snap.id);
+                                setBackupMessage(res.message);
+                              }}
+                              className="px-2.5 min-h-[34px] rounded-lg bg-purple-700/70 hover:bg-purple-600 text-white font-semibold shrink-0 cursor-pointer"
+                            >
+                              Restaurar
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
               </form>
             )}
 
@@ -1337,13 +1554,15 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
                 <div className="p-3.5 rounded-2xl bg-purple-950/60 border border-purple-500/25 flex items-center gap-2.5 text-xs">
                   <Cloud className="w-4 h-4 text-teal-300 shrink-0" />
                   <div>
-                    <span className="font-semibold text-white block">Armazenamento na Nuvem + Local</span>
+                    <span className="font-semibold text-white block">Armazenamento Duplo (Supabase + Firestore)</span>
                     <span className="text-[11px] text-purple-300/75">
-                      {journeyStarted
-                        ? isCloudSynced
-                          ? 'Sincronizado automaticamente sem necessidade de login.'
-                          : 'Salvando progresso no dispositivo e na nuvem...'
-                        : 'Zerado e aguardando o primeiro desbloqueio via QR Code.'}
+                      {!journeyStarted
+                        ? 'Aguardando o primeiro desbloqueio da jornada.'
+                        : syncHealth.supabaseOk && syncHealth.firestoreOk
+                        ? `Protegido nos dois bancos · ${syncHealth.photosInCloud} fotos · rev #${syncHealth.syncRevision || 0}`
+                        : syncHealth.supabaseOk || syncHealth.firestoreOk
+                        ? `Salvo em ${syncHealth.supabaseOk ? 'Supabase' : 'Firestore'} · ${syncHealth.photosInCloud} fotos · cópia local ativa.`
+                        : 'Salvando progresso neste aparelho e tentando reconectar à nuvem...'}
                     </span>
                   </div>
                 </div>
@@ -1364,7 +1583,7 @@ export const AdminSettingsModal: React.FC<Props> = ({ onClose }) => {
                     <div>
                       <span className="font-bold text-white block">Zerar para lançamento</span>
                       <span className="text-[11px] text-rose-200/80">
-                        Zera diamantes, nível/XP, missões diárias, conquistas, jogos, roleta, baú e compras da loja. Tudo só ativa quando ela entrar pela primeira vez — fotos, músicas, senhas e cartas ficam salvos.
+                        Zera diamantes, nível/XP, missões diárias, conquistas, jogos, roleta, baú e compras da loja. Uma cópia automática é salva antes, e o bloqueio de segurança do Firestore permanece ativo — fotos, músicas, senhas e cartas ficam salvos.
                       </span>
                     </div>
                   </div>

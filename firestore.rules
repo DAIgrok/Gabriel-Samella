@@ -56,6 +56,7 @@ service cloud.firestore {
           'lastMysteryChestAt',
           'legacyResetBackup',
           'launchResetId',
+          'syncRevision',
           'updatedAtMs',
           'createdAt',
           'updatedAt'
@@ -98,6 +99,8 @@ service cloud.firestore {
             'missionsHidden',
             'retroBonusApplied'
           ])
+          && (!('xp' in data.playerProgression) || (data.playerProgression.xp is int && data.playerProgression.xp >= 0 && data.playerProgression.xp <= 10000000))
+          && (!('level' in data.playerProgression) || (data.playerProgression.level is int && data.playerProgression.level >= 0 && data.playerProgression.level <= 500))
         ))
         && (!('dailyProgress' in data) || (
           data.dailyProgress is map
@@ -116,6 +119,7 @@ service cloud.firestore {
         && (!('lastMysteryChestAt' in data) || (data.lastMysteryChestAt is int && data.lastMysteryChestAt >= 0 && data.lastMysteryChestAt <= 9999999999999))
         && (!('legacyResetBackup' in data) || (data.legacyResetBackup is map && data.legacyResetBackup.keys().size() <= 8))
         && (!('launchResetId' in data) || (data.launchResetId is string && data.launchResetId.size() <= 80))
+        && (!('syncRevision' in data) || (data.syncRevision is int && data.syncRevision >= 0 && data.syncRevision <= 1000000000))
         && (!('updatedAtMs' in data) || (data.updatedAtMs is int && data.updatedAtMs >= 0 && data.updatedAtMs <= 9999999999999));
     }
 
@@ -155,6 +159,27 @@ service cloud.firestore {
         && (!('caption' in data) || (data.caption is string && data.caption.size() <= 400));
     }
 
+    function isNonRegressingWorldUpdate() {
+      return (!('journeyStarted' in existing()) || !existing().journeyStarted || incoming().journeyStarted == true)
+        && (!('syncRevision' in existing()) || ('syncRevision' in incoming() && incoming().syncRevision >= existing().syncRevision))
+        && (!('updatedAtMs' in existing()) || ('updatedAtMs' in incoming() && incoming().updatedAtMs >= existing().updatedAtMs))
+        && (!('treeWaterCount' in existing()) || ('treeWaterCount' in incoming() && incoming().treeWaterCount >= existing().treeWaterCount))
+        && (!('playerProgression' in existing())
+          || !(existing().playerProgression is map)
+          || !('xp' in existing().playerProgression)
+          || (('playerProgression' in incoming())
+            && (incoming().playerProgression is map)
+            && ('xp' in incoming().playerProgression)
+            && incoming().playerProgression.xp >= existing().playerProgression.xp))
+        && (!('playerProgression' in existing())
+          || !(existing().playerProgression is map)
+          || !('level' in existing().playerProgression)
+          || (('playerProgression' in incoming())
+            && (incoming().playerProgression is map)
+            && ('level' in incoming().playerProgression)
+            && incoming().playerProgression.level >= existing().playerProgression.level));
+    }
+
     match /couple_worlds/{worldId} {
       // Never allow collection listing/scraping
       allow list: if false;
@@ -171,6 +196,7 @@ service cloud.firestore {
       allow update: if isValidId(worldId)
         && isCoupleWorldId(worldId)
         && isValidCoupleWorld(incoming())
+        && isNonRegressingWorldUpdate()
         && incoming().worldId == existing().worldId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
@@ -205,11 +231,13 @@ service cloud.firestore {
           'lastMysteryChestAt',
           'legacyResetBackup',
           'launchResetId',
+          'syncRevision',
           'updatedAtMs',
           'updatedAt'
         ]);
 
-      allow delete: if isValidId(worldId) && isCoupleWorldId(worldId);
+      // Never permit accidental client-side deletion of the couple's shared world
+      allow delete: if false;
 
       match /photos/{photoId} {
         allow list: if isValidId(worldId) && isCoupleWorldId(worldId);

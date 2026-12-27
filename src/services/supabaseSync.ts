@@ -5,6 +5,7 @@ import {
   SUPABASE_ANON_KEY,
 } from './supabaseClient';
 import { COUPLE_WORLD_ID, CloudWorldPayload, SaveCloudInput } from './cloudSync';
+import { isSafeToOverwriteRemote } from '../utils/nonDestructiveMerge';
 import { ChatMessage, CoupleConfig, MemoryPhoto, Song } from '../types';
 
 export const SUPABASE_WORLD_TABLE = 'couple_worlds';
@@ -128,8 +129,58 @@ interface CoupleSongRow {
   created_at?: string;
 }
 
+let lastKnownRemoteCustomPhotos: MemoryPhoto[] = [];
+let lastKnownRemoteSupabaseWorld: CloudWorldPayload | null = null;
+let knownRemoteSupabaseRevision = 0;
+let knownRemoteSupabaseUpdatedAtMs = 0;
+let lastSupabaseWriteAt = 0;
+let lastSupabaseWriteError: string | null = null;
+
+export function getSupabaseSyncStatus(): {
+  configured: boolean;
+  lastWriteAt: number;
+  lastError: string | null;
+  knownRevision: number;
+  knownUpdatedAtMs: number;
+  photosTableReady: boolean | null;
+  mediaBucketReady: boolean | null;
+} {
+  return {
+    configured: Boolean(supabase && isSupabaseConfigured),
+    lastWriteAt: lastSupabaseWriteAt,
+    lastError: lastSupabaseWriteError,
+    knownRevision: knownRemoteSupabaseRevision,
+    knownUpdatedAtMs: knownRemoteSupabaseUpdatedAtMs,
+    photosTableReady: couplePhotosTableAvailable,
+    mediaBucketReady: coupleMediaBucketAvailable,
+  };
+}
+
+export function noteRemoteSupabaseMeta(revision?: number, updatedAtMs?: number): void {
+  if (typeof revision === 'number' && Number.isFinite(revision)) {
+    knownRemoteSupabaseRevision = Math.max(knownRemoteSupabaseRevision, Math.round(revision));
+  }
+  if (typeof updatedAtMs === 'number' && Number.isFinite(updatedAtMs)) {
+    knownRemoteSupabaseUpdatedAtMs = Math.max(knownRemoteSupabaseUpdatedAtMs, Math.round(updatedAtMs));
+  }
+}
+
 function rowToCloudPayload(row: CoupleWorldRow): CloudWorldPayload {
   const full = (row.full_state || {}) as Partial<CloudWorldPayload>;
+  if (Array.isArray(full.customPhotos) && full.customPhotos.length > 0) {
+    lastKnownRemoteCustomPhotos = full.customPhotos.filter((p) => Boolean(p && p.id && p.url));
+  }
+  const parsedTs =
+    typeof full.updatedAtMs === 'number' && Number.isFinite(full.updatedAtMs)
+      ? full.updatedAtMs
+      : row.updated_at
+      ? Date.parse(row.updated_at) || 0
+      : 0;
+  const parsedRev =
+    typeof full.syncRevision === 'number' && Number.isFinite(full.syncRevision)
+      ? Math.max(0, Math.round(full.syncRevision))
+      : 0;
+  noteRemoteSupabaseMeta(parsedRev, parsedTs);
 
   const mergedStoreState: CloudWorldPayload['storeItemsState'] = {
     ...(full.storeItemsState || {}),
@@ -146,7 +197,7 @@ function rowToCloudPayload(row: CoupleWorldRow): CloudWorldPayload {
     });
   }
 
-  return {
+  const mapped: CloudWorldPayload = {
     worldId: row.world_id || COUPLE_WORLD_ID,
     journeyStarted: Boolean(row.journey_started),
     coins: typeof row.coins === 'number' ? row.coins : (full.coins ?? 0),
@@ -207,13 +258,16 @@ function rowToCloudPayload(row: CoupleWorldRow): CloudWorldPayload {
     dailyProgress: full.dailyProgress,
     legacyResetBackup: full.legacyResetBackup,
     launchResetId: full.launchResetId,
-    updatedAtMs:
-      typeof full.updatedAtMs === 'number' && Number.isFinite(full.updatedAtMs)
-        ? full.updatedAtMs
-        : row.updated_at
-        ? Date.parse(row.updated_at) || 0
-        : 0,
+    syncRevision: parsedRev,
+    updatedAtMs: parsedTs,
   };
+  return cacheRemoteSupabaseWorld(mapped);
+}
+
+function cacheRemoteSupabaseWorld(world: CloudWorldPayload): CloudWorldPayload {
+  lastKnownRemoteSupabaseWorld = world;
+  noteRemoteSupabaseMeta(world.syncRevision, world.updatedAtMs);
+  return world;
 }
 
 function buildCompactFullState(input: SaveCloudInput): Partial<CloudWorldPayload> {
@@ -258,7 +312,7 @@ function buildCompactFullState(input: SaveCloudInput): Partial<CloudWorldPayload
   const deletedPhotoIds = readDeletedPhotoIds();
   const deletedSet = new Set(deletedPhotoIds);
 
-  const customPhotos = input.photos
+  const builtCustomPhotos = input.photos
     .filter(
       (p) =>
         !input.initialPhotoIds.has(p.id) &&
@@ -267,6 +321,12 @@ function buildCompactFullState(input: SaveCloudInput): Partial<CloudWorldPayload
         (!p.url.startsWith('data:') || p.url.length < 220000)
     )
     .slice(0, 120);
+
+  // Never accidentally wipe real photos already stored in Supabase if a client saves before photos hydrate
+  const customPhotos =
+    builtCustomPhotos.length > 0
+      ? builtCustomPhotos
+      : lastKnownRemoteCustomPhotos.filter((p) => p && !deletedSet.has(p.id)).slice(0, 120);
 
   const customSongs = input.songs
     .filter(
@@ -302,6 +362,7 @@ function buildCompactFullState(input: SaveCloudInput): Partial<CloudWorldPayload
     ...(input.playerProgression ? { playerProgression: input.playerProgression } : {}),
     ...(input.dailyProgress ? { dailyProgress: input.dailyProgress } : {}),
     ...(deletedPhotoIds.length > 0 ? { deletedPhotoIds } : {}),
+    syncRevision: Math.max(0, Math.round(input.syncRevision ?? 0)),
     updatedAtMs: input.updatedAtMs ?? Date.now(),
     ...(input.legacyResetBackup ? { legacyResetBackup: input.legacyResetBackup } : {}),
     ...(input.launchResetId ? { launchResetId: input.launchResetId } : {}),
@@ -373,10 +434,46 @@ export async function saveSupabaseWorld(input: SaveCloudInput, force = false): P
     return true;
   }
 
-  const storeItemsState: CoupleWorldRow['store_items_state'] = {};
+  const outgoingRev = Math.max(0, Math.round(input.syncRevision ?? 0));
+  const outgoingTs = Math.max(0, Math.round(input.updatedAtMs ?? Date.now()));
+  const guardRemote: CloudWorldPayload | null = lastKnownRemoteSupabaseWorld
+    ? {
+        ...lastKnownRemoteSupabaseWorld,
+        syncRevision: Math.max(lastKnownRemoteSupabaseWorld.syncRevision || 0, knownRemoteSupabaseRevision),
+        updatedAtMs: Math.max(lastKnownRemoteSupabaseWorld.updatedAtMs || 0, knownRemoteSupabaseUpdatedAtMs),
+      }
+    : knownRemoteSupabaseRevision > 0 || knownRemoteSupabaseUpdatedAtMs > 0
+    ? ({
+        syncRevision: knownRemoteSupabaseRevision,
+        updatedAtMs: knownRemoteSupabaseUpdatedAtMs,
+      } as CloudWorldPayload)
+    : null;
+  const safety = isSafeToOverwriteRemote(
+    {
+      journeyStarted: Boolean(input.journeyStarted),
+      syncRevision: outgoingRev,
+      updatedAtMs: outgoingTs,
+      treeWaterCount: Math.max(0, Math.round(input.treeWaterCount || 0)),
+      xp: input.playerProgression?.xp,
+      level: input.playerProgression?.level,
+    },
+    guardRemote
+  );
+  if (!safety.safe) {
+    lastSupabaseWriteError = `Sobrescrita antiga bloqueada (${safety.reason || 'estado_regredido'})`;
+    console.warn('[SupabaseSync] Bloqueado overwrite antigo:', lastSupabaseWriteError);
+    return false;
+  }
+
+  const storeItemsState: CoupleWorldRow['store_items_state'] = {
+    ...(input.legacyStoreItemsState || {}),
+  };
   const purchasedStoreIds: string[] = [];
+  Object.entries(storeItemsState).forEach(([id, st]) => {
+    if (st?.purchased) purchasedStoreIds.push(id);
+  });
   input.storeItems.forEach((item) => {
-    if (item.purchased) purchasedStoreIds.push(item.id);
+    if (item.purchased && !purchasedStoreIds.includes(item.id)) purchasedStoreIds.push(item.id);
     if (item.purchased || item.redeemed || item.equipped) {
       storeItemsState[item.id] = {
         purchased: item.purchased,
@@ -387,6 +484,8 @@ export async function saveSupabaseWorld(input: SaveCloudInput, force = false): P
     }
   });
 
+  const safeRev = Math.max(outgoingRev, knownRemoteSupabaseRevision);
+  const safeTs = Math.max(outgoingTs, knownRemoteSupabaseUpdatedAtMs);
   const payload = {
     world_id: COUPLE_WORLD_ID,
     journey_started: Boolean(input.journeyStarted),
@@ -394,14 +493,13 @@ export async function saveSupabaseWorld(input: SaveCloudInput, force = false): P
     tree_level: Math.max(1, Math.min(10, input.treeState.level || 1)),
     tree_xp: Math.max(0, Math.round(input.treeState.xp || 0)),
     tree_water_count: Math.max(0, Math.round(input.treeWaterCount || 0)),
-    last_mystery_chest_at: Math.max(0, Math.round(input.lastMysteryChestAt || 0)),
     tree_state: input.treeState,
     pet_state: input.kitten,
     aquarium_state: input.aquariumState,
     dream_house_state: input.dreamHouseState,
     purchased_store_ids: purchasedStoreIds,
     store_items_state: storeItemsState,
-    full_state: buildCompactFullState(input),
+    full_state: buildCompactFullState({ ...input, syncRevision: safeRev, updatedAtMs: safeTs }),
     updated_at: new Date().toISOString(),
   };
 
@@ -410,11 +508,22 @@ export async function saveSupabaseWorld(input: SaveCloudInput, force = false): P
     .upsert(payload, { onConflict: 'world_id' });
 
   if (error) {
-    console.warn('Supabase saveSupabaseWorld aviso:', error.message);
+    lastSupabaseWriteError = `${error.code || ''} ${error.message}`.trim();
+    console.error('Supabase saveSupabaseWorld erro:', error.code || '', error.message);
     return false;
   }
 
   lastSavedWorldSignature = sig;
+  lastSupabaseWriteAt = Date.now();
+  lastSupabaseWriteError = null;
+  cacheRemoteSupabaseWorld({
+    ...(lastKnownRemoteSupabaseWorld || ({} as CloudWorldPayload)),
+    journeyStarted: Boolean(input.journeyStarted),
+    treeWaterCount: Math.max(0, Math.round(input.treeWaterCount || 0)),
+    ...(input.playerProgression ? { playerProgression: input.playerProgression } : {}),
+    syncRevision: safeRev,
+    updatedAtMs: safeTs,
+  });
   return true;
 }
 
@@ -427,10 +536,15 @@ export function saveSupabaseWorldKeepalive(input: SaveCloudInput): void {
     return;
   }
   try {
-    const storeItemsState: CoupleWorldRow['store_items_state'] = {};
+    const storeItemsState: CoupleWorldRow['store_items_state'] = {
+      ...(input.legacyStoreItemsState || {}),
+    };
     const purchasedStoreIds: string[] = [];
+    Object.entries(storeItemsState).forEach(([id, st]) => {
+      if (st?.purchased) purchasedStoreIds.push(id);
+    });
     input.storeItems.forEach((item) => {
-      if (item.purchased) purchasedStoreIds.push(item.id);
+      if (item.purchased && !purchasedStoreIds.includes(item.id)) purchasedStoreIds.push(item.id);
       if (item.purchased || item.redeemed || item.equipped) {
         storeItemsState[item.id] = {
           purchased: item.purchased,
@@ -441,40 +555,59 @@ export function saveSupabaseWorldKeepalive(input: SaveCloudInput): void {
       }
     });
 
-    const body = JSON.stringify({
-      world_id: COUPLE_WORLD_ID,
+    const lightFields = {
       journey_started: Boolean(input.journeyStarted),
       coins: Math.max(0, Math.min(500000, Math.round(Number.isFinite(input.coins) ? input.coins : 0))),
       tree_level: Math.max(1, Math.min(10, input.treeState.level || 1)),
       tree_xp: Math.max(0, Math.round(input.treeState.xp || 0)),
       tree_water_count: Math.max(0, Math.round(input.treeWaterCount || 0)),
-      last_mystery_chest_at: Math.max(0, Math.round(input.lastMysteryChestAt || 0)),
       tree_state: input.treeState,
       pet_state: input.kitten,
       aquarium_state: input.aquariumState,
       dream_house_state: input.dreamHouseState,
       purchased_store_ids: purchasedStoreIds,
       store_items_state: storeItemsState,
-      full_state: buildCompactFullState(input),
       updated_at: new Date().toISOString(),
+    };
+
+    const fullBody = JSON.stringify({
+      world_id: COUPLE_WORLD_ID,
+      ...lightFields,
+      full_state: buildCompactFullState(input),
     });
 
-    // Browser keepalive fetch payload cap is ~64KB; rely on localStorage snapshot if larger
-    if (body.length > 60_000) return;
+    // Browser keepalive fetch payload cap is ~64KB.
+    // When full_state holds large inline photos (>60KB), PATCH only lightweight progress columns
+    // so coins, tree, pet, store purchases, aquarium & dream house save immediately WITHOUT touching photos!
+    if (fullBody.length <= 60_000) {
+      fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_WORLD_TABLE}?on_conflict=world_id`, {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal',
+        },
+        body: fullBody,
+      }).catch(() => {});
+      return;
+    }
 
-    fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_WORLD_TABLE}?on_conflict=world_id`, {
-      method: 'POST',
-      keepalive: true,
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json',
-        Prefer: 'resolution=merge-duplicates,return=minimal',
-      },
-      body,
-    }).catch(() => {
-      // Snapshot stays pendingCloudSync=true in localStorage and will retry on next open
-    });
+    const lightBody = JSON.stringify(lightFields);
+    if (lightBody.length <= 60_000) {
+      fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_WORLD_TABLE}?world_id=eq.${COUPLE_WORLD_ID}`, {
+        method: 'PATCH',
+        keepalive: true,
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal',
+        },
+        body: lightBody,
+      }).catch(() => {});
+    }
   } catch {
     // ignore keepalive serialization errors
   }
@@ -520,19 +653,27 @@ export async function clearSupabaseWorld(
 
   let configToKeep: Partial<CoupleConfig> | undefined = options?.preservedConfig;
   let customGlbToKeep = preservedCustomGlbModels;
-  if (!configToKeep || !customGlbToKeep) {
+  let photosToKeep: MemoryPhoto[] = lastKnownRemoteCustomPhotos;
+  let songsToKeep: Song[] = [];
+  if (!configToKeep || !customGlbToKeep || !photosToKeep.length) {
     try {
       const { data } = await supabase
         .from(SUPABASE_WORLD_TABLE)
         .select('full_state')
         .eq('world_id', COUPLE_WORLD_ID)
         .maybeSingle();
-      const existingFull = (data as { full_state?: { config?: CoupleConfig } } | null)?.full_state;
+      const existingFull = (data as { full_state?: Partial<CloudWorldPayload> } | null)?.full_state;
       if (!configToKeep && existingFull?.config) {
         configToKeep = existingFull.config;
       }
       if (!customGlbToKeep && existingFull?.config?.customGlbModels) {
         customGlbToKeep = existingFull.config.customGlbModels;
+      }
+      if (Array.isArray(existingFull?.customPhotos) && existingFull.customPhotos.length > 0) {
+        photosToKeep = existingFull.customPhotos;
+      }
+      if (Array.isArray(existingFull?.customSongs) && existingFull.customSongs.length > 0) {
+        songsToKeep = existingFull.customSongs;
       }
     } catch {
       // ignore read failure
@@ -557,7 +698,6 @@ export async function clearSupabaseWorld(
         tree_level: 1,
         tree_xp: 0,
         tree_water_count: 0,
-        last_mystery_chest_at: 0,
         tree_state: {},
         pet_state: {},
         aquarium_state: {},
@@ -566,6 +706,8 @@ export async function clearSupabaseWorld(
         store_items_state: {},
         full_state: {
           ...(nextConfig ? { config: nextConfig } : {}),
+          ...(photosToKeep.length > 0 ? { customPhotos: photosToKeep } : {}),
+          ...(songsToKeep.length > 0 ? { customSongs: songsToKeep } : {}),
           ...(options?.launchResetId ? { launchResetId: options.launchResetId } : {}),
           updatedAtMs: Date.now(),
         },

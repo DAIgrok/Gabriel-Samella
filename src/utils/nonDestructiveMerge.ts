@@ -40,9 +40,37 @@ function uniqueStrings(a: string[] = [], b: string[] = []): string[] {
   return Array.from(new Set([...a, ...b].filter(Boolean)));
 }
 
+export function worldProgressScore(w?: CloudWorldPayload | null): number {
+  if (!w) return 0;
+  let score = 0;
+  if (w.journeyStarted) score += 1;
+  score += Math.max(0, Math.round(w.playerProgression?.xp || 0));
+  score += Math.max(0, Math.round(w.playerProgression?.level || 0)) * 50;
+  score += Math.max(0, w.treeWaterCount || 0) * 10;
+  score += Math.max(0, (w.treeState?.level || 1) - 1) * 40;
+  score += (w.missionsState?.claimedIds?.length || 0) * 25;
+  if (w.achievementsState) {
+    score += Object.values(w.achievementsState).filter((a) => a && a.unlocked).length * 30;
+  }
+  if (w.storeItemsState) {
+    score += Object.values(w.storeItemsState).filter((s) => s && s.purchased).length * 20;
+  }
+  if (w.easterEggsState) {
+    score += Object.values(w.easterEggsState).filter((e) => e && e.discovered).length * 15;
+  }
+  score += (w.customPhotos?.length || 0) * 15;
+  score += (w.customSongs?.length || 0) * 10;
+  score += (w.coupleGoals?.length || 0) * 8;
+  score += (w.lettersState?.customLetters?.length || 0) * 8;
+  score += (w.seasonalState?.saudadePulse?.totalCount || 0) * 2;
+  score += (w.seasonalState?.coupleHub?.perolas?.length || 0) * 10;
+  score += (w.seasonalState?.coupleHub?.dailyQuestions?.length || 0) * 10;
+  return score;
+}
+
 export function hasMeaningfulWorldProgress(w?: CloudWorldPayload | null): boolean {
   if (!w) return false;
-  if (w.journeyStarted) return true;
+  if ((w.syncRevision || 0) > 0) return true;
   if ((w.coins || 0) > 0) return true;
   if ((w.treeWaterCount || 0) > 0) return true;
   if ((w.playerProgression?.xp || 0) > 0) return true;
@@ -57,7 +85,115 @@ export function hasMeaningfulWorldProgress(w?: CloudWorldPayload | null): boolea
   if (w.easterEggsState && Object.values(w.easterEggsState).some((e) => e.discovered)) {
     return true;
   }
-  return false;
+  if ((w.customPhotos?.length || 0) > 0) return true;
+  if ((w.lettersState?.customLetters?.length || 0) > 0) return true;
+  if ((w.coupleGoals?.length || 0) > 0) return true;
+  if ((w.seasonalState?.saudadePulse?.totalCount || 0) > 0) return true;
+  if ((w.seasonalState?.coupleHub?.perolas?.length || 0) > 0) return true;
+  if ((w.seasonalState?.coupleHub?.dailyQuestions?.length || 0) > 0) return true;
+  return Boolean(w.journeyStarted);
+}
+
+export function isSafeToOverwriteRemote(
+  candidate: {
+    journeyStarted?: boolean;
+    syncRevision?: number;
+    updatedAtMs?: number;
+    treeWaterCount?: number;
+    xp?: number;
+    level?: number;
+  },
+  remote?: CloudWorldPayload | null
+): { safe: boolean; reason?: string } {
+  if (!remote) return { safe: true };
+  const rRev = remote.syncRevision || 0;
+  const cRev = candidate.syncRevision || 0;
+  if (rRev > 0 && cRev < rRev) {
+    return { safe: false, reason: `revisao_antiga (${cRev} < ${rRev})` };
+  }
+  const rTs = remote.updatedAtMs || 0;
+  const cTs = candidate.updatedAtMs || 0;
+  if (rTs > 0 && cTs > 0 && cTs + 500 < rTs && cRev <= rRev) {
+    return { safe: false, reason: `data_antiga (${cTs} < ${rTs})` };
+  }
+  if (remote.journeyStarted && candidate.journeyStarted === false) {
+    return { safe: false, reason: 'journey_started_regredido' };
+  }
+  const rXp = remote.playerProgression?.xp || 0;
+  const cXp = candidate.xp ?? rXp;
+  if (rXp > 0 && cXp < rXp) {
+    return { safe: false, reason: `xp_regredido (${cXp} < ${rXp})` };
+  }
+  const rLevel = remote.playerProgression?.level || 0;
+  const cLevel = candidate.level ?? rLevel;
+  if (rLevel > 0 && cLevel < rLevel) {
+    return { safe: false, reason: `nivel_regredido (${cLevel} < ${rLevel})` };
+  }
+  const rWater = remote.treeWaterCount || 0;
+  const cWater = candidate.treeWaterCount ?? rWater;
+  if (rWater > 0 && cWater < rWater) {
+    return { safe: false, reason: `regas_regredidas (${cWater} < ${rWater})` };
+  }
+  return { safe: true };
+}
+
+function mergeKittenState(
+  preferred?: CloudWorldPayload['kitten'],
+  fallback?: CloudWorldPayload['kitten']
+): CloudWorldPayload['kitten'] | undefined {
+  if (!preferred && !fallback) return undefined;
+  if (!preferred) return fallback;
+  if (!fallback) return preferred;
+  const pScore = (preferred.level || 1) * 1000 + (preferred.xp || 0);
+  const fScore = (fallback.level || 1) * 1000 + (fallback.xp || 0);
+  const base = pScore >= fScore ? preferred : fallback;
+  const other = pScore >= fScore ? fallback : preferred;
+  const adoptedSpecies = uniqueStrings(
+    (base as { adoptedSpecies?: string[] }).adoptedSpecies || [],
+    (other as { adoptedSpecies?: string[] }).adoptedSpecies || []
+  );
+  const ownedAccessories = uniqueStrings(
+    (base as { ownedAccessories?: string[] }).ownedAccessories || [],
+    (other as { ownedAccessories?: string[] }).ownedAccessories || []
+  );
+  const merged = {
+    ...other,
+    ...base,
+    level: Math.max(preferred.level || 1, fallback.level || 1),
+    xp: Math.max(preferred.xp || 0, fallback.xp || 0),
+    ...(adoptedSpecies.length > 0 ? { adoptedSpecies } : {}),
+    ...(ownedAccessories.length > 0 ? { ownedAccessories } : {}),
+  };
+  return merged as CloudWorldPayload['kitten'];
+}
+
+function mergeChatMessagesById(
+  preferred: CloudWorldPayload['chatMessages'] = [],
+  fallback: CloudWorldPayload['chatMessages'] = []
+): CloudWorldPayload['chatMessages'] {
+  if (!preferred.length && !fallback.length) return [];
+  const map = new Map<string, CloudWorldPayload['chatMessages'][number]>();
+  for (const m of fallback) {
+    if (m && m.id) map.set(m.id, m);
+  }
+  for (const m of preferred) {
+    if (m && m.id) {
+      const prev = map.get(m.id);
+      if (!prev) {
+        map.set(m.id, m);
+      } else {
+        map.set(m.id, {
+          ...prev,
+          ...m,
+          readAt: m.readAt || prev.readAt || null,
+          deletedForAll: Boolean(prev.deletedForAll || m.deletedForAll),
+        });
+      }
+    }
+  }
+  return Array.from(map.values())
+    .sort((x, y) => (x.createdAt || '').localeCompare(y.createdAt || ''))
+    .slice(-200);
 }
 
 export function mergeAchievementsState(
@@ -666,19 +802,41 @@ export function mergeCloudWorlds(
     fresher = b;
     older = a;
   } else {
+    const aRev = a.syncRevision || 0;
+    const bRev = b.syncRevision || 0;
     const aTs = a.updatedAtMs || 0;
     const bTs = b.updatedAtMs || 0;
-    if (aTs > bTs) {
-      fresher = a;
-      older = b;
-    } else if (bTs > aTs) {
-      fresher = b;
-      older = a;
+    if (aRev !== bRev) {
+      fresher = aRev > bRev ? a : b;
+      older = fresher === a ? b : a;
+    } else if (aTs !== bTs) {
+      fresher = aTs > bTs ? a : b;
+      older = fresher === a ? b : a;
     } else {
-      fresher = (a.coins || 0) >= (b.coins || 0) ? a : b;
+      const aScore = worldProgressScore(a);
+      const bScore = worldProgressScore(b);
+      fresher = aScore >= bScore ? a : b;
       older = fresher === a ? b : a;
     }
   }
+
+  const fresherScore = worldProgressScore(fresher);
+  const olderScore = worldProgressScore(older);
+  const fresherRev = fresher.syncRevision || 0;
+  const olderRev = older.syncRevision || 0;
+  const fresherPurchases = Object.values(fresher.storeItemsState || {}).filter((s) => s?.purchased).length;
+  const olderPurchases = Object.values(older.storeItemsState || {}).filter((s) => s?.purchased).length;
+  const isLegitimateNewerCoins =
+    typeof fresher.coins === 'number' &&
+    (fresherRev > olderRev ||
+      fresherPurchases >= olderPurchases ||
+      (fresher.updatedAtMs || 0) > (older.updatedAtMs || 0) + 5000 && fresherScore >= olderScore * 0.8);
+  const mergedCoins = isLegitimateNewerCoins
+    ? fresher.coins
+    : Math.max(
+        typeof fresher.coins === 'number' ? fresher.coins : 0,
+        typeof older.coins === 'number' ? older.coins : 0
+      );
 
   const mergedPhrases: Record<string, boolean> = { ...(older.phrasesState || {}) };
   Object.entries(fresher.phrasesState || {}).forEach(([k, v]) => {
@@ -705,13 +863,13 @@ export function mergeCloudWorlds(
     ...older,
     ...fresher,
     journeyStarted: Boolean(fresher.journeyStarted || older.journeyStarted),
-    coins: typeof fresher.coins === 'number' ? fresher.coins : (older.coins ?? 0),
+    coins: mergedCoins,
     treeWaterCount: Math.max(fresher.treeWaterCount || 0, older.treeWaterCount || 0),
     currentDailyIndex: Math.max(fresher.currentDailyIndex || 0, older.currentDailyIndex || 0),
     lastMysteryChestAt: Math.max(fresher.lastMysteryChestAt || 0, older.lastMysteryChestAt || 0),
     config: fresher.config || older.config,
     treeState: mergeTreeState(fresher.treeState, older.treeState) as LoveTreeState,
-    kitten: fresher.kitten || older.kitten,
+    kitten: mergeKittenState(fresher.kitten, older.kitten) as CloudWorldPayload['kitten'],
     lettersState: {
       readIds: uniqueStrings(fresher.lettersState?.readIds, older.lettersState?.readIds),
       favoriteIds: uniqueStrings(fresher.lettersState?.favoriteIds, older.lettersState?.favoriteIds),
@@ -725,10 +883,7 @@ export function mergeCloudWorlds(
     storeItemsState: mergeStoreItemsState(fresher.storeItemsState, older.storeItemsState),
     easterEggsState: mergeEasterEggsState(fresher.easterEggsState, older.easterEggsState),
     phrasesState: mergedPhrases,
-    chatMessages:
-      (fresher.chatMessages?.length || 0) >= (older.chatMessages?.length || 0)
-        ? fresher.chatMessages || []
-        : older.chatMessages || [],
+    chatMessages: mergeChatMessagesById(fresher.chatMessages || [], older.chatMessages || []),
     gameRecords: (mergeGameRecords(fresher.gameRecords, older.gameRecords) ||
       fresher.gameRecords) as GameRecords,
     customPhotos: mergeById<MemoryPhoto>(fresher.customPhotos || [], older.customPhotos || []),
@@ -752,6 +907,7 @@ export function mergeCloudWorlds(
     dailyProgress: mergeDailyProgress(fresher.dailyProgress, older.dailyProgress),
     legacyResetBackup: fresher.legacyResetBackup || older.legacyResetBackup,
     launchResetId: fresher.launchResetId || older.launchResetId,
+    syncRevision: Math.max(fresher.syncRevision || 0, older.syncRevision || 0),
     updatedAtMs: Math.max(fresher.updatedAtMs || 0, older.updatedAtMs || 0),
   };
 }
