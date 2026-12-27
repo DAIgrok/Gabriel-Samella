@@ -111,6 +111,7 @@ import {
   GameRecords,
   loadCloudPhotos,
   loadCloudWorld,
+  loadCloudWorldWithStatus,
   saveCloudPhoto,
   saveCloudPhotosBatch,
   saveCloudWorld,
@@ -944,6 +945,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [driveSyncError, setDriveSyncError] = useState<string | null>(null);
 
   const cloudHydratedRef = useRef(false);
+  // A failed cloud read must never be mistaken for an empty world and overwrite saved progress.
+  const cloudPersistenceReadyRef = useRef(Boolean(initialSnap));
   const isApplyingRemoteRef = useRef(false);
   const lastSyncedSignatureRef = useRef<string>('');
   const lastAppliedUpdatedAtMsRef = useRef<number>(initialSnap?.updatedAtMs ?? 0);
@@ -1498,6 +1501,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         if (!active) return;
         const freshest = pickFreshestWorld(supaWorld, backupWorld);
         if (freshest) {
+          cloudPersistenceReadyRef.current = true;
+          setIsCloudSynced(true);
           applyCloudPayload(freshest, true);
         }
       } catch {
@@ -1555,13 +1560,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
         // Firestore atua como backup econômico: só é lido no boot se o Supabase estiver indisponível ou vazio
         let fireWorld: CloudWorldPayload | null = null;
+        let fireWorldStatus: 'loaded' | 'missing' | 'unavailable' = isSupabaseConfigured
+          ? 'unavailable'
+          : 'unavailable';
         let cloudPhotos: MemoryPhoto[] = [];
         if (!supaWorld) {
-          [fireWorld, cloudPhotos] = await Promise.all([
-            loadCloudWorld().catch(() => null),
+          const [fireWorldResult, loadedPhotos] = await Promise.all([
+            loadCloudWorldWithStatus(),
             loadCloudPhotos().catch(() => [] as MemoryPhoto[]),
           ]);
+          fireWorld = fireWorldResult.data;
+          fireWorldStatus = fireWorldResult.status;
+          cloudPhotos = loadedPhotos;
           if (!active) return;
+        } else {
+          fireWorldStatus = 'loaded';
         }
 
         // NEVER auto-reset on open! Only Gabriel's manual "Zerar para lançamento" button resets progress.
@@ -1669,7 +1682,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           void migrateInlinePhotosToStorage(worldInlinePhotos);
         }
 
-        setIsCloudSynced(true);
+        // Only allow writes after a real snapshot, a durable local backup, or a confirmed first-run empty database.
+        const hasTrustedWorld = Boolean(
+          freshestWorld || localSnap || fireWorldStatus === 'missing'
+        );
+        cloudPersistenceReadyRef.current = hasTrustedWorld;
+        setIsCloudSynced(hasTrustedWorld);
       } catch (err) {
         console.warn('Sincronização inicial aguardando:', err);
       } finally {
@@ -1679,6 +1697,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             unsubscribeWorldLive = subscribeSupabaseWorld(
               (remoteWorld) => {
                 if (!active || !cloudHydratedRef.current) return;
+                cloudPersistenceReadyRef.current = true;
+                setIsCloudSynced(true);
                 applyCloudPayload(remoteWorld, true);
               },
               (status) => {
@@ -1696,6 +1716,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             // Firestore listener só entra se o Supabase não estiver configurado (poupa cota diária gratuita)
             unsubscribeFirestoreLive = subscribeCloudWorld((remoteWorld) => {
               if (!active || !cloudHydratedRef.current) return;
+              cloudPersistenceReadyRef.current = true;
+              setIsCloudSynced(true);
               applyCloudPayload(remoteWorld, true);
             });
           }
@@ -2029,6 +2051,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Persist world progress synchronously to localStorage (never lost on instant close) + dual-write to Supabase & Firestore
   useEffect(() => {
+    if (!cloudPersistenceReadyRef.current) return;
     if (!journeyStarted && !allowSpectatorWorldSaveRef.current) return;
     if (isSpectator && !allowSpectatorWorldSaveRef.current) return;
     if (allowSpectatorWorldSaveRef.current) {
