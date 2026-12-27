@@ -14,9 +14,6 @@
 /* Pause CSS weather animations when tab/app is hidden */
 html[data-weather-paused="true"] .nm-weather-godrays,
 html[data-weather-paused="true"] .nm-weather-flare,
-html[data-weather-paused="true"] .nm-weather-puddle-shimmer,
-html[data-weather-paused="true"] .nm-weather-puddle-reflection,
-html[data-weather-paused="true"] .nm-weather-puddle-reflection-alt,
 html[data-weather-paused="true"] .nm-weather-frost-corner {
   animation-play-state: paused !important;
 }
@@ -183,141 +180,9 @@ html[data-weather="clear"][data-weather-day="true"] .weather-melt-button {
 }
 
 /* ---------------------------------------------------------------------
-   2. RAIN & STORM: Realistic Mirror Puddle ("Poça Espelho")
-      Inverted diffuse reflection + continuous SVG ripple distortion
-      + live lightning reflection boost via --nm-lightning-flash
+   2. RAIN & STORM: Falling rain, card-edge splashes and touch ripples
+   No persistent water surface or reflection layer.
    --------------------------------------------------------------------- */
-.nm-weather-puddle {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 126px;
-  pointer-events: none;
-  z-index: 21;
-  overflow: hidden;
-  contain: layout paint;
-}
-
-/* Inverted diffuse reflection echoing the app's purple, magenta & gold glows */
-.nm-weather-puddle-reflection {
-  position: absolute;
-  inset: 14px -22px -12px -22px;
-  background:
-    radial-gradient(36% 78% at 18% 12%, rgba(168, 85, 247, 0.36) 0%, transparent 72%),
-    radial-gradient(34% 88% at 50% 8%, rgba(244, 114, 182, 0.30) 0%, transparent 70%),
-    radial-gradient(30% 72% at 82% 14%, rgba(232, 197, 137, 0.28) 0%, transparent 72%),
-    radial-gradient(
-      55% 80% at 50% 24%,
-      rgba(224, 231, 255, calc(var(--nm-lightning-flash) * 0.42)) 0%,
-      transparent 75%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(16, 18, 48, 0.0) 0%,
-      rgba(28, 16, 58, 0.34) 26%,
-      rgba(18, 12, 42, 0.56) 62%,
-      rgba(5, 4, 16, 0.78) 100%
-    );
-  filter: url(#nm-puddle-ripple);
-  -webkit-filter: url(#nm-puddle-ripple);
-  opacity: 0.94;
-  will-change: transform;
-  animation: nmPuddleGlide 9.5s ease-in-out infinite;
-}
-
-/* Inverted vertical stretched specular streaks mimicking city/UI lights on wet asphalt */
-.nm-weather-puddle-reflection-alt {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 22px;
-  bottom: 0;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      transparent 0px,
-      transparent 28px,
-      rgba(232, 197, 137, 0.06) 36px,
-      rgba(244, 114, 182, 0.08) 44px,
-      transparent 56px,
-      transparent 92px,
-      rgba(192, 132, 252, 0.09) 104px,
-      transparent 124px
-    );
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.45) 55%, transparent 100%);
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.45) 55%, transparent 100%);
-  filter: url(#nm-puddle-ripple);
-  -webkit-filter: url(#nm-puddle-ripple);
-  opacity: calc(0.68 + var(--nm-lightning-flash) * 0.35);
-  animation: nmPuddleGlideAlt 12s ease-in-out infinite;
-}
-
-/* Fine rippling meniscus sheen lines */
-.nm-weather-puddle-shimmer {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 92px;
-  background: repeating-linear-gradient(
-    180deg,
-    rgba(224, 242, 254, 0.07) 0px,
-    rgba(224, 242, 254, 0.07) 1px,
-    transparent 1px,
-    transparent 6px
-  );
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.72) 40%, rgba(0, 0, 0, 0.16) 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.72) 40%, rgba(0, 0, 0, 0.16) 100%);
-  animation: nmPuddleShimmer 6s ease-in-out infinite;
-}
-
-/* Subtle glossy horizon rim separating air from mirror water */
-.nm-weather-puddle-horizon {
-  position: absolute;
-  top: 24px;
-  left: 0;
-  right: 0;
-  height: 1.5px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(192, 132, 252, 0.30) 20%,
-    rgba(244, 114, 182, 0.42) 50%,
-    rgba(232, 197, 137, 0.34) 78%,
-    transparent 100%
-  );
-  opacity: calc(0.58 + var(--nm-lightning-flash) * 0.42);
-}
-
-@keyframes nmPuddleGlide {
-  0%, 100% {
-    transform: translate3d(-5px, 0, 0) scaleY(1);
-  }
-  50% {
-    transform: translate3d(5px, 1.5px, 0) scaleY(1.03);
-  }
-}
-
-@keyframes nmPuddleGlideAlt {
-  0%, 100% {
-    transform: translate3d(6px, 0, 0);
-  }
-  50% {
-    transform: translate3d(-6px, -1px, 0);
-  }
-}
-
-@keyframes nmPuddleShimmer {
-  0%, 100% {
-    opacity: 0.4;
-    transform: translateY(0);
-  }
-  50% {
-    opacity: 0.82;
-    transform: translateY(-2px);
-  }
-}
 
 /* Storm subtle atmospheric flash wash synced via --nm-lightning-flash */
 .nm-weather-lightning-wash {
@@ -456,9 +321,6 @@ html[data-weather="snow"] .nm-surface-luxury::before {
 @media (prefers-reduced-motion: reduce) {
   .nm-weather-flare,
   .nm-weather-godrays,
-  .nm-weather-puddle-reflection,
-  .nm-weather-puddle-reflection-alt,
-  .nm-weather-puddle-shimmer,
   .nm-weather-frost-corner {
     animation: none !important;
   }
@@ -483,10 +345,6 @@ html[data-weather="snow"] .nm-surface-luxury::before {
     radial-gradient(ellipse 80% 58% at 50% 0%, rgba(25, 43, 91, 0.14) 0%, transparent 76%),
     linear-gradient(180deg, rgba(5, 10, 30, 0.12) 0%, rgba(8, 9, 28, 0.04) 54%, rgba(3, 5, 18, 0.22) 100%);
   mix-blend-mode: screen;
-}
-
-html[data-weather-day="false"] .nm-weather-clear-stage {
-  opacity: 0.48;
 }
 
 html[data-weather-day="false"] .nm-weather-night-wash {

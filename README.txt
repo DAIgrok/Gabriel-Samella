@@ -2732,7 +2732,7 @@ ESTRUTURA PRESERVADA:
 - Cache local de 20 minutos, atualização ao retornar à aba e seletor manual/automático do clima.
 - WeatherEffectsOverlay global no App.tsx.
 - MeltButtonWrapper reutilizável e shader SVG de líquido.
-- Efeitos de chuva, tempestade, poça espelho, neve, raios solares e acessibilidade.
+- Efeitos visuais temporários de sol diurno, chuva, tempestade e neve, com atmosfera noturna e acessibilidade.
 
 MELHORIAS DESTA ENTREGA:
 - Chuva e tempestade agora reagem a pointerdown e ao arraste do dedo/mouse: anéis concêntricos se propagam no ponto de contato, sem capturar o toque nem bloquear controles.
@@ -2805,3 +2805,11 @@ Limites da validação:
 - Não declarar loja, chat, mídia, jogos, 3D, sincronização ou todos os botões como validados apenas por TypeScript/build.
 - Continuar auditoria por área: inicialização/navegação, fotos/mídia, música, chat/chamadas, loja/moedas/inventário, jogos/recompensas, calendário/metas/conquistas, pet/casa/árvore/aquário (mantendo pet/casa/árvore em manutenção conforme decisão do usuário), integrações e responsividade.
 - Preservar todos os dados e não alterar autenticação, PINs, permissões ou regras de acesso sem autorização explícita.
+
+AJUSTE VISUAL DO CLIMA — POÇA REMOVIDA
+- Removida a poça fixa na base da tela, incluindo reflexos invertidos, linha de horizonte, brilho superficial e filtro SVG de ondulação.
+- Removidas as ondulações automáticas que apareciam numa altura fixa perto do rodapé. As gotas agora atravessam o viewport e reiniciam apenas depois de sair da tela.
+- Preservados os pequenos respingos nas bordas superiores dos cartões e as ondulações temporárias acionadas pelo toque/arraste durante chuva e tempestade.
+- O sol, o brilho dourado e a poeira luminosa só aparecem quando Open-Meteo informa céu limpo durante o dia. À noite, fica a atmosfera azul-safira, sem raios solares.
+- Chuva mantém gotas e respingos discretos; tempestade mantém chuva, raios ramificados, flashes duplos e iluminação de borda; neve mantém flocos e acabamento de geada.
+- Os efeitos continuam sendo exclusivamente visuais, mudam quando o estado climático real muda e não adicionam botões, painéis, seletor ou conteúdo à interface.

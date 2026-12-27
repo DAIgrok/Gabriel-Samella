@@ -24,7 +24,7 @@ interface RainDrop {
   lastCardHit: number;
 }
 
-interface SplashRipple {
+interface TouchRipple {
   x: number;
   y: number;
   rx: number;
@@ -377,7 +377,7 @@ export const WeatherEffectsOverlay: React.FC = () => {
     };
   }, [weather, prefersReducedMotion]);
 
-  // ===== FRONT LAYER (z-[22]): Golden dust / 3-plane rain + card splashes + puddle ripples / bokeh snow =====
+  // ===== FRONT LAYER (z-[22]): Sun dust / 3-plane rain + card/contact splashes / bokeh snow =====
   useEffect(() => {
     const canvas = frontCanvasRef.current;
     if (!canvas) return;
@@ -402,7 +402,7 @@ export const WeatherEffectsOverlay: React.FC = () => {
     const isMobile = width < 768;
     const isRainLike = weather === 'rain' || weather === 'storm';
     const isSnow = weather === 'snow';
-    const isClear = weather === 'clear';
+    const isClearDay = weather === 'clear' && isDay;
 
     // Cached visible card top edges for rain splashes (refreshed throttled on scroll/resize only!)
     let cardEdges: CardEdgeRect[] = [];
@@ -441,7 +441,7 @@ export const WeatherEffectsOverlay: React.FC = () => {
 
     // 1. CLEAR: Warm volumetric golden dust motes floating through god rays
     const dust: DustMote[] = [];
-    if (isClear) {
+    if (isClearDay) {
       const count = prefersReducedMotion ? 10 : isMobile ? 22 : 36;
       for (let i = 0; i < count; i++) {
         dust.push({
@@ -456,9 +456,9 @@ export const WeatherEffectsOverlay: React.FC = () => {
       }
     }
 
-    // 2. RAIN & STORM: 3-depth-plane translucent motion-blurred drops + card splashes + puddle ripples
+    // 2. RAIN & STORM: 3-depth-plane translucent drops + card-edge splashes and touch ripples
     const drops: RainDrop[] = [];
-    const ripples: SplashRipple[] = [];
+    const touchRipples: TouchRipple[] = [];
     const cardSplashes: CardSplash[] = [];
     let lastPointerRippleAt = 0;
     let lastPointerX = -1000;
@@ -471,8 +471,8 @@ export const WeatherEffectsOverlay: React.FC = () => {
       lastPointerRippleAt = now;
       lastPointerX = x;
       lastPointerY = y;
-      ripples.push({ x, y, rx: 1.5, maxRx: 42 + Math.random() * 20, alpha: 0.76, ring: 1 });
-      if (ripples.length > (isMobile ? 22 : 36)) ripples.shift();
+      touchRipples.push({ x, y, rx: 1.5, maxRx: 42 + Math.random() * 20, alpha: 0.76, ring: 1 });
+      if (touchRipples.length > (isMobile ? 22 : 36)) touchRipples.shift();
     };
     const onPointerDown = (event: PointerEvent) => {
       if (event.pointerType === 'touch' || event.button === 0) {
@@ -611,8 +611,7 @@ export const WeatherEffectsOverlay: React.FC = () => {
     };
 
     const drawRainAndSplashes = (dtScale: number) => {
-      const puddleSurfaceY = height - 92;
-      const windDx = weather === 'storm' ? WIND_SLANT * 1.42 : WIND_SLANT;
+            const windDx = weather === 'storm' ? WIND_SLANT * 1.42 : WIND_SLANT;
       const flashBoost = lightningFlash * 0.48;
 
       ctx.lineCap = 'round';
@@ -668,34 +667,8 @@ export const WeatherEffectsOverlay: React.FC = () => {
           }
         }
 
-        // Hit the Mirror Puddle zone at bottom -> concentric dual ripples!
-        if (d.y > puddleSurfaceY + d.layer * 24) {
-          if (
-            !prefersReducedMotion &&
-            ripples.length < (isMobile ? 18 : 30) &&
-            Math.random() < (d.layer === 2 ? 0.68 : d.layer === 1 ? 0.32 : 0.14)
-          ) {
-            const ry = puddleSurfaceY + 8 + Math.random() * 68;
-            const maxRx = 16 + d.layer * 10 + Math.random() * 10;
-            ripples.push({
-              x: Math.max(10, Math.min(width - 10, d.x)),
-              y: ry,
-              rx: 2,
-              maxRx,
-              alpha: 0.58 + flashBoost * 0.35,
-              ring: 1,
-            });
-            if (d.layer === 2) {
-              ripples.push({
-                x: Math.max(10, Math.min(width - 10, d.x)),
-                y: ry,
-                rx: 0.4,
-                maxRx: maxRx * 0.62,
-                alpha: 0.38,
-                ring: 2,
-              });
-            }
-          }
+        // Let drops leave the viewport naturally; there is no fixed water surface.
+        if (d.y > height + d.layer * 24) {
           d.y = -24 - Math.random() * 150;
           d.x = Math.random() * (width + 180) - 90;
           d.lastCardHit = -1;
@@ -730,26 +703,23 @@ export const WeatherEffectsOverlay: React.FC = () => {
         ctx.fill();
       }
 
-      // Draw concentric Mirror Puddle ripples with crisp specular bright arcs
-      for (let i = ripples.length - 1; i >= 0; i--) {
-        const r = ripples[i];
-        r.rx += (r.ring === 1 ? 0.58 : 0.42) * dtScale;
+      // Draw only short-lived water ripples created by the user's finger/mouse.
+      for (let i = touchRipples.length - 1; i >= 0; i--) {
+        const r = touchRipples[i];
+        r.rx += 0.58 * dtScale;
         r.alpha -= 0.017 * dtScale;
         if (r.alpha <= 0.02 || r.rx >= r.maxRx) {
-          ripples.splice(i, 1);
+          touchRipples.splice(i, 1);
           continue;
         }
         const ry = r.rx * 0.27;
         const boosted = Math.min(0.95, r.alpha + flashBoost * 0.32);
-
-        // Soft purple-pink full wave ring
         ctx.strokeStyle = `rgba(232, 212, 255, ${(boosted * 0.62).toFixed(3)})`;
-        ctx.lineWidth = r.ring === 1 ? 1.15 : 0.85;
+        ctx.lineWidth = 1.15;
         ctx.beginPath();
         ctx.ellipse(r.x, r.y, r.rx, ry, 0, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Crisp specular highlight arc on the sunlit/front rim of the ripple
         ctx.strokeStyle = `rgba(255, 250, 255, ${(boosted * 0.9).toFixed(3)})`;
         ctx.lineWidth = 1.05;
         ctx.beginPath();
@@ -815,7 +785,7 @@ export const WeatherEffectsOverlay: React.FC = () => {
 
       ctx.clearRect(0, 0, width, height);
 
-      if (isClear) {
+      if (isClearDay) {
         drawClearDust(dtScale);
       } else if (isRainLike) {
         drawRainAndSplashes(dtScale);
@@ -858,10 +828,6 @@ export const WeatherEffectsOverlay: React.FC = () => {
       ctx.clearRect(0, 0, width, height);
     };
   }, [weather, prefersReducedMotion]);
-
-  const animatePuddleFilter =
-    (weather === 'rain' || weather === 'storm') && !prefersReducedMotion && !isTabHidden;
-
   return (
     <>
       {/* Shared hidden SVG shaders/filters */}
@@ -898,36 +864,7 @@ export const WeatherEffectsOverlay: React.FC = () => {
             <feComposite in="specClipped" in2="goo" operator="over" />
           </filter>
 
-          {/* Animated water ripple displacement for Mirror Puddle ("Poça Espelho") */}
-          <filter id="nm-puddle-ripple" x="-6%" y="-10%" width="112%" height="125%">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency={weather === 'storm' ? '0.017 0.088' : '0.013 0.068'}
-              numOctaves={2}
-              seed={5}
-              result="noise"
-            >
-              {animatePuddleFilter && (
-                <animate
-                  attributeName="baseFrequency"
-                  dur={weather === 'storm' ? '4.8s' : '7.4s'}
-                  values={
-                    weather === 'storm'
-                      ? '0.015 0.08;0.025 0.115;0.015 0.08'
-                      : '0.012 0.06;0.019 0.086;0.012 0.06'
-                  }
-                  repeatCount="indefinite"
-                />
-              )}
-            </feTurbulence>
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="noise"
-              scale={weather === 'storm' ? 11 : 7}
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
+         </filter>
         </defs>
       </svg>
 
@@ -944,8 +881,8 @@ export const WeatherEffectsOverlay: React.FC = () => {
       {/* Ambient mood tint (rain, storm, snow) */}
       <div aria-hidden="true" className="nm-weather-ambient-tint" />
 
-      {/* CLEAR: Volumetric diagonal god rays + solar flare */}
-      {weather === 'clear' && (
+      {/* CLEAR DAY: Volumetric diagonal god rays + solar flare */}
+      {weather === 'clear' && isDay && (
         <div aria-hidden="true" className="nm-weather-clear-stage">
           <div className="nm-weather-flare" />
           <div className="nm-weather-godrays" />
@@ -957,17 +894,7 @@ export const WeatherEffectsOverlay: React.FC = () => {
         <div aria-hidden="true" className="nm-weather-lightning-wash" />
       )}
 
-      {/* RAIN / STORM: Realistic Mirror Puddle ("Poça Espelho") */}
-      {(weather === 'rain' || weather === 'storm') && (
-        <div aria-hidden="true" className="nm-weather-puddle">
-          <div className="nm-weather-puddle-reflection" />
-          <div className="nm-weather-puddle-reflection-alt" />
-          <div className="nm-weather-puddle-shimmer" />
-          <div className="nm-weather-puddle-horizon" />
-        </div>
-      )}
-
-      {/* FRONT LAYER (z-[22]): Golden dust / 3-plane motion-blurred rain + splashes + ripples / bokeh snow */}
+      {/* FRONT LAYER (z-[22]): Golden dust / 3-plane motion-blurred rain + splashes + touchRipples / bokeh snow */}
       <canvas
         ref={frontCanvasRef}
         aria-hidden="true"
