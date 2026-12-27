@@ -72,6 +72,7 @@ const MainAppContent: React.FC = () => {
     showToast,
   } = useApp();
   const { canAccess } = usePlayerLevel();
+  const canAccessAquarium = canAccess('aquario');
 
   const lastPhotoIdRef = useRef<string | null>(null);
   const lastLetterIdRef = useRef<string | null>(null);
@@ -80,6 +81,8 @@ const MainAppContent: React.FC = () => {
 
   useEffect(() => {
     if (!isLoggedIn || isSpectator || !journeyStarted) return;
+    // Locked modules must not count toward daily visit missions or grant visit rewards.
+    if (extendedView === 'aquario' && !canAccessAquarium) return;
     trackDailyAction('open_tab', 1, extendedView);
     if (extendedView === 'loja') trackDailyAction('visit_store', 1);
     if (extendedView === 'calendario') trackDailyAction('visit_calendar', 1);
@@ -94,7 +97,7 @@ const MainAppContent: React.FC = () => {
     if (extendedView === 'perguntas') trackDailyAction('visit_questions', 1);
     if (extendedView === 'musica') trackDailyAction('visit_music', 1);
     if (extendedView === 'perfil') trackDailyAction('open_profile', 1);
-  }, [isLoggedIn, isSpectator, journeyStarted, extendedView, unlockAchievement]);
+  }, [isLoggedIn, isSpectator, journeyStarted, extendedView, unlockAchievement, canAccessAquarium]);
 
   useEffect(() => {
     if (!isLoggedIn || isSpectator || !journeyStarted || !selectedPhoto) {
